@@ -1,0 +1,316 @@
+const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public";
+const TIMEFRAMES = {
+  "1m": 60, "5m": 300, "15m": 900, "30m": 1800,
+  "1h": 3600, "2h": 7200, "4h": 14400, "1d": 86400
+};
+const WAT = "Africa/Lagos";
+const MAX_HISTORY_PER_REQUEST = 5000;
+
+function normalizeSymbol(raw) {
+  const symbol = raw.underlying_symbol || raw.symbol;
+  if (!symbol) return null;
+  const pip = Number(raw.pip_size ?? raw.pip);
+  return {
+    ...raw,
+    symbol: String(symbol),
+    display_name: raw.underlying_symbol_name || raw.display_name || String(symbol),
+    market_display_name: raw.market_display_name || raw.market || raw.underlying_symbol_category || "Deriv",
+    pip: Number.isFinite(pip) && pip > 0 ? pip : undefined
+  };
+}
+
+export class DerivSocket {
+  constructor() {
+    this.ws = null;
+    this.pending = new Map();
+    this.subscriptions = new Map();
+    this.nextId = 1;
+    this.keepalive = null;
+  }
+
+  connect() {
+    if (this.ws?.readyState === WebSocket.OPEN) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(WS_URL);
+      this.ws = ws;
+      let settled = false;
+      const timeout = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        ws.close();
+        reject(new Error("Deriv connection timed out. Please try again."));
+      }, 12000);
+      ws.onopen = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        this.keepalive = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) this.sendRaw({ ping: 1 });
+        }, 45000);
+        resolve();
+      };
+      ws.onerror = () => {
+        clearTimeout(timeout);
+        if (!settled) {
+          settled = true;
+          reject(new Error("Could not connect to Deriv. Check your internet connection."));
+        }
+      };
+      ws.onmessage = event => {
+        let data;
+        try { data = JSON.parse(event.data); } catch { return; }
+        this.handleMessage(data);
+      };
+      ws.onclose = () => {
+        clearTimeout(timeout);
+        clearInterval(this.keepalive);
+        this.keepalive = null;
+        for (const item of this.pending.values()) {
+          clearTimeout(item.timer);
+          item.signal?.removeEventListener("abort", item.abort);
+          item.reject(new Error("Deriv connection closed."));
+        }
+        this.pending.clear();
+        for (const item of this.subscriptions.values()) item.onDisconnect?.();
+        this.subscriptions.clear();
+      };
+    });
+  }
+
+  sendRaw(payload) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(payload));
+  }
+
+  handleMessage(data) {
+    const reqId = data.req_id;
+    if (data.error) {
+      const pending = reqId ? this.pending.get(reqId) : null;
+      if (pending) {
+        clearTimeout(pending.timer);
+        pending.signal?.removeEventListener("abort", pending.abort);
+        this.pending.delete(reqId);
+        pending.reject(new Error(data.error.message || "Deriv API error"));
+      }
+      return;
+    }
+
+    const pending = reqId ? this.pending.get(reqId) : null;
+    if (pending) {
+      clearTimeout(pending.timer);
+      pending.signal?.removeEventListener("abort", pending.abort);
+      this.pending.delete(reqId);
+      pending.resolve(data);
+      const subId = data.subscription?.id;
+      if (subId && pending.onSubscription) {
+        this.subscriptions.set(subId, pending.onSubscription);
+        pending.onSubscription(data);
+      }
+      return;
+    }
+
+    const subId = data.subscription?.id;
+    if (subId && this.subscriptions.has(subId)) this.subscriptions.get(subId)(data);
+  }
+
+  request(payload, options = {}) {
+    const { onSubscription, signal } = options;
+    if (signal?.aborted) return Promise.reject(new DOMException("Request aborted", "AbortError"));
+    if (this.ws?.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Deriv is not connected."));
+    const req_id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      const abort = () => {
+        const pending = this.pending.get(req_id);
+        if (!pending) return;
+        clearTimeout(pending.timer);
+        this.pending.delete(req_id);
+        reject(new DOMException("Request aborted", "AbortError"));
+      };
+      const timer = setTimeout(() => {
+        if (!this.pending.has(req_id)) return;
+        this.pending.delete(req_id);
+        signal?.removeEventListener("abort", abort);
+        reject(new Error("Deriv request timed out."));
+      }, 20000);
+      this.pending.set(req_id, { resolve, reject, onSubscription, signal, abort, timer });
+      signal?.addEventListener("abort", abort, { once: true });
+      this.sendRaw({ ...payload, req_id });
+    });
+  }
+
+  async activeSymbols() {
+    const response = await this.request({ active_symbols: "brief" });
+    return (response.active_symbols || []).map(normalizeSymbol).filter(Boolean);
+  }
+
+  async history(symbol, granularity, count, before, signal) {
+    const end = before ? String(Math.max(1, Math.floor(before / 1000) - 1)) : "latest";
+    const response = await this.request({
+      ticks_history: symbol,
+      style: "candles",
+      granularity,
+      count: Math.min(Math.max(Number(count) || 1, 1), MAX_HISTORY_PER_REQUEST),
+      end
+    }, { signal });
+    if (response.error) throw new Error(response.error.message);
+    return response;
+  }
+
+  subscribeTicks(symbol, callback) {
+    let subId = null;
+    let cancelled = false;
+    this.request({ ticks: symbol, subscribe: 1 }, {
+      onSubscription: data => {
+        subId = data.subscription?.id || subId;
+        if (cancelled) {
+          if (subId) this.request({ forget: subId }).catch(() => {});
+          return;
+        }
+        if (data.tick) callback(data.tick);
+      }
+    }).catch(error => { if (!cancelled) callback(null, error); });
+
+    return () => {
+      cancelled = true;
+      if (subId && this.ws?.readyState === WebSocket.OPEN) {
+        this.sendRaw({ forget: subId, req_id: this.nextId++ });
+        this.subscriptions.delete(subId);
+      }
+    };
+  }
+
+  close() {
+    clearInterval(this.keepalive);
+    this.keepalive = null;
+    if (this.ws && this.ws.readyState < WebSocket.CLOSING) this.ws.close();
+  }
+}
+
+const digitsFor = value => {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n === 0) return 2;
+  return Math.max(0, Math.min(10, Math.ceil(-Math.log10(Math.abs(n)))));
+};
+
+export class DerivFeed {
+  constructor(socket, symbols) {
+    this.name = "Deriv public market data";
+    this.socket = socket;
+    this.symbols = symbols;
+    this.supportedTimeframes = Object.keys(TIMEFRAMES);
+    this.pagesBack = true;
+    this.latestBars = new Map();
+    this.liveStops = new Set();
+  }
+
+  symbolInfo(symbol) {
+    const item = this.symbols.find(s => s.symbol === symbol);
+    if (!item) return { symbol, description: symbol, exchange: "Deriv", type: "index", timeZone: WAT };
+    const market = String(item.market_display_name || item.market || "Deriv");
+    const type = /forex|currency/i.test(market) ? "forex"
+      : /commodity|metal|energy/i.test(market) ? "commodity"
+      : /stock|share|equity/i.test(market) ? "stock"
+      : /crypto/i.test(market) ? "crypto" : "index";
+    const pip = Number(item.pip);
+    return {
+      symbol: item.symbol,
+      description: item.display_name || item.symbol,
+      exchange: "Deriv",
+      type,
+      pricePrecision: digitsFor(pip),
+      minTick: Number.isFinite(pip) && pip > 0 ? pip : undefined,
+      timeZone: WAT
+    };
+  }
+
+  async resolveSymbol(symbol) { return this.symbolInfo(symbol); }
+
+  async searchSymbols(query, options = {}) {
+    const q = String(query || "").trim().toLowerCase();
+    const fields = ["symbol", "display_name", "market_display_name", "submarket_display_name"];
+    const found = q
+      ? this.symbols.filter(item => fields.some(key => String(item[key] || "").toLowerCase().includes(q)))
+      : this.symbols;
+    return found.slice(0, options.limit || 50).map(item => this.symbolInfo(item.symbol));
+  }
+
+  async getBars(request) {
+    const seconds = TIMEFRAMES[request.timeframe];
+    if (!seconds) throw new Error("This timeframe is not supported by the Deriv feed.");
+    if (request.signal?.aborted) return [];
+    const response = await this.socket.history(
+      request.symbol, seconds, request.countBack || 500, request.before, request.signal
+    );
+    const candles = response.candles || [];
+    const bars = candles.map(candle => ({
+      time: Number(candle.epoch) * 1000,
+      open: Number(candle.open),
+      high: Number(candle.high),
+      low: Number(candle.low),
+      close: Number(candle.close),
+      volume: Number(candle.volume || 0)
+    })).filter(bar =>
+      Number.isFinite(bar.time) && Number.isFinite(bar.open) &&
+      Number.isFinite(bar.high) && Number.isFinite(bar.low) &&
+      Number.isFinite(bar.close)
+    ).sort((a, b) => a.time - b.time);
+
+    if (bars.length) this.latestBars.set(request.symbol + "|" + request.timeframe, bars[bars.length - 1]);
+    return bars;
+  }
+
+  subscribeBars(request, subscriber) {
+    const seconds = TIMEFRAMES[request.timeframe];
+    if (!seconds) {
+      subscriber.error("Unsupported timeframe.");
+      return () => {};
+    }
+    const key = request.symbol + "|" + request.timeframe;
+    let current = this.latestBars.get(key) || null;
+    let stopped = false;
+    const stop = this.socket.subscribeTicks(request.symbol, (tick, error) => {
+      if (stopped) return;
+      if (error) {
+        subscriber.connection("error");
+        subscriber.error(error.message);
+        return;
+      }
+      if (!tick) return;
+      const epoch = Number(tick.epoch);
+      const price = Number(tick.quote);
+      if (!Number.isFinite(epoch) || !Number.isFinite(price)) return;
+
+      // UTC day boundaries are 01:00 in Lagos (WAT), matching the requested
+      // 01:00–01:00 daily session without shifting Deriv's native daily candles.
+      const bucket = Math.floor(epoch / seconds) * seconds * 1000;
+      if (!current || bucket > current.time) {
+        if (current) subscriber.bar(current, true);
+        current = { time: bucket, open: price, high: price, low: price, close: price, volume: 0 };
+      } else if (bucket === current.time) {
+        current = {
+          ...current,
+          high: Math.max(current.high, price),
+          low: Math.min(current.low, price),
+          close: price
+        };
+      } else {
+        return;
+      }
+      this.latestBars.set(key, current);
+      subscriber.bar(current, false);
+      subscriber.connection("connected");
+    });
+    this.liveStops.add(stop);
+    return () => {
+      stopped = true;
+      stop();
+      this.liveStops.delete(stop);
+    };
+  }
+
+  destroy() {
+    for (const stop of this.liveStops) stop();
+    this.liveStops.clear();
+  }
+}
+
+export { TIMEFRAMES, WAT };
