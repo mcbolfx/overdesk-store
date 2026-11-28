@@ -1,7 +1,9 @@
 const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public";
 const TIMEFRAMES = {
-  "1m": 60, "5m": 300, "15m": 900, "30m": 1800,
-  "1h": 3600, "2h": 7200, "4h": 14400, "1d": 86400
+  "1m": 60, "2m": 120, "3m": 180, "5m": 300, "10m": 600,
+  "15m": 900, "20m": 1200, "30m": 1800, "1h": 3600, "2h": 7200,
+  "4h": 14400, "6h": 21600, "8h": 28800, "1d": 86400,
+  "1w": 604800, "1M": 2592000
 };
 const WAT = "Africa/Lagos";
 const MAX_HISTORY_PER_REQUEST = 5000;
@@ -237,11 +239,14 @@ export class DerivFeed {
     const seconds = TIMEFRAMES[request.timeframe];
     if (!seconds) throw new Error("This timeframe is not supported by the Deriv feed.");
     if (request.signal?.aborted) return [];
+    const calendarFrame = request.timeframe === "1w" || request.timeframe === "1M";
     const response = await this.socket.history(
-      request.symbol, seconds, request.countBack || 500, request.before, request.signal
+      request.symbol, calendarFrame ? 86400 : seconds,
+      calendarFrame ? Math.min(5000, (request.countBack || 500) * (request.timeframe === "1w" ? 7 : 31)) : (request.countBack || 500),
+      request.before, request.signal
     );
     const candles = response.candles || [];
-    const bars = candles.map(candle => ({
+    let bars = candles.map(candle => ({
       time: Number(candle.epoch) * 1000,
       open: Number(candle.open),
       high: Number(candle.high),
@@ -253,6 +258,29 @@ export class DerivFeed {
       Number.isFinite(bar.high) && Number.isFinite(bar.low) &&
       Number.isFinite(bar.close)
     ).sort((a, b) => a.time - b.time);
+
+    if (calendarFrame) {
+      const buckets = new Map();
+      for (const bar of bars) {
+        const date = new Date(bar.time);
+        let start;
+        if (request.timeframe === "1w") {
+          const day = (date.getUTCDay() + 6) % 7;
+          start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - day);
+        } else {
+          start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+        }
+        const existing = buckets.get(start);
+        if (!existing) buckets.set(start, { ...bar, time: start });
+        else {
+          existing.high = Math.max(existing.high, bar.high);
+          existing.low = Math.min(existing.low, bar.low);
+          existing.close = bar.close;
+          existing.volume += bar.volume;
+        }
+      }
+      bars = [...buckets.values()];
+    }
 
     if (bars.length) this.latestBars.set(request.symbol + "|" + request.timeframe, bars[bars.length - 1]);
     return bars;
@@ -281,7 +309,18 @@ export class DerivFeed {
 
       // UTC day boundaries are 01:00 in Lagos (WAT), matching the requested
       // 01:00–01:00 daily session without shifting Deriv's native daily candles.
-      const bucket = Math.floor(epoch / seconds) * seconds * 1000;
+      let bucket;
+      if (request.timeframe === "1w" || request.timeframe === "1M") {
+        const date = new Date(epoch * 1000);
+        if (request.timeframe === "1w") {
+          const day = (date.getUTCDay() + 6) % 7;
+          bucket = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - day);
+        } else {
+          bucket = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+        }
+      } else {
+        bucket = Math.floor(epoch / seconds) * seconds * 1000;
+      }
       if (!current || bucket > current.time) {
         if (current) subscriber.bar(current, true);
         current = { time: bucket, open: price, high: price, low: price, close: price, volume: 0 };
