@@ -38,10 +38,11 @@ function closeDial() {
 function openDial(x, y) {
   closeDial();
   const rect = chartHost.getBoundingClientRect();
+  const shellRect = $("#chart-shell").getBoundingClientRect();
   const cx = Math.max(145, Math.min(rect.width - 145, x - rect.left));
   const cy = Math.max(145, Math.min(rect.height - 145, y - rect.top));
-  dial.style.left = cx + "px";
-  dial.style.top = cy + "px";
+  dial.style.left = (cx + rect.left - shellRect.left) + "px";
+  dial.style.top = (cy + rect.top - shellRect.top) + "px";
   const radius = 112;
   const count = TIMEFRAMES.length;
   TIMEFRAMES.forEach(([value, label], index) => {
