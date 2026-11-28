@@ -1,14 +1,13 @@
-import { ChartWidget } from "https://esm.sh/@tradecanvas/chart@3.0.0/widget";
+import { ChartWidget } from "./tradecanvas.js";
 import { DerivSocket, DerivFeed, WAT } from "./deriv-feed.js";
 
 const $ = selector => document.querySelector(selector);
 const welcome = $("#welcome-panel");
 const chartShell = $("#chart-shell");
-const dialog = $("#connection-dialog");
-const appIdInput = $("#app-id");
-const errorBox = $("#dialog-error");
 const dot = $("#connection-dot");
 const connectionLabel = $("#connection-label");
+const connectionMessage = $("#connection-message");
+const connectButton = $("#connect-button");
 let socket = null;
 let widget = null;
 let feed = null;
@@ -18,32 +17,38 @@ function setConnection(online, label) {
   dot.classList.toggle("online", online);
   connectionLabel.textContent = label;
 }
-function openDialog() {
-  errorBox.textContent = "";
-  appIdInput.value = localStorage.getItem("overdesk.deriv.appId") || "";
-  if (!dialog.open) dialog.showModal();
-}
-async function startConnection(appId) {
+
+async function startConnection() {
   if (connecting) return;
   connecting = true;
-  errorBox.textContent = "";
-  setConnection(false, "Connecting…");
-  $("#save-app-id").disabled = true;
-  const nextSocket = new DerivSocket(appId);
+  connectButton.disabled = true;
+  connectionMessage.textContent = "";
+  setConnection(false, "Connecting to Deriv…");
+  const nextSocket = new DerivSocket();
+
   try {
     await nextSocket.connect();
     const active = await nextSocket.activeSymbols();
     if (!active.length) throw new Error("Deriv returned no active markets.");
+
     if (widget) { widget.destroy(); widget = null; }
-    if (feed) feed.destroy();
+    if (feed) { feed.destroy(); feed = null; }
     if (socket) socket.close();
+
     socket = nextSocket;
     feed = new DerivFeed(socket, active);
-    localStorage.setItem("overdesk.deriv.appId", appId);
+    const preferred = active.find(item => item.symbol === "1HZ100V")
+      || active.find(item => item.symbol === "R_100")
+      || active[0];
+    const catalog = active.map(item => ({
+      symbol: item.symbol,
+      description: item.display_name || item.symbol,
+      exchange: "Deriv",
+      type: item.market_display_name || "index"
+    }));
+
     welcome.classList.add("hidden");
     chartShell.classList.remove("hidden");
-    const preferred = active.find(s => s.symbol === "1HZ100V") || active.find(s => s.symbol === "R_100") || active[0];
-    const catalog = active.map(s => ({ symbol: s.symbol, description: s.display_name || s.symbol, exchange: "Deriv", type: s.market || "index" }));
     widget = new ChartWidget($("#chart-container"), {
       symbol: preferred.symbol,
       timeframe: "5m",
@@ -51,41 +56,51 @@ async function startConnection(appId) {
       ui: "terminal",
       feed,
       symbols: catalog,
-      timeframes: ["1m","5m","15m","30m","1h","2h","4h","1d"],
-      customTimeframes: false,
+      timeframes: ["1m", "5m", "15m", "30m", "1h", "2h", "4h", "1d"],
+      customTimeframes: true,
       historyLimit: 500,
-      historyPageSize: 500,
-      watchlist: { persist: true, sparkline: true },
+      historyPageSize: 1000,
+      watchlist: { persist: true, sparkline: false, quotes: false },
       layouts: true,
       indicatorTemplates: true,
       drawingTools: true,
       settings: true,
       statusBar: true,
       fullscreen: true,
-      trading: false,
-      symbolInfo: true,
-      navigation: true,
-      chartOptions: { timeZone: WAT, chartType: "candlestick" }
+      trading: false
     });
+    widget.getChart().setTimeZone(WAT);
     setConnection(true, "Deriv connected");
-    dialog.close();
   } catch (error) {
     nextSocket.close();
     setConnection(false, "Connection failed");
-    errorBox.textContent = error?.message || "Unable to connect to Deriv.";
+    connectionMessage.textContent = error?.message || "Unable to connect to Deriv.";
+    welcome.classList.remove("hidden");
+    chartShell.classList.add("hidden");
   } finally {
-    $("#save-app-id").disabled = false;
+    connectButton.disabled = false;
     connecting = false;
   }
 }
 
-$("#connect-button").addEventListener("click", openDialog);
-$("#settings-button").addEventListener("click", openDialog);
-$("#connection-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const appId = appIdInput.value.trim();
-  if (!/^\d{1,12}$/.test(appId)) { errorBox.textContent = "Enter a valid numeric Deriv App ID."; return; }
-  startConnection(appId);
+connectButton.addEventListener("click", startConnection);
+$("#settings-button").addEventListener("click", () => {
+  if (widget) {
+    widget.destroy();
+    widget = null;
+  }
+  if (feed) {
+    feed.destroy();
+    feed = null;
+  }
+  if (socket) {
+    socket.close();
+    socket = null;
+  }
+  chartShell.classList.add("hidden");
+  welcome.classList.remove("hidden");
+  startConnection();
 });
-const savedId = localStorage.getItem("overdesk.deriv.appId");
-if (savedId) startConnection(savedId);
+
+// Connect on first visit. The page is public and needs no user credentials.
+startConnection();

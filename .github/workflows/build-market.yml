@@ -1,0 +1,53 @@
+name: Build Overdesk Market
+
+on:
+  push:
+    branches:
+      - feature/deriv-tradecanvas-market
+    paths:
+      - "market/**"
+      - ".github/workflows/build-market.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overdesk-market-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Overdesk
+        uses: actions/checkout@v4
+        with:
+          ref: feature/deriv-tradecanvas-market
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Get TradeCanvas fork
+        run: git clone --depth 1 https://github.com/mcbolfx/tradecanvas.git .tradecanvas
+
+      - name: Install bundler
+        run: npm install --no-save vite@6.4.1
+
+      - name: Build chart workspace from the fork
+        run: npx vite build --config market/vite.config.js
+
+      - name: Commit browser bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add market/assets/build
+          if git diff --cached --quiet; then
+            echo "No generated bundle changes."
+          else
+            git commit -m "Build Overdesk Market from TradeCanvas fork"
+            git push origin HEAD:feature/deriv-tradecanvas-market
+          fi
