@@ -101,7 +101,11 @@ async function startConnection() {
       customTimeframes: true,
       historyLimit: 500,
       historyPageSize: 1000,
-      watchlist: { persist: true, sparkline: false },
+      watchlist: {
+        persist: true,
+        sparkline: false,
+        lists: [{ id: "marketdesk-watchlist", name: "Watchlist", symbols: [] }]
+      },
       layouts: true,
       indicatorTemplates: true,
       drawingTools: true,
@@ -117,7 +121,10 @@ async function startConnection() {
       onReady: (_chart, readyWidget) => {
         readyWidget.openPanel("watchlist");
         // Show the floating favourites dock on first load, matching Marketdesk's starred-tools dock.
-        queueMicrotask(() => chartHost.querySelector('.tcw-sidebar [data-role="favoritesBar"]')?.click());
+        queueMicrotask(() => {
+          const bar = chartHost.querySelector(".tcw-favorites-bar");
+          if (bar?.hidden) chartHost.querySelector('.tcw-sidebar [data-role="favoritesBar"]')?.click();
+        });
       }
     });
     setConnection(true, "Deriv connected");
