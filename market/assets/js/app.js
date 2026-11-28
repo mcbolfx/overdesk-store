@@ -114,7 +114,11 @@ async function startConnection() {
       fullscreen: true,
       trading: false,
       chartOptions: { timeZone: WAT },
-      onReady: (_chart, readyWidget) => readyWidget.openPanel("watchlist")
+      onReady: (_chart, readyWidget) => {
+        readyWidget.openPanel("watchlist");
+        // Show the floating favourites dock on first load, matching Marketdesk's starred-tools dock.
+        queueMicrotask(() => chartHost.querySelector('.tcw-sidebar [data-role="favoritesBar"]')?.click());
+      }
     });
     setConnection(true, "Deriv connected");
   } catch (error) {
