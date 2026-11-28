@@ -5,6 +5,7 @@ on:
     branches:
       - feature/marketdesk-tradecanvas-interface
       - feature/mobile-timeframe-double-tap
+      - feature/chart-light-theme-fix
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
