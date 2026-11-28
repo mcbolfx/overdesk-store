@@ -5,6 +5,7 @@ on:
     branches:
       - feature/marketdesk-tradecanvas-interface
       - feature/mobile-timeframe-double-tap
+      - feature/chart-light-theme-fix
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
@@ -50,5 +51,5 @@ jobs:
             echo "No generated bundle changes."
           else
             git commit -m "Build Overdesk Market from TradeCanvas fork"
-            git push origin HEAD:feature/marketdesk-tradecanvas-interface
+            git push origin HEAD:${{ github.ref_name }}
           fi
