@@ -3,22 +3,25 @@
 Standalone charting workspace at `/market/`.
 
 ## Stack
-- TradeCanvas chart engine (`@tradecanvas/chart`, MIT) for chart rendering, indicators, drawing tools, layouts and watchlists.
-- Deriv public WebSocket market-data API for symbols, historical candles and live ticks.
-- Plain static HTML, CSS and JavaScript. No trading-account login or account token is used.
+- The TradeCanvas chart engine is bundled from the `mcbolfx/tradecanvas` fork (MIT).
+- Deriv's public WebSocket supplies market symbols, historical candles and live ticks.
+- Static HTML, CSS and JavaScript. No trading account, App ID, password or API token is requested.
 
-## Deriv setup
-1. Create an application in the Deriv API application settings and copy its numeric App ID.
-2. Open Overdesk Market and select **Connect to Deriv**.
-3. Enter the App ID. It is saved in this browser only; it is not an account credential.
+## Public market data
+The app connects directly to:
 
-The public market-data API uses `wss://ws.derivws.com/websockets/v3?app_id=...`. The app does not request account authorization and does not submit trades.
+`wss://api.derivws.com/trading/v1/options/ws/public`
+
+The public endpoint requires no authentication. The browser requests active symbols, historical candles and tick subscriptions. It does not place trades or access account data.
 
 ## Time handling
-The chart symbol metadata uses `Africa/Lagos`. Deriv's 86,400-second daily candles begin at 00:00 UTC, which is 01:00 WAT (Nigeria time). The 1D interval therefore aligns with the requested Nigeria trading day.
+The chart uses `Africa/Lagos`. Deriv's 86,400-second candle boundary at 00:00 UTC corresponds to 01:00 WAT, matching the requested 01:00–01:00 Nigeria daily candle. This is based on Deriv's native daily candle timestamps; it should be checked against live chart rendering before release.
 
-## Current milestone
-The first implementation includes Deriv symbol discovery, historical candle requests, live tick-to-candle updates, common intervals, local watchlists/layouts and the TradeCanvas chart workspace. Historical availability and Deriv request limits vary by instrument; this initial version does not promise 400,000 historical candles. Pagination and efficient local caching are the next data-layer milestone.
+## History
+The feed requests history in pages and supports older-bar pagination through TradeCanvas. Deriv's available history and request limits can vary by instrument. A 400,000-candle archive is a target, not a guaranteed Deriv entitlement; persistent local caching and measured per-symbol coverage remain to be implemented.
+
+## Build
+The GitHub Actions workflow `.github/workflows/build-market.yml` clones the TradeCanvas fork, bundles its source into `market/assets/build/`, and commits the static browser bundle to this feature branch. The published site does not need a runtime bundler or npm install.
 
 ## Deployment
-The repository is a static site. The app is self-contained under `market/`; do not move or edit the existing `marketdesk/` directory.
+The app is self-contained under `market/`. Keep the existing `marketdesk/` directory untouched. Do not merge this feature branch into `main` until the generated build and live Deriv connection have been tested.
