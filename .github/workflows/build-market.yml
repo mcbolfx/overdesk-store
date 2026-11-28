@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: overdesk-market-build
+  group: overdesk-market-build-marketdesk-interface
   cancel-in-progress: true
 
 jobs:
