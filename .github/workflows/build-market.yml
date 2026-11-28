@@ -3,7 +3,7 @@ name: Build Overdesk Market
 on:
   push:
     branches:
-      - feature/deriv-tradecanvas-market
+      - feature/marketdesk-tradecanvas-interface
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
@@ -23,7 +23,7 @@ jobs:
       - name: Check out Overdesk
         uses: actions/checkout@v4
         with:
-          ref: feature/deriv-tradecanvas-market
+          ref: feature/marketdesk-tradecanvas-interface
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node
@@ -49,5 +49,5 @@ jobs:
             echo "No generated bundle changes."
           else
             git commit -m "Build Overdesk Market from TradeCanvas fork"
-            git push origin HEAD:feature/deriv-tradecanvas-market
+            git push origin HEAD:feature/marketdesk-tradecanvas-interface
           fi
