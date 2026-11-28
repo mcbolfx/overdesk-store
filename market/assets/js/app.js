@@ -138,6 +138,25 @@ async function startConnection() {
   }
 }
 
+let lastTouchTap = null;
+chartHost.addEventListener("pointerup", event => {
+  if (event.pointerType !== "touch" || event.defaultPrevented) return;
+  // A tap on a toolbar, watchlist or other control must keep its normal action.
+  if (event.target.closest("button, input, select, textarea, [role='button'], .tcw-toolbar, .tcw-sidebar, .tcw-favorites-bar, .tcw-watchlist")) {
+    lastTouchTap = null;
+    return;
+  }
+  const now = Date.now();
+  const previous = lastTouchTap;
+  if (previous && now - previous.time <= 360 &&
+      Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= 28) {
+    lastTouchTap = null;
+    openDial(event.clientX, event.clientY);
+    return;
+  }
+  lastTouchTap = { time: now, x: event.clientX, y: event.clientY };
+});
+
 chartHost.addEventListener("dblclick", event => {
   event.preventDefault();
   event.stopPropagation();
