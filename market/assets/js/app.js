@@ -1,4 +1,4 @@
-import { ChartWidget } from "./tradecanvas.js";
+import { ChartWidget } from "@tradecanvas/chart/widget";
 import { DerivSocket, DerivFeed, WAT } from "./deriv-feed.js";
 
 const $ = selector => document.querySelector(selector);
@@ -60,16 +60,17 @@ async function startConnection() {
       customTimeframes: true,
       historyLimit: 500,
       historyPageSize: 1000,
-      watchlist: { persist: true, sparkline: false, quotes: false },
+      watchlist: { persist: true, sparkline: false },
       layouts: true,
       indicatorTemplates: true,
       drawingTools: true,
       settings: true,
       statusBar: true,
       fullscreen: true,
-      trading: false
+      trading: false,
+      chartOptions: { timeZone: WAT },
+      onReady: (_chart, readyWidget) => readyWidget.openPanel("watchlist")
     });
-    widget.getChart().setTimeZone(WAT);
     setConnection(true, "Deriv connected");
   } catch (error) {
     nextSocket.close();
@@ -85,22 +86,12 @@ async function startConnection() {
 
 connectButton.addEventListener("click", startConnection);
 $("#settings-button").addEventListener("click", () => {
-  if (widget) {
-    widget.destroy();
-    widget = null;
-  }
-  if (feed) {
-    feed.destroy();
-    feed = null;
-  }
-  if (socket) {
-    socket.close();
-    socket = null;
-  }
+  if (widget) { widget.destroy(); widget = null; }
+  if (feed) { feed.destroy(); feed = null; }
+  if (socket) { socket.close(); socket = null; }
   chartShell.classList.add("hidden");
   welcome.classList.remove("hidden");
   startConnection();
 });
 
-// Connect on first visit. The page is public and needs no user credentials.
 startConnection();
