@@ -29,7 +29,10 @@ function setTheme() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   localStorage.setItem("overdesk-market-theme", dark ? "dark" : "light");
   $("#theme-button").textContent = dark ? "☼" : "◐";
-  if (widget) widget.setUI(dark ? "terminal" : "print");
+  if (widget) {
+    widget.setTheme(dark ? "dark" : "light");
+    widget.setUI(dark ? "terminal" : "print");
+  }
 }
 function closeDial() {
   dial.hidden = true;
