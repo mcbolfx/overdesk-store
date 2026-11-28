@@ -25,7 +25,18 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .dial-item:hover{background:var(--acc);border-color:var(--acc);color:white;z-index:2}
 .dial-centre{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 25px #0003;color:var(--mut);font-size:10px;font-weight:800;letter-spacing:1px;pointer-events:none}
 .tcw-favorites-bar{border:1px solid var(--line)!important;border-radius:12px!important;background:color-mix(in srgb,var(--panel) 88%,transparent)!important;box-shadow:0 12px 28px #0002!important;backdrop-filter:blur(18px)!important}
-.tcw-favorites-bar button{border-radius:8px!important}
+.tcw-favorites-bar{gap:7px!important;padding:8px!important}
+.tcw-favorites-tools{display:flex;align-items:center;gap:6px!important}
+.tcw-favorites-tool{width:34px!important;height:34px!important;border-radius:8px!important;background:linear-gradient(180deg,var(--panel),var(--hover))!important;border:1px solid var(--line)!important;box-shadow:0 3px 8px #0002!important}
+.tcw-favorites-tool:hover,.tcw-favorites-tool.tcw-active{color:var(--acc)!important;border-color:var(--acc)!important}
+.tcw-watchlist{background:var(--bg)!important;color:var(--fg)!important}
+.tcw-watchlist-header{border-bottom:1px solid var(--line)!important}
+.tcw-watchlist-row{min-height:43px!important;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)!important}
+.tcw-watchlist-row:hover,.tcw-watchlist-active{background:var(--hover)!important}
+.tcw-watchlist-symbol{font-weight:650!important;color:var(--fg)!important}
+.tcw-watchlist-price,.tcw-watchlist-move,.tcw-watchlist-change{font-variant-numeric:tabular-nums!important}
+.tcw-watchlist-columns{color:var(--mut)!important;font-size:10px!important;text-transform:uppercase!important;letter-spacing:.04em!important}
+.tcw-watchlist-add,.tcw-watchlist-close{border-radius:6px!important}
 .tcw-sidebar{border-color:var(--line)!important;background:var(--bg)!important}
 .tcw-toolbar{border-bottom:1px solid var(--line)!important;background:var(--bg)!important}
 .tcw-dock,.tcw-dock-rail{border-color:var(--line)!important;background:var(--bg)!important}
