@@ -28,6 +28,10 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .tcw-favorites-bar{gap:7px!important;padding:8px!important}
 .tcw-favorites-tools{display:flex;align-items:center;gap:6px!important}
 .tcw-favorites-tool{width:34px!important;height:34px!important;border-radius:8px!important;background:linear-gradient(180deg,var(--panel),var(--hover))!important;border:1px solid var(--line)!important;box-shadow:0 3px 8px #0002!important}
+.tcw-favorites-tool{transform-origin:50% 100%;transition:transform .18s ease,box-shadow .18s ease!important}
+.tcw-favorites-tools:has(.tcw-favorites-tool:hover) .tcw-favorites-tool:not(:hover){transform:scale(.96)}
+.tcw-favorites-tool:hover{transform:translateY(-6px) scale(1.18)!important;z-index:3;box-shadow:0 10px 20px #0003!important}
+.tcw-favorites-tool:has(+ .tcw-favorites-tool:hover),.tcw-favorites-tool:hover+.tcw-favorites-tool{transform:translateY(-2px) scale(1.08)}
 .tcw-favorites-tool:hover,.tcw-favorites-tool.tcw-active{color:var(--acc)!important;border-color:var(--acc)!important}
 .tcw-watchlist{background:var(--bg)!important;color:var(--fg)!important}
 .tcw-watchlist-header{border-bottom:1px solid var(--line)!important}
