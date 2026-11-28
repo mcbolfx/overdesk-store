@@ -2,11 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#080b10">
-  <meta name="description" content="Overdesk Market — an independent charting workspace powered by Deriv market data.">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Overdesk Market — professional charting powered by Deriv market data and TradeCanvas tools.">
   <title>Overdesk Market</title>
-  <link rel="preconnect" href="https://esm.sh">
   <link rel="preconnect" href="https://api.derivws.com">
   <link rel="stylesheet" href="./assets/css/market.css">
 </head>
@@ -14,39 +13,16 @@
   <header class="topbar">
     <a class="brand" href="./" aria-label="Overdesk Market home"><span class="brand-mark">O</span><span>OVERDESK <b>MARKET</b></span></a>
     <div class="topbar-right">
-      <span class="source-label"><i class="status-dot" id="connection-dot"></i><span id="connection-label">Ready to connect</span></span>
+      <span class="source-label"><i class="status-dot" id="connection-dot"></i><span id="connection-label">Connecting to Deriv…</span></span>
+      <button class="icon-button" id="theme-button" type="button" title="Toggle theme" aria-label="Toggle theme">◐</button>
       <button class="icon-button" id="settings-button" type="button" title="Reconnect to Deriv" aria-label="Reconnect to Deriv">↻</button>
     </div>
   </header>
-
   <main class="workspace">
-    <section class="welcome" id="welcome-panel">
-      <div class="welcome-copy">
-        <span class="eyebrow">INDEPENDENT MARKET WORKSPACE</span>
-        <h1>Your markets.<br><span>Your perspective.</span></h1>
-        <p>Professional charting powered by TradeCanvas and live market data from Deriv.</p>
-        <button class="primary-button" id="connect-button" type="button">Open market charts <span>→</span></button>
-        <small>Public market data connects directly to Deriv. No account, App ID or API token is required.</small>
-        <p class="connection-message" id="connection-message" role="status" aria-live="polite"></p>
-      </div>
-      <div class="welcome-art" aria-hidden="true">
-        <div class="art-grid"></div>
-        <svg viewBox="0 0 560 300" role="img">
-          <defs><linearGradient id="lineGlow" x1="0" x2="1"><stop stop-color="#e94b45"/><stop offset="1" stop-color="#ff9a68"/></linearGradient></defs>
-          <path d="M20 244 L72 210 L112 225 L154 165 L198 188 L242 120 L282 145 L326 80 L366 112 L414 52 L454 78 L520 22" fill="none" stroke="url(#lineGlow)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M20 244 L72 210 L112 225 L154 165 L198 188 L242 120 L282 145 L326 80 L366 112 L414 52 L454 78 L520 22 L520 280 L20 280Z" fill="url(#lineGlow)" opacity=".08"/>
-          <g stroke="#7b8797" opacity=".25"><path d="M20 60H540M20 120H540M20 180H540M20 240H540"/><path d="M100 20V280M200 20V280M300 20V280M400 20V280M500 20V280"/></g>
-        </svg>
-        <div class="art-chip">DERIV MARKET DATA <span>● LIVE FEED</span></div>
-      </div>
-    </section>
-
-    <section class="chart-shell hidden" id="chart-shell">
-      <div class="chart-heading">
-        <div><span class="eyebrow">MARKET TERMINAL</span><h1>Market charts</h1></div>
-        <div class="heading-meta"><span>Data source</span><b>Deriv</b><span class="separator">·</span><span>Chart engine</span><b>TradeCanvas</b></div>
-      </div>
-      <div id="chart-container" class="chart-container"></div>
+    <section class="chart-shell" id="chart-shell">
+      <div class="chart-meta"><span class="eyebrow">DERIV MARKET DATA</span><span class="connection-message" id="connection-message" role="status" aria-live="polite"></span></div>
+      <div id="chart-container" class="chart-container" aria-label="Market chart"></div>
+      <div id="timeframe-dial" class="timeframe-dial" hidden role="dialog" aria-label="Choose timeframe"></div>
     </section>
   </main>
   <script type="module" src="./assets/build/app.js"></script>
