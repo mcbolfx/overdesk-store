@@ -25,3 +25,7 @@ The feed requests historical data in pages. Deriv's available history and reques
 The GitHub Actions workflow clones the `mcbolfx/tradecanvas` fork, bundles it into `market/assets/build/`, and commits the browser bundle to this feature branch. Do not merge to `main` until the build, chart rendering, live feed, watchlist and mobile interactions have been tested.
 
 The existing `marketdesk/` directory is intentionally untouched.
+
+
+## Mobile gesture
+Double-tap the chart surface to open the radial timeframe selector. Taps on toolbar controls and the watchlist retain their normal actions.
