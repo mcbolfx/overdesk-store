@@ -7,7 +7,7 @@ Standalone charting workspace at `/market/`.
 - TradeCanvas supplies the chart engine, drawing tools, drawing favorites bar, indicators, layouts and chart interactions.
 - The drawing favorites bar is seeded with commonly used tools; users can pin and unpin tools.
 - The watchlist opens beside the chart and is persisted locally.
-- Double-left-clicking the chart opens the radial timeframe dial. The dial switches the TradeCanvas chart interval.
+- Double-left-clicking the chart opens the radial timeframe dial at the click position. The dial switches the TradeCanvas chart interval.
 
 ## Market data
 Deriv public WebSocket:
