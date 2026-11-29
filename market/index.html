@@ -37,10 +37,10 @@
         </div>
       </section>
       <div id="chart-container" class="chart-container" aria-label="Market chart">
-        <section class="market-connection-state" role="status" aria-live="polite">
+        <section class="market-connection-state" id="market-startup-state" role="status" aria-live="polite">
           <span class="market-connection-indicator" aria-hidden="true"></span>
-          <strong>Starting Overdesk Market</strong>
-          <p>Loading the chart workspace and connecting to live market data…</p>
+          <strong id="market-startup-title">Starting Overdesk Market</strong>
+          <p id="market-startup-detail">Loading the chart workspace and connecting to live market data…</p>
         </section>
       </div>
       <div id="mobile-timeframes" class="mobile-timeframes" aria-label="Timeframes"><div id="mobile-clock-slot" aria-label="Time zone"></div><button id="mobile-timeframe-menu" class="mobile-timeframe-menu" type="button" aria-label="Open timeframe list" title="All timeframes">⋮</button></div>
@@ -67,6 +67,36 @@
   <div class="mobile-ask-notice" id="mobile-ask-notice" role="status" aria-live="polite" hidden>
     <div class="mobile-ask-card"><button type="button" class="mobile-ask-close" aria-label="Close">×</button><strong>Ask</strong><p>Market questions assistant is not connected yet.</p></div>
   </div>
+  <script>
+    (() => {
+      const title = document.getElementById("market-startup-title");
+      const detail = document.getElementById("market-startup-detail");
+      const panel = document.getElementById("market-startup-state");
+      let appStarted = false;
+      const show = (heading, message) => {
+        if (!panel || !title || !detail) return;
+        title.textContent = heading;
+        detail.textContent = message;
+      };
+      window.addEventListener("overdesk-market-app-started", () => {
+        appStarted = true;
+        show("Connecting to live markets", "The chart workspace loaded. Waiting for Deriv market data…");
+      }, { once: true });
+      window.addEventListener("error", event => {
+        const location = event.filename ? " (" + event.filename.split("/").pop() + (event.lineno ? ":" + event.lineno : "") + ")" : "";
+        show("Market startup error", (event.message || "A JavaScript resource failed to load.") + location);
+      });
+      window.addEventListener("unhandledrejection", event => {
+        const reason = event.reason && event.reason.message ? event.reason.message : String(event.reason || "Unknown startup error");
+        show("Market startup error", reason);
+      });
+      window.setTimeout(() => {
+        if (!appStarted && !window.__OVERDESK_MARKET_APP_STARTED__) {
+          show("Market app did not start", "The chart JavaScript module or one of its required files failed to load. Check the app bundle and its chunk files.");
+        }
+      }, 9000);
+    })();
+  </script>
   <script type="module" src="./assets/build/app.js"></script>
 </body>
 </html>
