@@ -187,6 +187,38 @@ export class DerivSocket {
   }
 }
 
+// Deriv only accepts a fixed set of candle granularities. Build other
+// minute/hour intervals from the largest supported divisor instead of
+// asking the API for unsupported values such as 20m (1200 seconds).
+const NATIVE_GRANULARITIES = [86400, 28800, 14400, 7200, 3600, 1800, 900, 600, 300, 180, 120, 60];
+function timeframeSeconds(value) {
+  const key = String(value || "");
+  if (TIMEFRAMES[key]) return TIMEFRAMES[key];
+  const match = key.match(/^(\d+)(m|h|d|w|M)$/);
+  if (!match) return 0;
+  const amount = Number(match[1]);
+  const unit = match[2] === "m" ? 60 : match[2] === "h" ? 3600 : match[2] === "d" ? 86400 : match[2] === "w" ? 604800 : 2592000;
+  return amount > 0 ? amount * unit : 0;
+}
+function sourceGranularity(targetSeconds) {
+  return NATIVE_GRANULARITIES.find(seconds => seconds <= targetSeconds && targetSeconds % seconds === 0) || 60;
+}
+function aggregateCandles(bars, targetSeconds) {
+  const buckets = new Map();
+  for (const bar of bars) {
+    const start = Math.floor((bar.time / 1000) / targetSeconds) * targetSeconds * 1000;
+    const current = buckets.get(start);
+    if (!current) buckets.set(start, { ...bar, time: start });
+    else {
+      current.high = Math.max(current.high, bar.high);
+      current.low = Math.min(current.low, bar.low);
+      current.close = bar.close;
+      current.volume += bar.volume;
+    }
+  }
+  return [...buckets.values()].sort((a, b) => a.time - b.time);
+}
+
 const digitsFor = value => {
   const n = Number(value);
   if (!Number.isFinite(n) || n === 0) return 2;
@@ -198,7 +230,8 @@ export class DerivFeed {
     this.name = "Deriv public market data";
     this.socket = socket;
     this.symbols = symbols;
-    this.supportedTimeframes = Object.keys(TIMEFRAMES);
+    // Deliberately omit a fixed supportedTimeframes list: custom intervals are
+    // served by aggregating native Deriv candles, not rejected by the widget.
     this.pagesBack = true;
     this.latestBars = new Map();
     this.liveStops = new Set();
@@ -236,13 +269,15 @@ export class DerivFeed {
   }
 
   async getBars(request) {
-    const seconds = TIMEFRAMES[request.timeframe];
-    if (!seconds) throw new Error("This timeframe is not supported by the Deriv feed.");
+    const seconds = timeframeSeconds(request.timeframe);
+    if (!seconds) throw new Error("Enter a valid timeframe such as 20m, 45m or 3h.");
     if (request.signal?.aborted) return [];
     const calendarFrame = request.timeframe === "1w" || request.timeframe === "1M";
+    const sourceSeconds = calendarFrame ? 86400 : sourceGranularity(seconds);
+    const multiplier = calendarFrame ? (request.timeframe === "1w" ? 7 : 31) : Math.max(1, Math.ceil(seconds / sourceSeconds));
     const response = await this.socket.history(
-      request.symbol, calendarFrame ? 86400 : seconds,
-      calendarFrame ? Math.min(5000, (request.countBack || 500) * (request.timeframe === "1w" ? 7 : 31)) : (request.countBack || 500),
+      request.symbol, sourceSeconds,
+      Math.min(5000, (request.countBack || 500) * multiplier + 2),
       request.before, request.signal
     );
     const candles = response.candles || [];
@@ -280,6 +315,8 @@ export class DerivFeed {
         }
       }
       bars = [...buckets.values()];
+    } else if (sourceSeconds !== seconds) {
+      bars = aggregateCandles(bars, seconds);
     }
 
     if (bars.length) this.latestBars.set(request.symbol + "|" + request.timeframe, bars[bars.length - 1]);
@@ -287,9 +324,9 @@ export class DerivFeed {
   }
 
   subscribeBars(request, subscriber) {
-    const seconds = TIMEFRAMES[request.timeframe];
+    const seconds = timeframeSeconds(request.timeframe);
     if (!seconds) {
-      subscriber.error("Unsupported timeframe.");
+      subscriber.error("Enter a valid timeframe such as 20m, 45m or 3h.");
       return () => {};
     }
     const key = request.symbol + "|" + request.timeframe;

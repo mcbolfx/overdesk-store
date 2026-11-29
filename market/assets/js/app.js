@@ -85,7 +85,8 @@ function updateMobilePair(symbol, timeframe) {
   const shortName = current.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() || "—";
   nav.querySelector(".pair-logo").textContent = shortName.slice(0, 2);
   nav.querySelector(".pair-symbol").textContent = current;
-  nav.querySelector(".pair-caption").textContent = (timeframe || widget.getTimeframe() || "5m") + " · " + (market?.market_display_name || market?.display_name || "Deriv");
+  nav.querySelector(".pair-timeframe").textContent = timeframe || widget.getTimeframe() || "5m";
+  nav.querySelector(".pair-market").textContent = market?.market_display_name || market?.display_name || "Deriv";
 }
 
 function formatMobilePrice(value, symbol) {
@@ -183,7 +184,8 @@ function setupMobileNavigation() {
     logo.textContent = shortName.slice(0, 2);
     name.textContent = symbol;
     const marketLabel = market?.market_display_name || market?.display_name || "Deriv";
-    caption.textContent = (timeframe || "5m") + " · " + marketLabel;
+    caption.querySelector(".pair-timeframe").textContent = timeframe || "5m";
+    caption.querySelector(".pair-market").textContent = marketLabel;
     nav.querySelector(".mobile-current-pair").title = symbol + " · " + marketLabel;
   };
   const placeClock = () => {
