@@ -322,6 +322,8 @@ async function startConnection() {
       statusBar: true,
       fullscreen: true,
       trading: false,
+      // Price alerts ring for up to 10 seconds and expose a Stop alert sound control.
+      alertNotifications: { sound: true },
       chartOptions: { timeZone: WAT },
       onSymbolChange: symbol => { updateMobilePair(symbol); watchMobileQuote(symbol); $("#mobile-chart-header")._syncBookmark?.(); },
       onTimeframeChange: timeframe => updateMobilePair(undefined, timeframe),
