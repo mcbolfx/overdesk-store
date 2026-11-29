@@ -80,11 +80,14 @@ function getStarredTimeframes() {
     const raw = [
       el.dataset.timeframe, el.dataset.value, el.getAttribute("data-timeframe"),
       el.getAttribute("aria-label"), el.title, el.textContent
-    ].filter(Boolean).join(" ").trim();
-    const match = TIMEFRAMES.find(([value, label]) => {
-      const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\function closeDial() {
-  dial.hidden = true;
-  dial.replaceChildren();
+    ].filter(Boolean).join(" ").trim().toLowerCase();
+    const tokens = raw.split(/[\\s·,]+/);
+    const match = TIMEFRAMES.find(([value, label]) =>
+      tokens.includes(value.toLowerCase()) || raw.includes(label.toLowerCase())
+    );
+    if (match && !found.some(item => item[0] === match[0])) found.push(match);
+  }
+  return found.slice(0, 9);
 }
 function openDial(x, y) {
   closeDial();
