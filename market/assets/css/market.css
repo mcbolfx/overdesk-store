@@ -227,3 +227,27 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   }
   #mobile-clock-slot .tcw-status-clock:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 }
+
+/* Compact OpenMarket-inspired quote/action row — mobile only. */
+.mobile-chart-header{display:none}
+@media(max-width:700px){
+  .mobile-chart-header{
+    flex:0 0 auto;min-height:68px;width:100%;padding:8px 14px 7px;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:var(--bg);color:var(--fg);border-bottom:1px solid var(--line);
+  }
+  .mobile-quote-copy{min-width:0;display:flex;flex-direction:column;gap:7px}
+  .mobile-quote-main{min-width:0;display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .mobile-quote-symbol{font-size:20px;font-weight:800;letter-spacing:-.5px;max-width:62px;overflow:hidden;text-overflow:ellipsis}
+  .mobile-market-status{width:35px;height:35px;flex:0 0 35px;border-radius:50%;display:grid;place-items:center;background:var(--hover);color:var(--mut);font-size:19px}
+  .mobile-quote-price{font-size:20px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .mobile-quote-percent{font-size:16px;font-weight:800;color:#089981;font-variant-numeric:tabular-nums}
+  .mobile-quote-percent.is-negative,.mobile-quote-change.is-negative{color:#f23645}
+  .mobile-quote-change{font-size:12px;font-weight:600;color:#089981;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .mobile-chart-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .mobile-chart-actions button{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--hover);color:var(--fg);padding:0}
+  .mobile-chart-actions button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .mobile-chart-actions #mobile-bookmark.is-saved svg{fill:var(--fg)}
+  .mobile-chart-actions button:active{transform:scale(.96)}
+  .chart-meta{display:none!important}
+}
