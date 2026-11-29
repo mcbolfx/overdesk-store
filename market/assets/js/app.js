@@ -1,6 +1,10 @@
 import { ChartWidget } from "@tradecanvas/chart/widget";
 import { DerivSocket, DerivFeed, WAT } from "./deriv-feed.js";
 
+// Signal that the module and all static imports loaded successfully.
+window.__OVERDESK_MARKET_APP_STARTED__ = true;
+window.dispatchEvent(new Event("overdesk-market-app-started"));
+
 const $ = selector => document.querySelector(selector);
 const dot = $("#connection-dot");
 const connectionLabel = $("#connection-label");
