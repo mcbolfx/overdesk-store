@@ -252,3 +252,23 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .mobile-chart-actions button:active{transform:scale(.96)}
   .chart-meta{display:none!important}
 }
+
+/* Mobile timeframe strip: timezone clock, list toggle, pinned intervals and add menu. */
+@media(max-width:700px){
+  #mobile-timeframes{gap:5px!important;padding:0 9px!important;overflow-x:auto!important}
+  #mobile-clock-slot{position:static!important;order:0;flex:0 0 38px!important;width:38px!important;height:42px!important;margin:0!important;border:0!important;background:transparent!important}
+  #mobile-clock-slot .tcw-status-clock{width:34px!important;height:34px!important;min-height:34px!important;border-radius:50%!important}
+  #mobile-clock-slot .tcw-status-clock::before{font-size:21px!important}
+  .mobile-timeframe-menu{order:1;flex:0 0 26px;width:26px;height:38px;padding:0;border:0;background:transparent;color:var(--mut);font-size:25px;line-height:1;display:grid;place-items:center}
+  #mobile-timeframes .tcw-tf-group{order:2;gap:clamp(12px,4vw,22px)!important}
+  #mobile-timeframes .tcw-tf-more{width:38px!important;min-width:38px!important;height:38px!important;border-radius:50%!important;background:transparent!important;border:0!important;font-size:0!important;padding:0!important;display:grid!important;place-items:center}
+  #mobile-timeframes .tcw-tf-more .tcw-tf-current,
+  #mobile-timeframes .tcw-tf-more svg{display:none!important}
+  #mobile-timeframes .tcw-tf-more::before{content:"+";font-size:28px;font-weight:400;line-height:1;color:var(--fg)}
+  .tcw-root .tcw-dropdown:has(.tcw-tf-section),
+  .tcw-root [data-part="toolbar.timeframeMenu"] .tcw-dropdown-panel{max-width:calc(100vw - 28px)!important}
+  .tcw-root .tcw-tf-section{padding:8px 10px!important;border-bottom:1px solid var(--line)!important}
+  .tcw-root .tcw-tf-section [data-tf-section]{min-width:0}
+  .tcw-root .tcw-tf-row{min-height:42px!important}
+  .tcw-root .tcw-tf-custom{padding:10px!important}
+}
