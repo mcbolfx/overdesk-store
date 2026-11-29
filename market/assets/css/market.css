@@ -856,7 +856,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .market-connection-retry{
   min-height:36px;margin-top:5px;padding:0 17px;
   border:1px solid var(--line);border-radius:9px;
-  background:var(--panel);color:var(--fg);font:650 12px inherit;cursor:pointer;
+  background:var(--panel);color:var(--fg);font:650 12px "Trebuchet MS",-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;
   transition:background .18s ease,border-color .18s ease,transform .18s ease;
 }
 .market-connection-retry:hover{
