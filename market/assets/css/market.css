@@ -58,7 +58,20 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 }
 .tcw-root .tcw-toolbar::-webkit-scrollbar{display:none}
 .tcw-root .tcw-toolbar>*{flex:0 0 auto!important}
-.tcw-root .tcw-toolbar [data-role="symbol"]{display:none!important}
+@media(min-width:701px){
+  .tcw-root .tcw-toolbar [data-role="symbol"]{
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    min-width:84px!important;height:34px!important;padding:0 14px!important;margin:0 8px 0 4px!important;
+    border:1px solid var(--line)!important;border-radius:11px!important;
+    background:var(--hover)!important;color:var(--fg)!important;
+    font-size:14px!important;font-weight:750!important;letter-spacing:.01em!important;
+    box-shadow:0 2px 8px #0000000a!important;
+  }
+  .tcw-root .tcw-toolbar [data-role="symbol"]:hover{
+    border-color:var(--acc)!important;background:color-mix(in srgb,var(--acc) 8%,var(--bg))!important;
+  }
+}
+@media(max-width:700px){.tcw-root .tcw-toolbar [data-role="symbol"]{display:none!important}}
 .tcw-root .tcw-favorites-bar{
   z-index:40!important;
   max-width:calc(100% - 16px)!important;
@@ -309,4 +322,34 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
     background:var(--fg)!important;color:var(--bg)!important;
     box-shadow:0 2px 6px #00000018!important;
   }
+}
+
+/* Polished chart theme toggle and timezone clock controls. */
+.topbar .icon-button#theme-button{
+  width:38px;height:38px;display:grid;place-items:center;padding:0;
+  border:1px solid var(--line);border-radius:50%;
+  color:var(--fg);background:linear-gradient(145deg,var(--panel),var(--hover));
+  box-shadow:0 3px 12px #00000012,inset 0 1px 0 #ffffff80;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.topbar .icon-button#theme-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.topbar .icon-button#theme-button:hover{transform:translateY(-1px);border-color:var(--acc);box-shadow:0 5px 16px #00000018}
+.topbar .icon-button#theme-button:active{transform:scale(.94)}
+.tcw-root .tcw-status-clock{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-height:32px!important;height:32px!important;padding:0 11px!important;margin:0 4px!important;
+  border:1px solid var(--line)!important;border-radius:999px!important;
+  background:linear-gradient(145deg,var(--panel),var(--hover))!important;
+  color:var(--mut)!important;font-size:11px!important;font-weight:700!important;
+  box-shadow:inset 0 1px 0 #ffffff70,0 2px 8px #0000000a!important;
+}
+.tcw-root .tcw-status-clock:hover,.tcw-root .tcw-status-clock:focus-visible{
+  color:var(--acc)!important;border-color:var(--acc)!important;
+  background:color-mix(in srgb,var(--acc) 7%,var(--bg))!important;
+}
+@media(max-width:700px){
+  .topbar .icon-button#theme-button{width:36px;height:36px}
+  .tcw-root .tcw-status-clock{min-height:34px!important;height:34px!important;padding:0 12px!important}
+  .mobile-current-pair{cursor:pointer;box-shadow:0 3px 12px #00000010,inset 0 1px 0 #ffffff75}
+  .mobile-current-pair:active{transform:scale(.97)}
 }
