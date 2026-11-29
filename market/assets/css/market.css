@@ -589,3 +589,15 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 #chart-container .tcw-root textarea{
   color:var(--fg)!important;background:var(--bg)!important;border-color:var(--line)!important;
 }
+
+
+/* Desktop keeps a standalone theme switch without restoring the old status strip. */
+@media(min-width:701px){
+  .topbar{
+    display:flex!important;position:absolute!important;top:8px!important;right:10px!important;
+    width:auto!important;height:auto!important;min-height:0!important;padding:0!important;
+    border:0!important;background:transparent!important;z-index:90!important;
+  }
+  .topbar .source-label,#settings-button{display:none!important}
+  .topbar-right{gap:0!important}
+}
