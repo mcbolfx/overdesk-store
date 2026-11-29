@@ -104,9 +104,10 @@ function setupMobileNavigation() {
     nav.querySelector(".mobile-current-pair").title = symbol + " · " + marketLabel;
   };
   const placeClock = () => {
-    if (!clockSlot || !isMobile()) return;
-    const clock = chartHost.querySelector(".tcw-status-clock");
-    if (clock && clock.parentElement !== clockSlot) clockSlot.append(clock);
+    if (!clockSlot) return;
+    const clock = clockSlot.querySelector(".tcw-status-clock") || chartHost.querySelector(".tcw-status-clock");
+    const destination = isMobile() ? clockSlot : chartHost.querySelector(".tcw-status-right");
+    if (clock && destination && clock.parentElement !== destination) destination.append(clock);
   };
   const placeTimeframes = () => {
     if (!timeframeGroup) {
@@ -115,8 +116,10 @@ function setupMobileNavigation() {
     if (!timeframeGroup) return;
     const destination = isMobile() ? timeframeSlot : chartHost.querySelector(".tcw-toolbar");
     if (destination && timeframeGroup.parentElement !== destination) {
-      if (isMobile()) timeframeSlot.append(timeframeGroup);
-      else destination.insertBefore(timeframeGroup, destination.children[2] || null);
+      if (isMobile()) {
+        timeframeSlot.append(timeframeGroup);
+        if (clockSlot) timeframeSlot.append(clockSlot);
+      } else destination.insertBefore(timeframeGroup, destination.children[2] || null);
     }
   };
   const sync = () => {
