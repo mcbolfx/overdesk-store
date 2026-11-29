@@ -256,8 +256,7 @@ function setupMobileNavigation() {
         if (askNotice) askNotice.hidden = false;
         break;
       case "chart":
-        // The centre footer pill is the market picker, not a shortcut back to the chart.
-        chartHost.querySelector('[data-role="symbol"]')?.click();
+        openPairList();
         break;
       case "indicators":
         chartHost.querySelector('[data-role="indicators"]')?.click();
@@ -271,6 +270,66 @@ function setupMobileNavigation() {
   askNotice?.addEventListener("click", event => { if (event.target === askNotice) askNotice.hidden = true; });
   updatePair();
 }
+
+/* Animated pair picker shared by desktop and mobile. */
+function openPairList() {
+  if (!widget) return;
+  document.querySelector(".market-pair-overlay")?.remove();
+  const overlay = document.createElement("div");
+  overlay.className = "market-pair-overlay";
+  const dialog = document.createElement("section");
+  dialog.className = "market-pair-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-label", "Choose market pair");
+  const header = document.createElement("header");
+  header.className = "market-pair-head";
+  const heading = document.createElement("div");
+  const title = document.createElement("strong"); title.textContent = "Markets";
+  const subtitle = document.createElement("small"); subtitle.textContent = "Choose a pair or star it for quick access";
+  heading.append(title, subtitle);
+  const closeButton = document.createElement("button");
+  closeButton.type = "button"; closeButton.className = "market-pair-close";
+  closeButton.setAttribute("aria-label", "Close"); closeButton.textContent = "×";
+  header.append(heading, closeButton);
+  const searchWrap = document.createElement("label"); searchWrap.className = "market-pair-search";
+  const searchIcon = document.createElement("span"); searchIcon.textContent = "⌕";
+  const input = document.createElement("input"); input.type = "search";
+  input.placeholder = "Search pairs"; input.autocomplete = "off"; input.setAttribute("aria-label", "Search pairs");
+  searchWrap.append(searchIcon, input);
+  const list = document.createElement("div"); list.className = "market-pair-list"; list.setAttribute("role", "list");
+  dialog.append(header, searchWrap, list); overlay.append(dialog);
+  const close = () => overlay.remove();
+  closeButton.addEventListener("click", close);
+  overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+  overlay.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  const starred = symbol => widget.getWatchlists().some(group => (group.symbols || []).some(entry => (typeof entry === "string" ? entry : entry.symbol) === symbol));
+  const render = () => {
+    const query = input.value.trim().toLowerCase();
+    const rows = activeSymbols.filter(item => [item.symbol,item.display_name,item.market_display_name].join(" ").toLowerCase().includes(query));
+    list.replaceChildren();
+    if (!rows.length) { const empty = document.createElement("p"); empty.className = "market-pair-empty"; empty.textContent = "No matching markets"; list.append(empty); return; }
+    rows.forEach((item,index) => {
+      const row = document.createElement("div"); row.className = "market-pair-item";
+      row.style.setProperty("--pair-index", String(Math.min(index,18)));
+      const choose = document.createElement("button"); choose.type = "button"; choose.className = "market-pair-select";
+      const symbol = document.createElement("strong"); symbol.className = "market-pair-symbol"; symbol.textContent = item.symbol;
+      const description = document.createElement("span"); description.className = "market-pair-description"; description.textContent = item.display_name || item.symbol;
+      const meta = document.createElement("small"); meta.className = "market-pair-meta"; meta.textContent = item.market_display_name || "Deriv";
+      choose.append(symbol,description,meta);
+      choose.addEventListener("click", async () => { await widget.setSymbol(item.symbol); close(); });
+      const star = document.createElement("button"); star.type = "button"; star.className = "market-pair-star";
+      const saved = starred(item.symbol); star.classList.toggle("is-starred",saved);
+      star.textContent = saved ? "★" : "☆"; star.title = saved ? "Remove from starred pairs" : "Star pair";
+      star.setAttribute("aria-label",star.title);
+      star.addEventListener("click", e => { e.stopPropagation(); if (starred(item.symbol)) widget.removeFromWatchlist(item.symbol); else widget.addToWatchlist(item.symbol); render(); });
+      row.append(choose,star); list.append(row);
+    });
+  };
+  input.addEventListener("input",render);
+  document.body.append(overlay); render(); input.focus();
+}
+
 async function startConnection() {
   if (connecting) return;
   connecting = true;
@@ -350,6 +409,13 @@ async function startConnection() {
   }
 }
 
+chartHost.addEventListener("click", event => {
+  const symbolControl = event.target.closest('[data-role="symbol"]');
+  if (!symbolControl) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  openPairList();
+}, true);
 chartHost.addEventListener("dblclick", event => {
   event.preventDefault();
   event.stopPropagation();
