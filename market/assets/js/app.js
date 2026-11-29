@@ -28,6 +28,37 @@ function setConnection(online, label) {
   dot.classList.toggle("online", online);
   connectionLabel.textContent = label;
 }
+
+function showMarketConnectionState(title, detail, canRetry = false) {
+  let panel = chartHost.querySelector(".market-connection-state");
+  if (!panel) {
+    panel = document.createElement("section");
+    panel.className = "market-connection-state";
+    panel.setAttribute("role", "status");
+    panel.setAttribute("aria-live", "polite");
+    chartHost.append(panel);
+  }
+  panel.replaceChildren();
+  const indicator = document.createElement("span");
+  indicator.className = "market-connection-indicator";
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  const message = document.createElement("p");
+  message.textContent = detail;
+  panel.append(indicator, heading, message);
+  if (canRetry) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "market-connection-retry";
+    retry.textContent = "Try again";
+    retry.addEventListener("click", () => startConnection());
+    panel.append(retry);
+  }
+}
+
+function hideMarketConnectionState() {
+  chartHost.querySelector(".market-connection-state")?.remove();
+}
 function setTheme() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   localStorage.setItem("overdesk-market-theme", dark ? "dark" : "light");
@@ -496,6 +527,7 @@ async function startConnection() {
   connecting = true;
   connectionMessage.textContent = "";
   setConnection(false, "Connecting to Deriv…");
+  showMarketConnectionState("Connecting to Deriv", "Loading live markets and preparing your chart…");
   const nextSocket = new DerivSocket();
   try {
     await nextSocket.connect();
@@ -555,11 +587,14 @@ async function startConnection() {
       }
     });
     setupMobileNavigation();
+    hideMarketConnectionState();
     setConnection(true, "Deriv connected");
   } catch (error) {
     nextSocket.close();
     setConnection(false, "Connection failed");
-    connectionMessage.textContent = error?.message || "Unable to connect to Deriv.";
+    const reason = error?.message || "Unable to connect to Deriv.";
+    connectionMessage.textContent = reason;
+    showMarketConnectionState("Market data connection failed", reason, true);
   } finally {
     connecting = false;
   }
