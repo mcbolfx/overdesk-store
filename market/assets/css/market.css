@@ -601,3 +601,27 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .topbar .source-label,#settings-button{display:none!important}
   .topbar-right{gap:0!important}
 }
+
+
+/* Smaller starred-tools Dock on phones: preserve the vertical layout and tool hit targets. */
+@media(max-width:700px){
+  .tcw-root .tcw-favorites-bar{
+    gap:5px!important;
+    padding:8px 7px!important;
+    border-radius:15px!important;
+    max-width:calc(100vw - 12px)!important;
+  }
+  .tcw-root .tcw-favorites-grip{
+    width:36px!important;height:14px!important;flex:0 0 14px!important;
+  }
+  .tcw-root .tcw-favorites-tools{
+    gap:5px!important;
+  }
+  .tcw-root .tcw-favorites-tool{
+    width:38px!important;height:38px!important;min-width:38px!important;
+    flex:0 0 38px!important;border-radius:11px!important;
+  }
+  .tcw-root .tcw-favorites-tool svg{
+    width:18px!important;height:18px!important;
+  }
+}
