@@ -752,3 +752,81 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
     animation:none!important;transform:none!important;opacity:1!important;
   }
 }
+
+
+/* Animated non-tool icons, adapted from pqoqubbw/lucide-animated and
+   useAnimations/react-useanimations. TradeCanvas drawing/toolbars are excluded. */
+@keyframes od-icon-bell{
+  0%,100%{transform:rotate(0)}
+  18%{transform:rotate(-12deg)}
+  36%{transform:rotate(10deg)}
+  54%{transform:rotate(-7deg)}
+  72%{transform:rotate(4deg)}
+}
+@keyframes od-icon-bookmark{
+  0%,100%{transform:scale(1)}
+  28%{transform:scale(.9,1.2)}
+  52%{transform:scale(1.08,.94)}
+  76%{transform:scale(.97,1.04)}
+}
+@keyframes od-icon-lift{
+  0%,100%{transform:translateY(0)}
+  45%{transform:translateY(-3px)}
+}
+@keyframes od-icon-draw{
+  from{stroke-dashoffset:24}
+  to{stroke-dashoffset:0}
+}
+@keyframes od-icon-pulse{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.12);opacity:.72}
+}
+@keyframes od-icon-dots{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-2px)}
+}
+
+/* The existing right-side panel rail: watchlist, alerts, objects, data, info. */
+.tcw-dock-rail .tcw-dock-btn{transition:color .2s ease,background .2s ease}
+.tcw-dock-rail .tcw-dock-btn svg{transform-origin:50% 50%;overflow:visible}
+.tcw-dock-rail .tcw-dock-btn:nth-child(1):hover svg{animation:od-icon-lift .48s ease}
+.tcw-dock-rail .tcw-dock-btn:nth-child(2):hover svg{transform-origin:50% 30%;animation:od-icon-bell .58s ease}
+.tcw-dock-rail .tcw-dock-btn:nth-child(3):hover svg path:nth-child(2),
+.tcw-dock-rail .tcw-dock-btn:nth-child(3):hover svg path:nth-child(3){animation:od-icon-lift .45s ease}
+.tcw-dock-rail .tcw-dock-btn:nth-child(4):hover svg path{stroke-dasharray:24;animation:od-icon-draw .5s ease both}
+.tcw-dock-rail .tcw-dock-btn:nth-child(5):hover svg{animation:od-icon-pulse .5s ease}
+
+/* Mobile navigation icons and chart-header actions. */
+.mobile-market-nav button svg,
+.mobile-chart-actions button svg,
+.mobile-timeframe-menu svg,
+.topbar .icon-button svg{
+  transform-origin:50% 50%;
+  transition:transform .22s ease,color .22s ease;
+}
+.mobile-market-nav button:hover svg,
+.mobile-market-nav button:focus-visible svg{transform:translateY(-2px) scale(1.06)}
+.mobile-market-nav button[data-mobile-nav="watchlist"]:hover svg{animation:od-icon-lift .48s ease}
+.mobile-market-nav button[data-mobile-nav="ask"]:hover svg{animation:od-icon-pulse .5s ease}
+.mobile-market-nav button[data-mobile-nav="indicators"]:hover svg{animation:od-icon-draw .55s ease}
+.mobile-market-nav button[data-mobile-nav="more"]:hover svg circle{animation:od-icon-dots .42s ease}
+.mobile-market-nav button[data-mobile-nav="more"]:hover svg circle:nth-child(2){animation-delay:.06s}
+.mobile-market-nav button[data-mobile-nav="more"]:hover svg circle:nth-child(3){animation-delay:.12s}
+#mobile-bookmark:hover svg{animation:od-icon-bookmark .58s ease}
+#mobile-bookmark.is-saved svg{fill:currentColor}
+#mobile-layouts:hover svg{transform:rotate(-7deg) scale(1.08)}
+#mobile-fullscreen:hover svg{transform:scale(1.12)}
+#mobile-timeframe-menu:hover{transform:scale(1.08);color:var(--acc)}
+.topbar .icon-button:hover svg{transform:rotate(12deg)}
+
+/* Keep the animation feedback available to touch and keyboard users. */
+.tcw-dock-rail .tcw-dock-btn[aria-pressed="true"] svg{color:var(--acc)}
+.mobile-market-nav button:active svg,
+.mobile-chart-actions button:active svg{transform:scale(.9)}
+@media(prefers-reduced-motion:reduce){
+  .tcw-dock-rail .tcw-dock-btn svg,
+  .mobile-market-nav button svg,
+  .mobile-chart-actions button svg,
+  .mobile-timeframe-menu,
+  .topbar .icon-button svg{animation:none!important;transition:none!important}
+}
