@@ -57,3 +57,5 @@ jobs:
             git commit -m "Build Overdesk Market from TradeCanvas fork"
             git push origin HEAD:${{ github.ref_name }}
           fi
+
+# Rebuild the chart bundle on main merges.
