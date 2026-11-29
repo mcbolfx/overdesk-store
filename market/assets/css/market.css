@@ -670,3 +670,85 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .timeframe-dial .dial-hint{left:110px;top:157px}
   .timeframe-dial .dial-item{width:40px;height:40px;font-size:11px}
 }
+
+
+/* StaggeredMenu-inspired entrance for the existing right-side dock panels.
+   The dock rail and its buttons are deliberately untouched. */
+#chart-container .tcw-dock-panel{
+  isolation:isolate;
+  overflow:hidden;
+  animation:market-dock-panel-in .62s cubic-bezier(.22,1,.36,1) both;
+  will-change:transform,opacity;
+}
+#chart-container .tcw-dock-panel::before,
+#chart-container .tcw-dock-panel::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  transform:translateX(102%);
+}
+#chart-container .tcw-dock-panel::before{
+  background:color-mix(in srgb,var(--tcw-accent,#e23b35) 16%,var(--tcw-bg-elevated,#252936));
+  animation:market-dock-layer-in .48s cubic-bezier(.22,1,.36,1) .02s both;
+}
+#chart-container .tcw-dock-panel::after{
+  background:var(--tcw-bg-elevated,var(--panel,#20242d));
+  animation:market-dock-layer-in .52s cubic-bezier(.22,1,.36,1) .09s both;
+}
+#chart-container .tcw-dock-panel > *{
+  position:relative;
+  z-index:1;
+}
+#chart-container .tcw-dock-panel .tcw-dock-page > *{
+  animation:market-dock-content-in .58s cubic-bezier(.22,1,.36,1) both;
+}
+#chart-container .tcw-dock-panel .tcw-dock-page > :nth-child(1){animation-delay:.18s}
+#chart-container .tcw-dock-panel .tcw-dock-page > :nth-child(2){animation-delay:.24s}
+#chart-container .tcw-dock-panel .tcw-dock-page > :nth-child(3){animation-delay:.30s}
+#chart-container .tcw-dock-panel .tcw-dock-page > :nth-child(4){animation-delay:.36s}
+#chart-container .tcw-dock-panel .tcw-dock-page > :nth-child(5){animation-delay:.42s}
+@keyframes market-dock-panel-in{
+  from{opacity:.45;transform:translateX(34px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes market-dock-layer-in{
+  from{transform:translateX(102%)}
+  to{transform:translateX(0)}
+}
+@keyframes market-dock-content-in{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:700px){
+  #chart-container .tcw-dock-panel{
+    animation-name:market-dock-panel-rise;
+  }
+  #chart-container .tcw-dock-panel::before,
+  #chart-container .tcw-dock-panel::after{
+    transform:translateY(102%);
+  }
+  #chart-container .tcw-dock-panel::before{
+    animation-name:market-dock-layer-rise;
+  }
+  #chart-container .tcw-dock-panel::after{
+    animation-name:market-dock-layer-rise;
+  }
+}
+@keyframes market-dock-panel-rise{
+  from{opacity:.5;transform:translateY(30px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes market-dock-layer-rise{
+  from{transform:translateY(102%)}
+  to{transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  #chart-container .tcw-dock-panel,
+  #chart-container .tcw-dock-panel::before,
+  #chart-container .tcw-dock-panel::after,
+  #chart-container .tcw-dock-panel .tcw-dock-page > *{
+    animation:none!important;transform:none!important;opacity:1!important;
+  }
+}
