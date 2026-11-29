@@ -69,6 +69,23 @@ function closeDial() {
   dial.hidden = true;
   dial.replaceChildren();
 }
+function getStarredTimeframes() {
+  // TradeCanvas renders only pinned intervals in this group; the full interval
+  // picker is deliberately not used here.
+  const group = chartHost.querySelector(".tcw-tf-group");
+  if (!group) return [];
+  const entries = [...group.querySelectorAll("button,[role='button']")];
+  const found = [];
+  for (const el of entries) {
+    const raw = [
+      el.dataset.timeframe, el.dataset.value, el.getAttribute("data-timeframe"),
+      el.getAttribute("aria-label"), el.title, el.textContent
+    ].filter(Boolean).join(" ").trim();
+    const match = TIMEFRAMES.find(([value, label]) => {
+      const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\function closeDial() {
+  dial.hidden = true;
+  dial.replaceChildren();
+}
 function openDial(x, y) {
   closeDial();
   const rect = chartHost.getBoundingClientRect();
@@ -99,6 +116,55 @@ function openDial(x, y) {
   centre.className = "dial-centre";
   centre.textContent = "TIME";
   dial.append(centre);
+  dial.hidden = false;
+}");
+      return new RegExp("(^|\\\\s)" + escaped + "($|\\\\s)", "i").test(raw)
+        || raw.toLowerCase().includes(label.toLowerCase());
+    });
+    if (match && !found.some(item => item[0] === match[0])) found.push(match);
+  }
+  return found.slice(0, 9);
+}
+function openDial(x, y) {
+  closeDial();
+  const rect = chartHost.getBoundingClientRect();
+  const shellRect = $("#chart-shell").getBoundingClientRect();
+  const size = 240;
+  const half = size / 2;
+  const cx = Math.max(half + 8, Math.min(rect.width - half - 8, x - rect.left));
+  const cy = Math.max(half + 8, Math.min(rect.height - half - 8, y - rect.top));
+  dial.style.left = (cx + rect.left - shellRect.left) + "px";
+  dial.style.top = (cy + rect.top - shellRect.top) + "px";
+  const starred = getStarredTimeframes();
+  const radius = 88;
+  const count = starred.length;
+  starred.forEach(([value, label], index) => {
+    const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dial-item";
+    button.textContent = value;
+    button.title = label;
+    button.style.left = (half + Math.cos(angle) * radius) + "px";
+    button.style.top = (half + Math.sin(angle) * radius) + "px";
+    if (widget?.getTimeframe?.() === value) button.classList.add("is-current");
+    button.addEventListener("click", async event => {
+      event.stopPropagation();
+      if (widget) await widget.setTimeframe(value);
+      closeDial();
+    });
+    dial.append(button);
+  });
+  const centre = document.createElement("span");
+  centre.className = "dial-centre";
+  centre.textContent = widget?.getTimeframe?.() || "—";
+  dial.append(centre);
+  if (!starred.length) {
+    const hint = document.createElement("span");
+    hint.className = "dial-hint";
+    hint.textContent = "Star timeframes in the toolbar";
+    dial.append(hint);
+  }
   dial.hidden = false;
 }
 
@@ -543,6 +609,14 @@ chartHost.addEventListener("click", event => {
   openPairList();
 }, true);
 chartHost.addEventListener("dblclick", event => {
+  const target = event.target instanceof Element ? event.target : null;
+  // Only the actual chart canvas is a valid trigger. Axes, legends, headers,
+  // toolbars, floating drawing tools and other controls must never open it.
+  const plotCanvas = target?.closest(".tcw-root canvas");
+  const onChartPlot = !!plotCanvas
+    && chartHost.contains(plotCanvas)
+    && !target.closest(".tcw-toolbar,.tcw-sidebar,.tcw-dock,.tcw-favorites-bar,.tcw-statusbar,button,[role='button']");
+  if (!onChartPlot) return;
   event.preventDefault();
   event.stopPropagation();
   openDial(event.clientX, event.clientY);
