@@ -45,3 +45,21 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .tcw-toolbar{border-bottom:1px solid var(--line)!important;background:var(--bg)!important}
 .tcw-dock,.tcw-dock-rail{border-color:var(--line)!important;background:var(--bg)!important}
 @media(max-width:700px){.topbar{height:42px;min-height:42px;padding:0 8px}.brand{font-size:10px;letter-spacing:1px}.source-label{font-size:0;gap:0}.status-dot{margin-right:7px}.chart-meta{height:17px;min-height:17px}.dial-item{width:40px;height:34px}.tcw-favorites-bar{max-width:calc(100vw - 60px)}}
+
+/* Keep pinned timeframe shortcuts visible on phones; let the row scroll horizontally. */
+@media(max-width:700px){
+  .tcw-root[data-tcw-narrow] > .tcw-toolbar.tcw-toolbar--tf-menu > .tcw-tf-group{
+    display:flex!important;
+    flex:0 1 auto!important;
+    min-width:0!important;
+    max-width:34vw!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    white-space:nowrap!important;
+    scrollbar-width:none!important;
+    -webkit-overflow-scrolling:touch;
+    gap:3px!important;
+  }
+  .tcw-root[data-tcw-narrow] > .tcw-toolbar.tcw-toolbar--tf-menu > .tcw-tf-group::-webkit-scrollbar{display:none}
+  .tcw-root[data-tcw-narrow] > .tcw-toolbar.tcw-toolbar--tf-menu > .tcw-tf-group>.tcw-btn{flex:0 0 auto!important;padding-inline:7px!important;font-size:11px!important}
+}
