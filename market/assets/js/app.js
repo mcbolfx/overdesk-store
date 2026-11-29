@@ -38,7 +38,11 @@ function setTheme() {
   themeButton.title = dark ? "Switch to light theme" : "Switch to dark theme";
   themeButton.setAttribute("aria-label", themeButton.title);
   themeButton.setAttribute("aria-pressed", String(dark));
-  if (widget) widget.setUI(dark ? "terminal" : "print");
+  if (widget) {
+    // Apply the selected palette to the chart canvas, axes, toolbar, panels and overlays.
+    widget.setTheme(dark ? "dark" : "light");
+    widget.setUI(dark ? "terminal" : "print");
+  }
 }
 function closeDial() {
   dial.hidden = true;
