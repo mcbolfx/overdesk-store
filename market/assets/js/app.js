@@ -434,7 +434,7 @@ function initMarketdeskDock(){
  mdDock.addEventListener("pointermove",e=>{if(e.pointerType==="touch"||mdDock.classList.contains("drag")||mdDock.classList.contains("reorder"))return;fdIn=true;fdX=e.clientX-mdDock.getBoundingClientRect().left;fdWake();});
  mdDock.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
  const resize=new ResizeObserver(()=>{if(!mdTools.length)return;const was=FD.base;fdFit();if(FD.base!==was)fdSetup();mdPlace();});resize.observe(chartHost);
- mdObserver=new MutationObserver(()=>mdSync());
+ mdObserver=new MutationObserver(records=>{if(records.some(record=>!mdDock.contains(record.target)))mdSync();});
  mdObserver.observe(chartHost,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
  mdSync();
 }
