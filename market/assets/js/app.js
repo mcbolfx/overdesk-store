@@ -38,11 +38,33 @@ function setTheme() {
   themeButton.title = dark ? "Switch to light theme" : "Switch to dark theme";
   themeButton.setAttribute("aria-label", themeButton.title);
   themeButton.setAttribute("aria-pressed", String(dark));
+  const theme = dark ? "dark" : "light";
+  chartHost.dataset.theme = theme;
+  chartHost.style.colorScheme = theme;
   if (widget) {
-    // Apply the selected palette to the chart canvas, axes, toolbar, panels and overlays.
-    widget.setTheme(dark ? "dark" : "light");
+    widget.setTheme(theme);
+    // TradeCanvas versions may theme the plot canvas without updating every surrounding
+    // control. Mirror the selected theme onto the widget root so all UI inherits it.
+    const root = chartHost.querySelector(".tcw-root");
+    if (root) {
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme;
+    }
   }
 }
+
+// Keep newly-created TradeCanvas panels, toolbars and popovers on the same page theme.
+const chartThemeObserver = new MutationObserver(() => {
+  const root = chartHost.querySelector(".tcw-root");
+  const theme = dark ? "dark" : "light";
+  if (root && root.dataset.theme !== theme) {
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+    widget?.setTheme(theme);
+  }
+});
+chartThemeObserver.observe(chartHost, { childList: true, subtree: true });
+
 function closeDial() {
   dial.hidden = true;
   dial.replaceChildren();
