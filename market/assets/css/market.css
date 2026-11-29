@@ -87,7 +87,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 @media(max-width:700px){
   body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
   .mobile-market-nav{
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(132px,2.1fr) minmax(0,1fr) minmax(0,1fr);align-items:center;
     position:fixed;z-index:100;left:0;right:0;bottom:0;
     height:calc(66px + env(safe-area-inset-bottom));
     padding:5px 4px calc(5px + env(safe-area-inset-bottom));
@@ -156,7 +156,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .mobile-market-nav button[data-mobile-nav="more"]>svg{fill:currentColor;stroke:none}
   .mobile-market-nav button:active{color:var(--fg)}
   .mobile-market-nav .mobile-current-pair{
-    height:54px;min-width:0;max-width:100%;padding:4px 9px;
+    height:54px;width:100%;min-width:0;max-width:100%;padding:4px 9px;
     border:1px solid var(--line);border-radius:30px;background:var(--hover);
     display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
     gap:8px;color:var(--fg);overflow:hidden;
