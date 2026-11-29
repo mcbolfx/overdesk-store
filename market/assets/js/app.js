@@ -278,7 +278,8 @@ function openPairList() {
   const overlay = document.createElement("div");
   overlay.className = "market-pair-overlay";
   const dialog = document.createElement("section");
-  dialog.className = "market-pair-dialog";
+  dialog.className = "animated-list animated-list--framed market-pair-dialog";
+  dialog.dataset.animated = "";
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
   dialog.setAttribute("aria-label", "Choose market pair");
@@ -297,7 +298,7 @@ function openPairList() {
   const input = document.createElement("input"); input.type = "search";
   input.placeholder = "Search pairs"; input.autocomplete = "off"; input.setAttribute("aria-label", "Search pairs");
   searchWrap.append(searchIcon, input);
-  const list = document.createElement("div"); list.className = "market-pair-list"; list.setAttribute("role", "list");
+  const list = document.createElement("div"); list.className = "animated-list__viewport animated-list__viewport--bare market-pair-list"; list.setAttribute("role", "list");
   dialog.append(header, searchWrap, list); overlay.append(dialog);
   const close = () => overlay.remove();
   closeButton.addEventListener("click", close);
@@ -310,13 +311,22 @@ function openPairList() {
     list.replaceChildren();
     if (!rows.length) { const empty = document.createElement("p"); empty.className = "market-pair-empty"; empty.textContent = "No matching markets"; list.append(empty); return; }
     rows.forEach((item,index) => {
-      const row = document.createElement("div"); row.className = "market-pair-item";
+      const row = document.createElement("div");
+      row.className = "animated-list__item market-pair-item";
+      row.dataset.index = String(index);
       row.style.setProperty("--pair-index", String(Math.min(index,18)));
+      const isCurrent = item.symbol === widget.getSymbol();
+      if (isCurrent) row.dataset.selected = "";
+      const lead = document.createElement("span");
+      lead.className = "animated-list__lead market-pair-lead";
+      lead.textContent = (item.symbol.match(/[A-Za-z0-9]/g) || ["M"]).slice(0,2).join("").toUpperCase();
+      const textWrap = document.createElement("span"); textWrap.className = "animated-list__text";
+      const title = document.createElement("span"); title.className = "animated-list__title"; title.textContent = item.symbol;
+      const description = document.createElement("span"); description.className = "animated-list__description"; description.textContent = item.display_name || item.symbol;
+      textWrap.append(title,description);
+      const meta = document.createElement("span"); meta.className = "animated-list__meta market-pair-meta"; meta.textContent = item.market_display_name || "Deriv";
       const choose = document.createElement("button"); choose.type = "button"; choose.className = "market-pair-select";
-      const symbol = document.createElement("strong"); symbol.className = "market-pair-symbol"; symbol.textContent = item.symbol;
-      const description = document.createElement("span"); description.className = "market-pair-description"; description.textContent = item.display_name || item.symbol;
-      const meta = document.createElement("small"); meta.className = "market-pair-meta"; meta.textContent = item.market_display_name || "Deriv";
-      choose.append(symbol,description,meta);
+      choose.append(lead,textWrap,meta);
       choose.addEventListener("click", async () => { await widget.setSymbol(item.symbol); close(); });
       const star = document.createElement("button"); star.type = "button"; star.className = "market-pair-star";
       const saved = starred(item.symbol); star.classList.toggle("is-starred",saved);
@@ -327,7 +337,10 @@ function openPairList() {
     });
   };
   input.addEventListener("input",render);
-  document.body.append(overlay); render(); input.focus();
+  document.body.append(overlay);
+  const currentTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  overlay.dataset.theme = currentTheme;
+  render(); input.focus();
 }
 
 async function startConnection() {
