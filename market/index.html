@@ -22,9 +22,17 @@
     <section class="chart-shell" id="chart-shell">
       <div class="chart-meta"><span class="eyebrow">DERIV MARKET DATA</span><span class="connection-message" id="connection-message" role="status" aria-live="polite"></span></div>
       <div id="chart-container" class="chart-container" aria-label="Market chart"></div>
+      <div id="mobile-timeframes" class="mobile-timeframes" aria-label="Favourite timeframes"></div>
       <div id="timeframe-dial" class="timeframe-dial" hidden role="dialog" aria-label="Choose timeframe"></div>
     </section>
   </main>
+  <nav class="mobile-market-nav" aria-label="Market navigation">
+    <button type="button" data-mobile-nav="watchlist"><span class="nav-icon">▮</span><span>Watchlist</span></button>
+    <button type="button" data-mobile-nav="ask"><span class="nav-icon">◉</span><span>Ask</span></button>
+    <button type="button" data-mobile-nav="chart" class="mobile-current-pair"><span class="pair-symbol">—</span><span class="pair-caption">15m · Market</span></button>
+    <button type="button" data-mobile-nav="indicators"><span class="nav-icon">▥</span><span>Indicators</span></button>
+    <button type="button" data-mobile-nav="more"><span class="nav-icon">•••</span><span>More</span></button>
+  </nav>
   <script type="module" src="./assets/build/app.js"></script>
 </body>
 </html>
