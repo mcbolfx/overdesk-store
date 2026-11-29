@@ -625,3 +625,48 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
     width:18px!important;height:18px!important;
   }
 }
+
+
+/* Animated pair list — compact pop-in rows with per-pair star controls. */
+.market-pair-overlay{
+  position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:#0007;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+}
+.market-pair-dialog{
+  width:min(480px,100%);max-height:min( min(720px, calc(100dvh - 48px)), 82vh);
+  display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);
+  border-radius:20px;background:var(--panel);color:var(--fg);
+  box-shadow:0 24px 80px #0005;animation:market-pair-pop .22s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes market-pair-pop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.market-pair-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 20px 14px}
+.market-pair-head>div{display:flex;flex-direction:column;gap:5px}
+.market-pair-head strong{font-size:19px;font-weight:800}
+.market-pair-head small{font-size:12px;color:var(--mut)}
+.market-pair-close{width:34px;height:34px;border:0;border-radius:50%;background:var(--hover);color:var(--fg);font-size:23px;cursor:pointer}
+.market-pair-search{display:flex;align-items:center;gap:10px;margin:0 16px 12px;padding:0 13px;height:44px;flex:0 0 44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mut)}
+.market-pair-search span{font-size:22px}
+.market-pair-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--fg);font:inherit;font-size:14px}
+.market-pair-list{overflow:auto;overscroll-behavior:contain;padding:0 10px 12px}
+.market-pair-item{display:flex;align-items:center;gap:8px;padding:4px;border-radius:12px;animation:market-pair-pop .24s both;animation-delay:calc(var(--pair-index)*14ms)}
+.market-pair-item:hover{background:var(--hover)}
+.market-pair-select{display:grid;grid-template-columns:minmax(90px, .8fr) minmax(0,1.4fr) auto;align-items:center;gap:10px;flex:1;min-width:0;min-height:48px;padding:6px 10px;border:0;border-radius:9px;background:transparent;color:var(--fg);text-align:left;cursor:pointer}
+.market-pair-symbol{font-size:13px;font-weight:800;white-space:nowrap}
+.market-pair-description{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--fg)}
+.market-pair-meta{font-size:10px;color:var(--mut);white-space:nowrap}
+.market-pair-star{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:22px;cursor:pointer}
+.market-pair-star:hover,.market-pair-star.is-starred{background:var(--hover);color:#e0a526}
+.market-pair-empty{padding:26px 12px;text-align:center;color:var(--mut);font-size:13px}
+@media(max-width:700px){
+  .market-pair-overlay{align-items:flex-end;padding:0;background:#0007}
+  .market-pair-dialog{
+    width:100%;max-height: min(88dvh, 820px);border-radius:22px 22px 0 0;
+    border-bottom:0;padding-bottom:env(safe-area-inset-bottom);
+    animation:market-pair-sheet .24s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes market-pair-sheet{from{opacity:.75;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+  .market-pair-head{padding:18px 18px 14px}
+  .market-pair-select{grid-template-columns:minmax(80px,.8fr) minmax(0,1.3fr);min-height:50px}
+  .market-pair-meta{display:none}
+  .market-pair-star{width:42px;height:42px;flex-basis:42px}
+}
