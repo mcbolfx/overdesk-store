@@ -696,3 +696,31 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .market-pair-item:active{filter:var(--al-press)}
 .market-pair-empty{color:var(--al-muted)}
 @media(max-width:700px){.market-pair-dialog{width:100%;max-height:min(88dvh,820px);border-radius:22px 22px 0 0;padding-bottom:calc(6px + env(safe-area-inset-bottom))}.market-pair-list{max-height:calc(88dvh - 150px)}.market-pair-meta{display:none}.market-pair-select{min-height:56px}}
+
+/* Reference-style, scrollable mobile More menu. */
+.mobile-more-overlay{position:fixed;inset:0;z-index:12000;display:flex;align-items:flex-end;background:#0006}
+.mobile-more-sheet{display:flex;flex-direction:column;width:100%;height:100dvh;overflow:hidden;border-radius:24px 24px 0 0;background:#f1f2f5;color:#20242d;animation:more-rise .22s ease-out}
+@keyframes more-rise{from{transform:translateY(28px)}to{transform:translateY(0)}}
+.mobile-more-handle{width:58px;height:5px;flex:none;margin:13px auto 17px;border-radius:8px;background:#c9cbd0}
+.mobile-more-header{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 27px 18px}
+.mobile-more-header strong{font-size:22px;font-weight:750;letter-spacing:-.04em}
+.mobile-more-mark{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#36b77b;color:#102b25;font-size:25px}
+.mobile-more-content{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 27px calc(24px + env(safe-area-inset-bottom));scrollbar-width:none}
+.mobile-more-content::-webkit-scrollbar{display:none}
+.mobile-more-group{margin:0 0 36px}
+.mobile-more-group h3{margin:0 0 15px;font-size:17px;font-weight:700;letter-spacing:-.025em}
+.mobile-more-card{overflow:hidden;border-radius:24px;background:#fff}
+.mobile-more-row{position:relative;display:flex;align-items:center;gap:27px;width:100%;min-height:92px;padding:0 35px;border:0;background:#fff;color:#20242d;text-align:left;font:inherit}
+.mobile-more-row:not(:first-child):after{content:"";position:absolute;left:107px;right:0;top:0;height:1px;background:#e4e5e8}
+.mobile-more-icon{display:grid;place-items:center;flex:0 0 28px;width:28px;color:#3c4655;font-size:27px;font-weight:600}
+.mobile-more-label{flex:1;font-size:17px;font-weight:650;letter-spacing:-.025em}
+.mobile-more-chevron{color:#98a0aa;font-size:30px;font-weight:300}
+.mobile-more-toggle{display:flex;align-items:center;width:112px;height:48px;padding:0 12px;border:2px solid #d1d2d5;border-radius:26px;background:#e8e9eb;color:#59616d;font-size:12px;font-weight:800}
+.mobile-more-toggle:after{content:"";width:15px;height:15px;margin-left:auto;border-radius:50%;background:#3e4654;box-shadow:0 0 0 4px #d2d4d8}
+.mobile-more-toggle.is-off:after{background:#a3a8b0}
+@media(min-width:701px){.mobile-more-overlay{display:none}}
+:root[data-theme="dark"] .mobile-more-sheet{background:#171b25;color:#e7eaf0}
+:root[data-theme="dark"] .mobile-more-group h3{color:#e7eaf0}
+:root[data-theme="dark"] .mobile-more-card,:root[data-theme="dark"] .mobile-more-row{background:#222735;color:#e7eaf0}
+:root[data-theme="dark"] .mobile-more-row:not(:first-child):after{background:#343a48}
+:root[data-theme="dark"] .mobile-more-icon{color:#c5ccda}
