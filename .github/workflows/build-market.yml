@@ -6,6 +6,7 @@ on:
       - feature/marketdesk-tradecanvas-interface
       - feature/mobile-timeframe-double-tap
       - feature/chart-light-theme-fix
+      - feature/mobile-timeframe-favorites-bar
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
