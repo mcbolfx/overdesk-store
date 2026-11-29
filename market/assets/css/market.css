@@ -205,3 +205,25 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .mobile-ask-card p{margin:8px 0 0;color:var(--mut);font-size:13px}
   .mobile-ask-close{position:absolute;right:12px;top:8px;border:0;background:transparent;color:var(--mut);font-size:25px}
 }
+
+/* Mobile: remove the chart's 1D/5D/1M range presets and surface its real timezone control. */
+@media(max-width:700px){
+  .tcw-root .tcw-statusbar{display:none!important}
+  .tcw-root .tcw-range-bar{display:none!important}
+  #mobile-timeframes{position:relative;padding-right:8px!important;gap:8px!important}
+  #mobile-clock-slot{
+    position:sticky;right:0;z-index:5;flex:0 0 42px;width:42px;height:42px;
+    margin-left:auto;display:flex;align-items:center;justify-content:center;
+    background:var(--bg);border-left:1px solid var(--line);
+  }
+  #mobile-clock-slot .tcw-status-clock{
+    display:grid!important;place-items:center;width:38px;height:38px;min-height:38px;
+    padding:0!important;border:0!important;border-radius:50%!important;
+    background:var(--hover)!important;color:transparent!important;
+    font-size:0!important;line-height:0!important;overflow:hidden;
+  }
+  #mobile-clock-slot .tcw-status-clock::before{
+    content:"◷";display:block;color:var(--fg);font-size:23px;line-height:1;
+  }
+  #mobile-clock-slot .tcw-status-clock:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+}

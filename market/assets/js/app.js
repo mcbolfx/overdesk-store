@@ -68,9 +68,21 @@ function openDial(x, y) {
   dial.hidden = false;
 }
 
-function updateMobilePair(symbol, timeframe) {\n  const nav = document.querySelector(".mobile-market-nav");\n  if (!nav || !widget) return;\n  const current = symbol || widget.getSymbol();\n  const market = activeSymbols.find(item => item.symbol === current);\n  const shortName = current.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() || "—";\n  nav.querySelector(".pair-logo").textContent = shortName.slice(0, 2);\n  nav.querySelector(".pair-symbol").textContent = current;\n  nav.querySelector(".pair-caption").textContent = (timeframe || widget.getTimeframe() || "5m") + " · " + (market?.market_display_name || market?.display_name || "Deriv");\n}\n\nfunction setupMobileNavigation() {
+function updateMobilePair(symbol, timeframe) {
+  const nav = document.querySelector(".mobile-market-nav");
+  if (!nav || !widget) return;
+  const current = symbol || widget.getSymbol();
+  const market = activeSymbols.find(item => item.symbol === current);
+  const shortName = current.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() || "—";
+  nav.querySelector(".pair-logo").textContent = shortName.slice(0, 2);
+  nav.querySelector(".pair-symbol").textContent = current;
+  nav.querySelector(".pair-caption").textContent = (timeframe || widget.getTimeframe() || "5m") + " · " + (market?.market_display_name || market?.display_name || "Deriv");
+}
+
+function setupMobileNavigation() {
   const nav = document.querySelector(".mobile-market-nav");
   const timeframeSlot = $("#mobile-timeframes");
+  const clockSlot = $("#mobile-clock-slot");
   const askNotice = $("#mobile-ask-notice");
   if (!nav || !timeframeSlot || nav.dataset.ready === "true") return;
   nav.dataset.ready = "true";
@@ -91,6 +103,11 @@ function updateMobilePair(symbol, timeframe) {\n  const nav = document.querySele
     caption.textContent = (timeframe || "5m") + " · " + marketLabel;
     nav.querySelector(".mobile-current-pair").title = symbol + " · " + marketLabel;
   };
+  const placeClock = () => {
+    if (!clockSlot || !isMobile()) return;
+    const clock = chartHost.querySelector(".tcw-status-clock");
+    if (clock && clock.parentElement !== clockSlot) clockSlot.append(clock);
+  };
   const placeTimeframes = () => {
     if (!timeframeGroup) {
       timeframeGroup = chartHost.querySelector(".tcw-tf-group") || timeframeSlot.querySelector(".tcw-tf-group");
@@ -104,6 +121,7 @@ function updateMobilePair(symbol, timeframe) {\n  const nav = document.querySele
   };
   const sync = () => {
     placeTimeframes();
+    placeClock();
     updatePair();
   };
   const observer = new MutationObserver(sync);

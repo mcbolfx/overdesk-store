@@ -9,6 +9,7 @@ on:
       - feature/chart-light-theme-fix
       - feature/mobile-bottom-navigation
       - feature/mobile-footer-reference-match
+      - feature/mobile-hide-range-add-clock
       - feature/remove-market-brand-header
     paths:
       - "market/**"
