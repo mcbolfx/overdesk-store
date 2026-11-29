@@ -81,7 +81,7 @@ function getStarredTimeframes() {
       el.dataset.timeframe, el.dataset.value, el.getAttribute("data-timeframe"),
       el.getAttribute("aria-label"), el.title, el.textContent
     ].filter(Boolean).join(" ").trim().toLowerCase();
-    const tokens = raw.split(/[\\s·,]+/);
+    const tokens = raw.split(/[\s·,]+/);
     const match = TIMEFRAMES.find(([value, label]) =>
       tokens.includes(value.toLowerCase()) || raw.includes(label.toLowerCase())
     );
