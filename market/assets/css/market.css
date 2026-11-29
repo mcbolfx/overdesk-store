@@ -830,3 +830,46 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .mobile-timeframe-menu,
   .topbar .icon-button svg{animation:none!important;transition:none!important}
 }
+
+
+/* Clear startup and network-error feedback instead of an empty chart surface. */
+.market-connection-state{
+  position:absolute;inset:0;z-index:90;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:28px;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);
+  color:var(--fg);text-align:center;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+.market-connection-indicator{
+  display:block;width:10px;height:10px;border-radius:50%;
+  background:#e0a526;box-shadow:0 0 0 5px #e0a52620;
+  animation:market-connection-pulse 1.35s ease-in-out infinite;
+}
+.market-connection-state strong{
+  max-width:340px;font-size:15px;font-weight:750;letter-spacing:-.02em;
+}
+.market-connection-state p{
+  max-width:360px;margin:0;color:var(--mut);font-size:12px;line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.market-connection-retry{
+  min-height:36px;margin-top:5px;padding:0 17px;
+  border:1px solid var(--line);border-radius:9px;
+  background:var(--panel);color:var(--fg);font:650 12px inherit;cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.market-connection-retry:hover{
+  background:var(--hover);border-color:var(--acc);transform:translateY(-1px);
+}
+.market-connection-retry:focus-visible{
+  outline:2px solid var(--acc);outline-offset:3px;
+}
+@keyframes market-connection-pulse{
+  0%,100%{box-shadow:0 0 0 4px #e0a52620}
+  50%{box-shadow:0 0 0 9px #e0a52608}
+}
+@media(prefers-reduced-motion:reduce){
+  .market-connection-indicator{animation:none}
+  .market-connection-retry{transition:none}
+}
