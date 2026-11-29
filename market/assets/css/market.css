@@ -45,3 +45,39 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .tcw-toolbar{border-bottom:1px solid var(--line)!important;background:var(--bg)!important}
 .tcw-dock,.tcw-dock-rail{border-color:var(--line)!important;background:var(--bg)!important}
 @media(max-width:700px){.topbar{height:42px;min-height:42px;padding:0 8px}.brand{font-size:10px;letter-spacing:1px}.source-label{font-size:0;gap:0}.status-dot{margin-right:7px}.chart-meta{height:17px;min-height:17px}.dial-item{width:40px;height:34px}.tcw-favorites-bar{max-width:calc(100vw - 60px)}}
+
+/* Market chart layout: one continuous toolbar row, no redundant ticker/venue labels. */
+.tcw-root .tcw-toolbar{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  white-space:nowrap!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  scrollbar-width:none!important;
+  min-width:0!important;
+}
+.tcw-root .tcw-toolbar::-webkit-scrollbar{display:none}
+.tcw-root .tcw-toolbar>*{flex:0 0 auto!important}
+.tcw-root .tcw-toolbar [data-role="symbol"]{display:none!important}
+.tcw-root .tcw-favorites-bar{
+  z-index:40!important;
+  max-width:calc(100% - 16px)!important;
+  touch-action:none!important;
+  user-select:none!important;
+  -webkit-user-select:none!important;
+}
+.tcw-root .tcw-favorites-tools{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  overflow-x:auto!important;
+  max-width:calc(100vw - 100px);
+  scrollbar-width:none!important;
+}
+.tcw-root .tcw-favorites-tools::-webkit-scrollbar{display:none}
+.tcw-root .tcw-favorites-tool{flex:0 0 auto!important}
+@media(max-width:700px){
+  .tcw-root .tcw-toolbar{gap:2px!important;padding-inline:5px!important}
+  .tcw-root .tcw-toolbar>.tcw-btn{flex:0 0 auto!important}
+  .tcw-root .tcw-favorites-bar{max-width:calc(100% - 12px)!important}
+}
