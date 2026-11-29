@@ -404,3 +404,9 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   }
   #mobile-clock-slot .tcw-status-clock:hover{border-color:var(--acc)!important;transform:translateY(-1px)}
 }
+
+
+/* The compact connection/theme/reconnect strip is mobile-only. */
+@media(min-width:701px){
+  .topbar{display:none!important}
+}
