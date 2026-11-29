@@ -3,6 +3,7 @@ name: Build Overdesk Market
 on:
   push:
     branches:
+      - main
       - feature/marketdesk-tradecanvas-interface
       - feature/mobile-timeframe-double-tap
       - feature/chart-light-theme-fix
