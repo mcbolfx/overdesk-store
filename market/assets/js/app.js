@@ -93,45 +93,6 @@ function openDial(x, y) {
   closeDial();
   const rect = chartHost.getBoundingClientRect();
   const shellRect = $("#chart-shell").getBoundingClientRect();
-  const cx = Math.max(145, Math.min(rect.width - 145, x - rect.left));
-  const cy = Math.max(145, Math.min(rect.height - 145, y - rect.top));
-  dial.style.left = (cx + rect.left - shellRect.left) + "px";
-  dial.style.top = (cy + rect.top - shellRect.top) + "px";
-  const radius = 112;
-  const count = TIMEFRAMES.length;
-  TIMEFRAMES.forEach(([value, label], index) => {
-    const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "dial-item";
-    button.textContent = value;
-    button.title = label;
-    button.style.left = (Math.cos(angle) * radius) + "px";
-    button.style.top = (Math.sin(angle) * radius) + "px";
-    button.addEventListener("click", async event => {
-      event.stopPropagation();
-      if (widget) await widget.setTimeframe(value);
-      closeDial();
-    });
-    dial.append(button);
-  });
-  const centre = document.createElement("span");
-  centre.className = "dial-centre";
-  centre.textContent = "TIME";
-  dial.append(centre);
-  dial.hidden = false;
-}");
-      return new RegExp("(^|\\\\s)" + escaped + "($|\\\\s)", "i").test(raw)
-        || raw.toLowerCase().includes(label.toLowerCase());
-    });
-    if (match && !found.some(item => item[0] === match[0])) found.push(match);
-  }
-  return found.slice(0, 9);
-}
-function openDial(x, y) {
-  closeDial();
-  const rect = chartHost.getBoundingClientRect();
-  const shellRect = $("#chart-shell").getBoundingClientRect();
   const size = window.matchMedia("(max-width: 700px)").matches ? 220 : 240;
   const half = size / 2;
   const cx = Math.max(half + 8, Math.min(rect.width - half - 8, x - rect.left));
