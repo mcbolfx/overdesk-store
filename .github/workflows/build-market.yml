@@ -10,6 +10,7 @@ on:
       - feature/mobile-bottom-navigation
       - feature/mobile-footer-reference-match
       - feature/mobile-hide-range-add-clock
+      - feature/mobile-chart-market-header
       - feature/remove-market-brand-header
     paths:
       - "market/**"
