@@ -262,7 +262,7 @@ function setupMobileNavigation() {
         chartHost.querySelector('[data-role="indicators"]')?.click();
         break;
       case "more":
-        chartHost.querySelector(".tcw-toolbar-more")?.click();
+        openMoreMenu();
         break;
     }
   });
@@ -343,6 +343,34 @@ function openPairList() {
   render(); input.focus();
 }
 
+
+function openMoreMenu() {
+  if (!widget) return;
+  document.querySelector(".mobile-more-overlay")?.remove();
+  const overlay=document.createElement("div"); overlay.className="mobile-more-overlay";
+  const sheet=document.createElement("section"); sheet.className="mobile-more-sheet";
+  sheet.setAttribute("role","dialog"); sheet.setAttribute("aria-modal","true"); sheet.setAttribute("aria-label","More");
+  const handle=document.createElement("div"); handle.className="mobile-more-handle";
+  const head=document.createElement("header"); head.className="mobile-more-header";
+  const title=document.createElement("strong"); title.textContent="More";
+  const mark=document.createElement("span"); mark.className="mobile-more-mark"; mark.textContent="●"; head.append(title,mark);
+  const content=document.createElement("div"); content.className="mobile-more-content";
+  sheet.append(handle,head,content); overlay.append(sheet);
+  const icon={"Alerts":"◴","Terminal":"⌘","Chart type":"▥","Chart settings":"⚙","Grid":"▦","Full screen":"⛶","Share":"⇧","Drawing tools":"✎","Indicators":"▥","Objects":"◈","Timezone":"◷","Latency":"∿","Accounts":"▣","Trade settings":"⚙","Trade in the chart toolbar":"↕","Profile":"♙","Settings":"⚙","Subscription":"▣","Notifications":"♧","Bottom bar":"◫"};
+  const selectors={"Alerts":['[data-role="alerts"]'],"Terminal":['[data-role="terminal"]'],"Chart type":['[data-role="chartType"]','[data-role="chart-type"]'],"Chart settings":['[data-role="settings"]'],"Grid":['[data-role="grid"]','[data-role="layouts"]'],"Share":['[data-role="share"]'],"Drawing tools":['[data-role="drawingTools"]','[data-role="drawings"]'],"Indicators":['[data-role="indicators"]'],"Objects":['[data-role="objects"]'],"Timezone":['[data-role="timezone"]'],"Latency":['[data-role="latency"]'],"Accounts":['[data-role="accounts"]'],"Trade settings":['[data-role="tradingSettings"]','[data-role="trade-settings"]'],"Profile":['[data-role="profile"]'],"Settings":['[data-role="settings"]'],"Subscription":['[data-role="subscription"]'],"Notifications":['[data-role="notifications"]'],"Bottom bar":['[data-role="bottomBar"]','[data-role="bottom-bar"]']};
+  const panels={"Alerts":"alerts","Terminal":"terminal","Chart settings":"settings","Drawing tools":"drawings","Indicators":"indicators","Objects":"objects","Timezone":"timezone","Accounts":"accounts","Trade settings":"trading"};
+  const run=name=>{if(name==="Full screen"){widget.toggleFullscreen?.();return;}for(const s of selectors[name]||[]){const el=chartHost.querySelector(s);if(el){el.click();return;}}if(panels[name])widget.openPanel?.(panels[name]);};
+  const group=(name,items)=>{const section=document.createElement("section");section.className="mobile-more-group";const h=document.createElement("h3");h.textContent=name;section.append(h);if(items.length){const card=document.createElement("div");card.className="mobile-more-card";items.forEach(name=>{const row=document.createElement("button");row.type="button";row.className="mobile-more-row";const ico=document.createElement("span");ico.className="mobile-more-icon";ico.textContent=icon[name];const label=document.createElement("span");label.className="mobile-more-label";label.textContent=name;row.append(ico,label);if(name==="Trade in the chart toolbar"){const toggle=document.createElement("span");toggle.className="mobile-more-toggle";toggle.textContent="ON";row.append(toggle);row.addEventListener("click",()=>{const el=chartHost.querySelector('[data-role="tradeInToolbar"],[data-role="trade-in-toolbar"]');el?.click();toggle.classList.toggle("is-off");toggle.textContent=toggle.classList.contains("is-off")?"OFF":"ON";});}else{const arrow=document.createElement("span");arrow.className="mobile-more-chevron";arrow.textContent="›";row.append(arrow);row.addEventListener("click",()=>{run(name);overlay.remove();});}card.append(row);});section.append(card);}content.append(section);};
+  group("Overlays",[]);
+  group("This chart",["Alerts","Terminal","Chart type","Chart settings","Grid","Full screen","Share"]);
+  group("Tools",["Drawing tools","Indicators","Objects","Timezone","Latency"]);
+  group("Trading",["Accounts","Trade settings","Trade in the chart toolbar"]);
+  group("Account",["Profile","Settings","Subscription","Notifications","Bottom bar"]);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});
+  document.addEventListener("keydown",function closeMore(e){if(e.key==="Escape"&&!overlay.isConnected)document.removeEventListener("keydown",closeMore);else if(e.key==="Escape"){overlay.remove();document.removeEventListener("keydown",closeMore);}});
+  document.body.append(overlay);
+}
+
 async function startConnection() {
   if (connecting) return;
   connecting = true;
@@ -403,7 +431,6 @@ async function startConnection() {
         setupMobileChartHeader();
         watchMobileQuote(readyWidget.getSymbol());
         $("#mobile-chart-header")._syncBookmark?.();
-        readyWidget.openPanel("watchlist");
         // Show the floating favourites dock on first load, matching Marketdesk's starred-tools dock.
         queueMicrotask(() => {
           const bar = chartHost.querySelector(".tcw-favorites-bar");
