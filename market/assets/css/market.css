@@ -469,3 +469,38 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .tcw-root .tcw-favorites-tool:hover{transform:translateZ(0) scale(1)!important}
   .tcw-root .tcw-favorites-tool:active{transform:scale(1.12)!important}
 }
+
+
+/* Dock interaction: no hover magnification or accent border.
+   A small bounce plays only while a tool is pressed. */
+.tcw-root .tcw-favorites-tool,
+.tcw-root .tcw-favorites-tool:hover,
+.tcw-root .tcw-favorites-tool:focus,
+.tcw-root .tcw-favorites-tool:focus-visible,
+.tcw-root .tcw-favorites-tool.tcw-active{
+  transform:none!important;
+  border-color:color-mix(in srgb,var(--line) 80%,transparent)!important;
+  outline:none!important;
+}
+.tcw-root .tcw-favorites-tool:hover,
+.tcw-root .tcw-favorites-tool:focus-visible{
+  background:color-mix(in srgb,var(--bg) 82%,var(--panel))!important;
+  box-shadow:0 2px 8px #0000000c,inset 0 1px 0 #ffffff45!important;
+}
+.tcw-root .tcw-favorites-tool.tcw-active{
+  background:color-mix(in srgb,var(--bg) 82%,var(--panel))!important;
+  color:var(--fg)!important;
+}
+@keyframes tcw-dock-click-bounce{
+  0%{transform:scale(1)}
+  35%{transform:scale(.88)}
+  68%{transform:scale(1.1)}
+  100%{transform:scale(1)}
+}
+.tcw-root .tcw-favorites-tool:active{
+  animation:tcw-dock-click-bounce .36s ease-out!important;
+}
+@media(max-width:700px){
+  .tcw-root .tcw-favorites-tool:hover,
+  .tcw-root .tcw-favorites-tool:focus-visible{transform:none!important}
+}
