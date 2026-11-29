@@ -194,7 +194,7 @@ const NATIVE_GRANULARITIES = [86400, 28800, 14400, 7200, 3600, 1800, 900, 600, 3
 function timeframeSeconds(value) {
   const key = String(value || "");
   if (TIMEFRAMES[key]) return TIMEFRAMES[key];
-  const match = key.match(/^(\\d+)(m|h|d|w|M)$/);
+  const match = key.match(/^(\d+)(m|h|d|w|M)$/);
   if (!match) return 0;
   const amount = Number(match[1]);
   const unit = match[2] === "m" ? 60 : match[2] === "h" ? 3600 : match[2] === "d" ? 86400 : match[2] === "w" ? 604800 : 2592000;
