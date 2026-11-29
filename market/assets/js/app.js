@@ -68,48 +68,75 @@ function openDial(x, y) {
   dial.hidden = false;
 }
 
-function setupMobileNavigation() {
+function updateMobilePair(symbol, timeframe) {\n  const nav = document.querySelector(".mobile-market-nav");\n  if (!nav || !widget) return;\n  const current = symbol || widget.getSymbol();\n  const market = activeSymbols.find(item => item.symbol === current);\n  const shortName = current.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() || "—";\n  nav.querySelector(".pair-logo").textContent = shortName.slice(0, 2);\n  nav.querySelector(".pair-symbol").textContent = current;\n  nav.querySelector(".pair-caption").textContent = (timeframe || widget.getTimeframe() || "5m") + " · " + (market?.market_display_name || market?.display_name || "Deriv");\n}\n\nfunction setupMobileNavigation() {
   const nav = document.querySelector(".mobile-market-nav");
   const timeframeSlot = $("#mobile-timeframes");
-  if (!nav || !timeframeSlot) return;
-  const readToolbar = () => {
-    const symbol = chartHost.querySelector('[data-role="symbol"]');
-    const timeframe = chartHost.querySelector('[data-role="timeframes"]');
-    const symbolText = symbol?.textContent?.trim().replace(/\\s+/g, " ") || "Market";
-    const timeframeText = timeframe?.textContent?.trim() || "5m";
-    nav.querySelector(".pair-symbol").textContent = symbolText.split(/\\s+/)[0].slice(0, 9);
-    nav.querySelector(".pair-caption").textContent = timeframeText + " · Market";
+  const askNotice = $("#mobile-ask-notice");
+  if (!nav || !timeframeSlot || nav.dataset.ready === "true") return;
+  nav.dataset.ready = "true";
+  let timeframeGroup = null;
+
+  const isMobile = () => window.matchMedia("(max-width: 700px)").matches;
+  const marketFor = symbol => activeSymbols.find(item => item.symbol === symbol);
+  const updatePair = (symbol = widget?.getSymbol(), timeframe = widget?.getTimeframe()) => {
+    if (!symbol) return;
+    const market = marketFor(symbol);
+    const shortName = symbol.replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase() || "—";
+    const logo = nav.querySelector(".pair-logo");
+    const name = nav.querySelector(".pair-symbol");
+    const caption = nav.querySelector(".pair-caption");
+    logo.textContent = shortName.slice(0, 2);
+    name.textContent = symbol;
+    const marketLabel = market?.market_display_name || market?.display_name || "Deriv";
+    caption.textContent = (timeframe || "5m") + " · " + marketLabel;
+    nav.querySelector(".mobile-current-pair").title = symbol + " · " + marketLabel;
   };
-  const moveTimeframes = () => {
-    const group = chartHost.querySelector(".tcw-tf-group");
-    if (group && group.parentElement !== timeframeSlot) timeframeSlot.append(group);
-    readToolbar();
+  const placeTimeframes = () => {
+    if (!timeframeGroup) {
+      timeframeGroup = chartHost.querySelector(".tcw-tf-group") || timeframeSlot.querySelector(".tcw-tf-group");
+    }
+    if (!timeframeGroup) return;
+    const destination = isMobile() ? timeframeSlot : chartHost.querySelector(".tcw-toolbar");
+    if (destination && timeframeGroup.parentElement !== destination) {
+      if (isMobile()) timeframeSlot.append(timeframeGroup);
+      else destination.insertBefore(timeframeGroup, destination.children[2] || null);
+    }
   };
-  const observer = new MutationObserver(() => { moveTimeframes(); readToolbar(); });
+  const sync = () => {
+    placeTimeframes();
+    updatePair();
+  };
+  const observer = new MutationObserver(sync);
   observer.observe(chartHost, { childList: true, subtree: true, characterData: true });
-  moveTimeframes();
+  window.addEventListener("resize", sync, { passive: true });
+  sync();
+
   nav.addEventListener("click", event => {
     const button = event.target.closest("[data-mobile-nav]");
     if (!button || !widget) return;
-    const action = button.dataset.mobileNav;
-    if (action === "watchlist") widget.openPanel("watchlist");
-    if (action === "indicators") chartHost.querySelector('[data-role="indicators"]')?.click();
-    if (action === "more") {
-      const more = chartHost.querySelector('[data-role="more"], [data-role="menu"], .tcw-toolbar-more');
-      if (more) more.click();
-      else widget.openPanel("watchlist");
-    }
-    if (action === "chart") {
-      widget.closePanel?.();
-      chartHost.scrollIntoView({ block: "nearest" });
-    }
-    if (action === "ask") {
-      const ask = chartHost.querySelector('[data-role="ask"], [aria-label*="Ask"]');
-      if (ask) ask.click();
+    switch (button.dataset.mobileNav) {
+      case "watchlist":
+        widget.openPanel("watchlist");
+        break;
+      case "ask":
+        if (askNotice) askNotice.hidden = false;
+        break;
+      case "chart":
+        widget.closePanel();
+        chartHost.scrollIntoView({ block: "nearest" });
+        break;
+      case "indicators":
+        chartHost.querySelector('[data-role="indicators"]')?.click();
+        break;
+      case "more":
+        chartHost.querySelector(".tcw-toolbar-more")?.click();
+        break;
     }
   });
+  askNotice?.querySelector(".mobile-ask-close")?.addEventListener("click", () => { askNotice.hidden = true; });
+  askNotice?.addEventListener("click", event => { if (event.target === askNotice) askNotice.hidden = true; });
+  updatePair();
 }
-
 async function startConnection() {
   if (connecting) return;
   connecting = true;
@@ -162,6 +189,8 @@ async function startConnection() {
       fullscreen: true,
       trading: false,
       chartOptions: { timeZone: WAT },
+      onSymbolChange: symbol => updateMobilePair(symbol),
+      onTimeframeChange: timeframe => updateMobilePair(undefined, timeframe),
       onReady: (_chart, readyWidget) => {
         readyWidget.openPanel("watchlist");
         // Show the floating favourites dock on first load, matching Marketdesk's starred-tools dock.
