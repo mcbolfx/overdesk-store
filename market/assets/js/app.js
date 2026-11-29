@@ -41,7 +41,6 @@ function setTheme() {
   if (widget) {
     // Apply the selected palette to the chart canvas, axes, toolbar, panels and overlays.
     widget.setTheme(dark ? "dark" : "light");
-    widget.setUI(dark ? "terminal" : "print");
   }
 }
 function closeDial() {
@@ -279,7 +278,6 @@ async function startConnection() {
       symbol: preferred.symbol,
       timeframe: "5m",
       theme: dark ? "dark" : "light",
-      ui: dark ? "terminal" : "print",
       feed,
       symbols: catalog,
       timeframes: TIMEFRAMES.map(item => item[0]),
