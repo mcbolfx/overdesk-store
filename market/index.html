@@ -20,6 +20,22 @@
   <main class="workspace">
     <section class="chart-shell" id="chart-shell">
       <div class="chart-meta"><span class="connection-message" id="connection-message" role="status" aria-live="polite"></span></div>
+      <section class="mobile-chart-header" id="mobile-chart-header" aria-label="Selected market">
+        <div class="mobile-quote-copy">
+          <div class="mobile-quote-main">
+            <strong class="mobile-quote-symbol" id="mobile-quote-symbol">—</strong>
+            <span class="mobile-market-status" aria-hidden="true">☾</span>
+            <strong class="mobile-quote-price" id="mobile-quote-price">—</strong>
+            <strong class="mobile-quote-percent" id="mobile-quote-percent">—</strong>
+          </div>
+          <div class="mobile-quote-change" id="mobile-quote-change">24h —</div>
+        </div>
+        <div class="mobile-chart-actions">
+          <button type="button" id="mobile-bookmark" aria-label="Add to watchlist" title="Add to watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg></button>
+          <button type="button" id="mobile-layouts" aria-label="Chart layouts" title="Chart layouts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+          <button type="button" id="mobile-fullscreen" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg></button>
+        </div>
+      </section>
       <div id="chart-container" class="chart-container" aria-label="Market chart"></div>
       <div id="mobile-timeframes" class="mobile-timeframes" aria-label="Favourite timeframes"><div id="mobile-clock-slot" aria-label="Time zone"></div></div>
       <div id="timeframe-dial" class="timeframe-dial" hidden role="dialog" aria-label="Choose timeframe"></div>

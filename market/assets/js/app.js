@@ -12,6 +12,9 @@ let widget = null;
 let feed = null;
 let connecting = false;
 let activeSymbols = [];
+let mobileQuoteStop = null;
+let mobileQuoteSymbol = null;
+let mobileDayBaseline = null;
 let dark = localStorage.getItem("overdesk-market-theme") !== "light";
 
 const TIMEFRAMES = [
@@ -79,6 +82,80 @@ function updateMobilePair(symbol, timeframe) {
   nav.querySelector(".pair-caption").textContent = (timeframe || widget.getTimeframe() || "5m") + " · " + (market?.market_display_name || market?.display_name || "Deriv");
 }
 
+function formatMobilePrice(value, symbol) {
+  const item = activeSymbols.find(entry => entry.symbol === symbol);
+  const pip = Number(item?.pip);
+  const digits = Number.isFinite(pip) && pip > 0 ? Math.max(0, Math.min(8, Math.ceil(-Math.log10(pip)))) : 2;
+  return Number(value).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+function renderMobileQuote(symbol, price) {
+  const priceEl = $("#mobile-quote-price");
+  const percentEl = $("#mobile-quote-percent");
+  const changeEl = $("#mobile-quote-change");
+  if (!priceEl || !Number.isFinite(Number(price))) return;
+  priceEl.textContent = formatMobilePrice(price, symbol);
+  if (Number.isFinite(mobileDayBaseline) && mobileDayBaseline !== 0) {
+    const change = Number(price) - mobileDayBaseline;
+    const percent = change / mobileDayBaseline * 100;
+    const positive = change >= 0;
+    percentEl.textContent = (positive ? "+" : "") + percent.toFixed(2) + "%";
+    changeEl.textContent = "24h " + (positive ? "+" : "") + formatMobilePrice(change, symbol) + " (" + (positive ? "+" : "") + percent.toFixed(2) + "%)";
+    percentEl.classList.toggle("is-negative", !positive);
+    changeEl.classList.toggle("is-negative", !positive);
+  } else {
+    percentEl.textContent = "—";
+    changeEl.textContent = "24h —";
+  }
+}
+async function watchMobileQuote(symbol) {
+  if (!socket || !symbol) return;
+  if (mobileQuoteStop) mobileQuoteStop();
+  mobileQuoteStop = null;
+  mobileQuoteSymbol = symbol;
+  mobileDayBaseline = null;
+  $("#mobile-quote-symbol").textContent = symbol;
+  $("#mobile-quote-price").textContent = "—";
+  $("#mobile-quote-percent").textContent = "—";
+  $("#mobile-quote-change").textContent = "24h —";
+  try {
+    const response = await socket.request({ ticks_history: symbol, style: "candles", granularity: 86400, count: 2, end: "latest" });
+    if (mobileQuoteSymbol !== symbol) return;
+    const candles = response.candles || [];
+    if (candles.length >= 2) mobileDayBaseline = Number(candles[candles.length - 2].close);
+  } catch { /* live quote remains useful if the daily baseline is unavailable */ }
+  if (mobileQuoteSymbol !== symbol) return;
+  mobileQuoteStop = socket.subscribeTicks(symbol, tick => {
+    if (!tick || mobileQuoteSymbol !== symbol) return;
+    const price = Number(tick.quote);
+    if (Number.isFinite(price)) renderMobileQuote(symbol, price);
+  });
+}
+function setupMobileChartHeader() {
+  const header = $("#mobile-chart-header");
+  if (!header || header.dataset.ready === "true") return;
+  header.dataset.ready = "true";
+  const bookmark = $("#mobile-bookmark");
+  const syncBookmark = () => {
+    const saved = widget?.getWatchlists?.().some(list => list.symbols?.some(entry => (typeof entry === "string" ? entry : entry.symbol) === widget.getSymbol()));
+    bookmark.classList.toggle("is-saved", !!saved);
+    bookmark.setAttribute("aria-label", saved ? "Remove from watchlist" : "Add to watchlist");
+    bookmark.title = saved ? "Remove from watchlist" : "Add to watchlist";
+  };
+  bookmark.addEventListener("click", () => {
+    if (!widget) return;
+    const symbol = widget.getSymbol();
+    const saved = widget.getWatchlists?.().some(list => list.symbols?.some(entry => (typeof entry === "string" ? entry : entry.symbol) === symbol));
+    if (saved) widget.removeFromWatchlist(symbol);
+    else widget.addToWatchlist(symbol);
+    syncBookmark();
+  });
+  $("#mobile-layouts").addEventListener("click", () => chartHost.querySelector('[data-role="layouts"]')?.click());
+  $("#mobile-fullscreen").addEventListener("click", () => widget?.toggleFullscreen?.());
+  document.addEventListener("click", event => {
+    if (event.target.closest(".mobile-chart-header")) syncBookmark();
+  });
+  header._syncBookmark = syncBookmark;
+}
 function setupMobileNavigation() {
   const nav = document.querySelector(".mobile-market-nav");
   const timeframeSlot = $("#mobile-timeframes");
@@ -168,6 +245,7 @@ async function startConnection() {
     await nextSocket.connect();
     const active = await nextSocket.activeSymbols();
     if (!active.length) throw new Error("Deriv returned no active markets.");
+    if (mobileQuoteStop) { mobileQuoteStop(); mobileQuoteStop = null; }
     if (widget) { widget.destroy(); widget = null; }
     if (feed) { feed.destroy(); feed = null; }
     if (socket) socket.close();
@@ -210,9 +288,12 @@ async function startConnection() {
       fullscreen: true,
       trading: false,
       chartOptions: { timeZone: WAT },
-      onSymbolChange: symbol => updateMobilePair(symbol),
+      onSymbolChange: symbol => { updateMobilePair(symbol); watchMobileQuote(symbol); $("#mobile-chart-header")._syncBookmark?.(); },
       onTimeframeChange: timeframe => updateMobilePair(undefined, timeframe),
       onReady: (_chart, readyWidget) => {
+        setupMobileChartHeader();
+        watchMobileQuote(readyWidget.getSymbol());
+        $("#mobile-chart-header")._syncBookmark?.();
         readyWidget.openPanel("watchlist");
         // Show the floating favourites dock on first load, matching Marketdesk's starred-tools dock.
         queueMicrotask(() => {
