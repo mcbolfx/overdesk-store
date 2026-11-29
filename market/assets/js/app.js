@@ -67,6 +67,49 @@ function openDial(x, y) {
   dial.append(centre);
   dial.hidden = false;
 }
+
+function setupMobileNavigation() {
+  const nav = document.querySelector(".mobile-market-nav");
+  const timeframeSlot = $("#mobile-timeframes");
+  if (!nav || !timeframeSlot) return;
+  const readToolbar = () => {
+    const symbol = chartHost.querySelector('[data-role="symbol"]');
+    const timeframe = chartHost.querySelector('[data-role="timeframes"]');
+    const symbolText = symbol?.textContent?.trim().replace(/\\s+/g, " ") || "Market";
+    const timeframeText = timeframe?.textContent?.trim() || "5m";
+    nav.querySelector(".pair-symbol").textContent = symbolText.split(/\\s+/)[0].slice(0, 9);
+    nav.querySelector(".pair-caption").textContent = timeframeText + " · Market";
+  };
+  const moveTimeframes = () => {
+    const group = chartHost.querySelector(".tcw-tf-group");
+    if (group && group.parentElement !== timeframeSlot) timeframeSlot.append(group);
+    readToolbar();
+  };
+  const observer = new MutationObserver(() => { moveTimeframes(); readToolbar(); });
+  observer.observe(chartHost, { childList: true, subtree: true, characterData: true });
+  moveTimeframes();
+  nav.addEventListener("click", event => {
+    const button = event.target.closest("[data-mobile-nav]");
+    if (!button || !widget) return;
+    const action = button.dataset.mobileNav;
+    if (action === "watchlist") widget.openPanel("watchlist");
+    if (action === "indicators") chartHost.querySelector('[data-role="indicators"]')?.click();
+    if (action === "more") {
+      const more = chartHost.querySelector('[data-role="more"], [data-role="menu"], .tcw-toolbar-more');
+      if (more) more.click();
+      else widget.openPanel("watchlist");
+    }
+    if (action === "chart") {
+      widget.closePanel?.();
+      chartHost.scrollIntoView({ block: "nearest" });
+    }
+    if (action === "ask") {
+      const ask = chartHost.querySelector('[data-role="ask"], [aria-label*="Ask"]');
+      if (ask) ask.click();
+    }
+  });
+}
+
 async function startConnection() {
   if (connecting) return;
   connecting = true;
@@ -128,6 +171,7 @@ async function startConnection() {
         });
       }
     });
+    setupMobileNavigation();
     setConnection(true, "Deriv connected");
   } catch (error) {
     nextSocket.close();
