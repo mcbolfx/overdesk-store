@@ -231,6 +231,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 /* Compact OpenMarket-inspired quote/action row — mobile only. */
 .mobile-chart-header{display:none}
 @media(max-width:700px){
+  .topbar{display:none!important}
   .mobile-chart-header{
     flex:0 0 auto;min-height:68px;width:100%;padding:8px 14px 7px;
     display:flex;align-items:center;justify-content:space-between;gap:8px;
