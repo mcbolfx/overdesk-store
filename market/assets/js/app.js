@@ -72,7 +72,7 @@ function closeDial() {
 function getStarredTimeframes() {
   // TradeCanvas renders only pinned intervals in this group; the full interval
   // picker is deliberately not used here.
-  const group = chartHost.querySelector(".tcw-tf-group");
+  const group = chartHost.querySelector(".tcw-tf-group") || $("#mobile-timeframes")?.querySelector(".tcw-tf-group");
   if (!group) return [];
   const entries = [...group.querySelectorAll("button,[role='button']")];
   const found = [];
@@ -132,14 +132,14 @@ function openDial(x, y) {
   closeDial();
   const rect = chartHost.getBoundingClientRect();
   const shellRect = $("#chart-shell").getBoundingClientRect();
-  const size = 240;
+  const size = window.matchMedia("(max-width: 700px)").matches ? 220 : 240;
   const half = size / 2;
   const cx = Math.max(half + 8, Math.min(rect.width - half - 8, x - rect.left));
   const cy = Math.max(half + 8, Math.min(rect.height - half - 8, y - rect.top));
   dial.style.left = (cx + rect.left - shellRect.left) + "px";
   dial.style.top = (cy + rect.top - shellRect.top) + "px";
   const starred = getStarredTimeframes();
-  const radius = 88;
+  const radius = size === 220 ? 80 : 88;
   const count = starred.length;
   starred.forEach(([value, label], index) => {
     const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
