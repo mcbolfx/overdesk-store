@@ -194,11 +194,14 @@ function setupMobileNavigation() {
     const destination = isMobile() ? timeframeSlot : chartHost.querySelector(".tcw-toolbar");
     if (destination && timeframeGroup.parentElement !== destination) {
       if (isMobile()) {
-        timeframeSlot.append(timeframeGroup);
         if (clockSlot) timeframeSlot.append(clockSlot);
+        timeframeSlot.append($("#mobile-timeframe-menu"));
+        timeframeSlot.append(timeframeGroup);
       } else destination.insertBefore(timeframeGroup, destination.children[2] || null);
     }
   };
+  const menuButton = $("#mobile-timeframe-menu");
+  menuButton?.addEventListener("click", () => chartHost.querySelector('[data-role="timeframes"]')?.click());
   const sync = () => {
     placeTimeframes();
     placeClock();
