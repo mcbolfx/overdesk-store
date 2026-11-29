@@ -126,3 +126,10 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .tcw-root .tcw-favorites-tool{width:34px!important;height:34px!important;flex:0 0 auto!important}
   .chart-shell{padding-bottom:0}
 }
+
+/* Compact chart-first header: no brand block or provider label. */
+.topbar{min-height:42px!important;height:42px!important;padding:4px 12px!important;justify-content:flex-end!important}
+.topbar .brand{display:none!important}
+.topbar .source-label #connection-label{display:none!important}
+.chart-meta{min-height:0!important;height:auto!important;padding:0!important;border:0!important}
+.chart-meta .eyebrow{display:none!important}
