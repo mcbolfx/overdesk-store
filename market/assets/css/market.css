@@ -504,3 +504,88 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .tcw-root .tcw-favorites-tool:hover,
   .tcw-root .tcw-favorites-tool:focus-visible{transform:none!important}
 }
+
+
+/* Keep the desktop drawing toolbar compact and contiguous at every browser zoom.
+   The widget's internal responsive breakpoint can otherwise distribute tool groups
+   across the full sidebar height when the effective CSS viewport gets narrow. */
+.tcw-root .tcw-sidebar{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  align-content:flex-start!important;
+  gap:0!important;
+  min-height:0!important;
+}
+.tcw-root .tcw-sidebar>*{
+  flex:0 0 auto!important;
+  margin-block:0!important;
+}
+.tcw-root .tcw-sidebar [data-role],
+.tcw-root .tcw-sidebar .tcw-btn{
+  flex:0 0 auto!important;
+}
+@media(min-width:701px){
+  .tcw-root .tcw-sidebar{height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important}
+  .tcw-root .tcw-sidebar::-webkit-scrollbar{display:none!important}
+}
+
+/* One theme for the complete chart workspace, not just the plotted canvas.
+   These rules cover TradeCanvas panels, toolbars, menus, drawing controls and popovers. */
+#chart-container .tcw-root,
+#chart-container .tcw-root [class*="panel"],
+#chart-container .tcw-root [class*="toolbar"],
+#chart-container .tcw-root [class*="sidebar"],
+#chart-container .tcw-root [class*="menu"],
+#chart-container .tcw-root [class*="dropdown"],
+#chart-container .tcw-root [class*="popover"],
+#chart-container .tcw-root [class*="dialog"],
+#chart-container .tcw-root [class*="favorites"]{
+  color-scheme:inherit;
+}
+:root[data-theme="light"] #chart-container .tcw-root,
+:root[data-theme="light"] #chart-container .tcw-root [class*="panel"],
+:root[data-theme="light"] #chart-container .tcw-root [class*="toolbar"],
+:root[data-theme="light"] #chart-container .tcw-root [class*="sidebar"],
+:root[data-theme="light"] #chart-container .tcw-root [class*="menu"],
+:root[data-theme="light"] #chart-container .tcw-root [class*="dropdown"],
+:root[data-theme="light"] #chart-container .tcw-root [class*="popover"],
+:root[data-theme="light"] #chart-container .tcw-root [class*="dialog"],
+:root[data-theme="light"] #chart-container .tcw-root [class*="favorites"]{
+  --bg:#fff;--fg:#131722;--mut:#787b86;--line:#e0e3eb;--hover:#f0f3fa;--panel:#fff;
+  color:#131722;
+}
+:root[data-theme="dark"] #chart-container .tcw-root,
+:root[data-theme="dark"] #chart-container .tcw-root [class*="panel"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="toolbar"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="sidebar"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="menu"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="dropdown"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="popover"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="dialog"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="favorites"]{
+  --bg:#131722;--fg:#d1d4dc;--mut:#868993;--line:#2a2e39;--hover:#2a2e39;--panel:#1e222d;
+  color:#d1d4dc;
+}
+#chart-container .tcw-root [class*="panel"],
+#chart-container .tcw-root [class*="toolbar"],
+#chart-container .tcw-root [class*="sidebar"],
+#chart-container .tcw-root [class*="menu"],
+#chart-container .tcw-root [class*="dropdown"],
+#chart-container .tcw-root [class*="popover"],
+#chart-container .tcw-root [class*="dialog"],
+#chart-container .tcw-root [class*="favorites"]{
+  border-color:var(--line)!important;
+  background-color:var(--panel)!important;
+  color:var(--fg)!important;
+}
+#chart-container .tcw-root button,
+#chart-container .tcw-root [role="button"]{
+  color:var(--fg);
+}
+#chart-container .tcw-root input,
+#chart-container .tcw-root select,
+#chart-container .tcw-root textarea{
+  color:var(--fg)!important;background:var(--bg)!important;border-color:var(--line)!important;
+}
