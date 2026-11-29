@@ -8,6 +8,7 @@ on:
       - feature/mobile-timeframe-double-tap
       - feature/chart-light-theme-fix
       - feature/mobile-bottom-navigation
+      - feature/remove-market-brand-header
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
