@@ -24,15 +24,6 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .dial-item{position:absolute;transform:translate(-50%,-50%);width:44px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);box-shadow:0 5px 18px #0002;pointer-events:auto;font:600 11px inherit;cursor:pointer}
 .dial-item:hover{background:var(--acc);border-color:var(--acc);color:white;z-index:2}
 .dial-centre{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 25px #0003;color:var(--mut);font-size:10px;font-weight:800;letter-spacing:1px;pointer-events:none}
-.tcw-favorites-bar{border:1px solid var(--line)!important;border-radius:12px!important;background:color-mix(in srgb,var(--panel) 88%,transparent)!important;box-shadow:0 12px 28px #0002!important;backdrop-filter:blur(18px)!important}
-.tcw-favorites-bar{gap:7px!important;padding:8px!important}
-.tcw-favorites-tools{display:flex;align-items:center;gap:6px!important}
-.tcw-favorites-tool{width:34px!important;height:34px!important;border-radius:8px!important;background:linear-gradient(180deg,var(--panel),var(--hover))!important;border:1px solid var(--line)!important;box-shadow:0 3px 8px #0002!important}
-.tcw-favorites-tool{transform-origin:50% 100%;transition:transform .18s ease,box-shadow .18s ease!important}
-.tcw-favorites-tools:has(.tcw-favorites-tool:hover) .tcw-favorites-tool:not(:hover){transform:scale(.96)}
-.tcw-favorites-tool:hover{transform:translateY(-6px) scale(1.18)!important;z-index:3;box-shadow:0 10px 20px #0003!important}
-.tcw-favorites-tool:has(+ .tcw-favorites-tool:hover),.tcw-favorites-tool:hover+.tcw-favorites-tool{transform:translateY(-2px) scale(1.08)}
-.tcw-favorites-tool:hover,.tcw-favorites-tool.tcw-active{color:var(--acc)!important;border-color:var(--acc)!important}
 .tcw-watchlist{background:var(--bg)!important;color:var(--fg)!important}
 .tcw-watchlist-header{border-bottom:1px solid var(--line)!important}
 .tcw-watchlist-row{min-height:43px!important;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)!important}
@@ -44,7 +35,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .tcw-sidebar{border-color:var(--line)!important;background:var(--bg)!important}
 .tcw-toolbar{border-bottom:1px solid var(--line)!important;background:var(--bg)!important}
 .tcw-dock,.tcw-dock-rail{border-color:var(--line)!important;background:var(--bg)!important}
-@media(max-width:700px){.topbar{height:42px;min-height:42px;padding:0 8px}.brand{font-size:10px;letter-spacing:1px}.source-label{font-size:0;gap:0}.status-dot{margin-right:7px}.chart-meta{height:17px;min-height:17px}.dial-item{width:40px;height:34px}.tcw-favorites-bar{max-width:calc(100vw - 60px)}}
+@media(max-width:700px){.topbar{height:42px;min-height:42px;padding:0 8px}.brand{font-size:10px;letter-spacing:1px}.source-label{font-size:0;gap:0}.status-dot{margin-right:7px}.chart-meta{height:17px;min-height:17px}.dial-item{width:40px;height:34px}}
 
 /* Market chart layout: one continuous toolbar row, no redundant ticker/venue labels. */
 .tcw-root .tcw-toolbar{
@@ -72,27 +63,10 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   }
 }
 @media(max-width:700px){.tcw-root .tcw-toolbar [data-role="symbol"]{display:none!important}}
-.tcw-root .tcw-favorites-bar{
-  z-index:40!important;
-  max-width:calc(100% - 16px)!important;
-  touch-action:none!important;
-  user-select:none!important;
-  -webkit-user-select:none!important;
-}
-.tcw-root .tcw-favorites-tools{
-  display:flex!important;
-  flex-wrap:nowrap!important;
-  align-items:center!important;
-  overflow-x:auto!important;
-  max-width:calc(100vw - 100px);
-  scrollbar-width:none!important;
-}
-.tcw-root .tcw-favorites-tools::-webkit-scrollbar{display:none}
-.tcw-root .tcw-favorites-tool{flex:0 0 auto!important}
 @media(max-width:700px){
   .tcw-root .tcw-toolbar{gap:2px!important;padding-inline:5px!important}
   .tcw-root .tcw-toolbar>.tcw-btn{flex:0 0 auto!important}
-  .tcw-root .tcw-favorites-bar{max-width:calc(100% - 12px)!important}
+  
 }
 
 /* OpenMarket-style mobile navigation: timeframe strip above the five-item dock. */
@@ -134,9 +108,6 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   }
   .mobile-timeframes .tcw-tf-group>.tcw-btn{flex:0 0 auto!important}
   .tcw-root .tcw-toolbar .tcw-tf-group{display:none!important}
-  .tcw-root .tcw-favorites-bar{flex-direction:column!important;align-items:center!important;max-width:58px!important;padding:6px!important;gap:5px!important}
-  .tcw-root .tcw-favorites-tools{flex-direction:column!important;align-items:center!important;overflow-y:auto!important;overflow-x:hidden!important;max-width:42px!important;max-height:48vh!important;gap:5px!important}
-  .tcw-root .tcw-favorites-tool{width:34px!important;height:34px!important;flex:0 0 auto!important}
   .chart-shell{padding-bottom:0}
 }
 
@@ -201,9 +172,6 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
     color:var(--fg)!important;font-size:14px!important;font-weight:700!important;
   }
   .tcw-root .tcw-toolbar .tcw-tf-group{display:none!important}
-  .tcw-root .tcw-favorites-bar{flex-direction:column!important;align-items:center!important;max-width:58px!important;padding:6px!important;gap:5px!important}
-  .tcw-root .tcw-favorites-tools{flex-direction:column!important;align-items:center!important;overflow-y:auto!important;overflow-x:hidden!important;max-width:42px!important;max-height:48vh!important;gap:5px!important}
-  .tcw-root .tcw-favorites-tool{width:34px!important;height:34px!important;flex:0 0 auto!important}
   .chart-shell{padding-bottom:0}
   .mobile-ask-notice{
     position:fixed;z-index:150;inset:0;display:flex;align-items:flex-end;
@@ -411,92 +379,15 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .topbar{display:none!important}
 }
 
-
-/* Compact floating starred-tools dock: 30px maximum item size. */
-.tcw-root .tcw-favorites-bar{
-  z-index:60!important;
-  display:flex!important;
-  flex-direction:row!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:4px!important;
-  min-height:30px!important;
-  height:30px!important;
-  width:max-content!important;
-  max-width:min(calc(100% - 16px),92vw)!important;
-  padding:2px 5px!important;
-  border:1px solid color-mix(in srgb,var(--line) 78%,transparent)!important;
-  border-radius:12px!important;
-  background:color-mix(in srgb,var(--panel) 88%,transparent)!important;
-  box-shadow:0 8px 20px #10182820!important;
-  -webkit-backdrop-filter:blur(18px) saturate(1.3)!important;
-  backdrop-filter:blur(18px) saturate(1.3)!important;
-  overflow:visible!important;
-}
-.tcw-root .tcw-favorites-grip{
-  display:grid!important;place-items:center!important;
-  flex:0 0 12px!important;width:12px!important;height:24px!important;
-  margin-right:1px!important;border-radius:6px!important;
-  color:var(--mut)!important;cursor:grab!important;touch-action:none!important;opacity:.72!important;
-}
-.tcw-root .tcw-favorites-grip:active{cursor:grabbing!important;opacity:1!important}
-.tcw-root .tcw-favorites-tools{
-  display:flex!important;flex-direction:row!important;align-items:center!important;
-  justify-content:center!important;flex-wrap:nowrap!important;gap:3px!important;
-  max-width:calc(100vw - 58px)!important;max-height:none!important;
-  overflow-x:auto!important;overflow-y:visible!important;padding:1px 2px!important;
-  scrollbar-width:none!important;
-}
-.tcw-root .tcw-favorites-tools::-webkit-scrollbar{display:none!important}
-.tcw-root .tcw-favorites-tool{
-  position:relative!important;display:grid!important;place-items:center!important;
-  flex:0 0 24px!important;width:24px!important;height:24px!important;
-  padding:0!important;border:1px solid var(--line)!important;border-radius:7px!important;
-  background:linear-gradient(155deg,var(--panel),var(--hover))!important;
-  color:var(--fg)!important;box-shadow:0 2px 5px #10182812!important;
-  transform:scale(1)!important;transform-origin:50% 50%!important;
-  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,color .16s ease!important;
-  cursor:pointer!important;
-}
-.tcw-root .tcw-favorites-tool svg{
-  width:15px!important;height:15px!important;max-width:15px!important;max-height:15px!important;
-}
-.tcw-root .tcw-favorites-tool:hover,
-.tcw-root .tcw-favorites-tool:focus-visible{
-  z-index:4!important;transform:scale(1.25)!important;
-  border-color:var(--acc)!important;color:var(--acc)!important;
-  box-shadow:0 5px 12px #10182824!important;
-}
-.tcw-root .tcw-favorites-tool.tcw-active{
-  color:var(--acc)!important;
-  border-color:color-mix(in srgb,var(--acc) 62%,var(--line))!important;
-  background:color-mix(in srgb,var(--acc) 9%,var(--panel))!important;
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 15%,transparent)!important;
-}
-.tcw-root .tcw-favorites-tool:focus-visible{outline:2px solid var(--acc)!important;outline-offset:2px!important}
+/* Starred tools: use TradeCanvas' native Dock appearance.
+   Mobile keeps the same native controls in a vertical stack. */
 @media(max-width:700px){
   .tcw-root .tcw-favorites-bar{
-    flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
-    gap:3px!important;width:38px!important;min-width:38px!important;max-width:38px!important;
-    min-height:30px!important;height:auto!important;max-height:calc(100% - 16px)!important;
-    padding:3px 3px!important;border-radius:13px!important;
-  }
-  .tcw-root .tcw-favorites-grip{
-    flex:0 0 12px!important;width:24px!important;height:12px!important;margin:0 0 1px!important;
+    flex-direction:column!important;
+    align-items:center!important;
   }
   .tcw-root .tcw-favorites-tools{
-    flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
-    gap:3px!important;width:30px!important;max-width:30px!important;
-    max-height:calc(100vh - 190px)!important;padding:1px!important;
-    overflow-x:hidden!important;overflow-y:auto!important;
+    flex-direction:column!important;
+    align-items:center!important;
   }
-  .tcw-root .tcw-favorites-tool{
-    flex:0 0 24px!important;width:24px!important;height:24px!important;
-    border-radius:7px!important;transform:none!important;
-  }
-  .tcw-root .tcw-favorites-tool svg{
-    width:15px!important;height:15px!important;max-width:15px!important;max-height:15px!important;
-  }
-  .tcw-root .tcw-favorites-tool:hover,
-  .tcw-root .tcw-favorites-tool:focus-visible{transform:scale(1.25)!important}
 }
