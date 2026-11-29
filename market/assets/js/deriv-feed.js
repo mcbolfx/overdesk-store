@@ -63,8 +63,16 @@ export class DerivSocket {
         try { data = JSON.parse(event.data); } catch { return; }
         this.handleMessage(data);
       };
-      ws.onclose = () => {
+      ws.onclose = event => {
         clearTimeout(timeout);
+        // A close can arrive without an earlier error event during the opening
+        // handshake. Reject here or the caller waits forever after the timer
+        // has already been cleared.
+        if (!settled) {
+          settled = true;
+          const reason = event?.reason ? ": " + event.reason : "";
+          reject(new Error("Deriv WebSocket closed before connecting (code " + (event?.code ?? "unknown") + ")" + reason));
+        }
         clearInterval(this.keepalive);
         this.keepalive = null;
         for (const item of this.pending.values()) {
