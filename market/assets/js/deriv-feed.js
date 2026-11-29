@@ -160,19 +160,41 @@ export class DerivSocket {
   subscribeTicks(symbol, callback) {
     let subId = null;
     let cancelled = false;
-    this.request({ ticks: symbol, subscribe: 1 }, {
-      onSubscription: data => {
-        subId = data.subscription?.id || subId;
-        if (cancelled) {
-          if (subId) this.request({ forget: subId }).catch(() => {});
+    let retryTimer = null;
+    let attempt = 0;
+
+    const subscribe = async () => {
+      if (cancelled) return;
+      try {
+        // A symbol/timeframe switch can coincide with a brief socket drop.
+        // Re-establish the public connection before retrying the subscription.
+        if (this.ws?.readyState !== WebSocket.OPEN) await this.connect();
+        if (cancelled) return;
+        await this.request({ ticks: symbol, subscribe: 1 }, {
+          onSubscription: data => {
+            subId = data.subscription?.id || subId;
+            if (cancelled) {
+              if (subId) this.request({ forget: subId }).catch(() => {});
+              return;
+            }
+            if (data.tick) callback(data.tick);
+          }
+        });
+      } catch (error) {
+        if (cancelled) return;
+        if (attempt < 2) {
+          const delay = 750 * (2 ** attempt++);
+          retryTimer = setTimeout(subscribe, delay);
           return;
         }
-        if (data.tick) callback(data.tick);
+        callback(null, error);
       }
-    }).catch(error => { if (!cancelled) callback(null, error); });
+    };
 
+    void subscribe();
     return () => {
       cancelled = true;
+      if (retryTimer !== null) clearTimeout(retryTimer);
       if (subId && this.ws?.readyState === WebSocket.OPEN) {
         this.sendRaw({ forget: subId, req_id: this.nextId++ });
         this.subscriptions.delete(subId);
