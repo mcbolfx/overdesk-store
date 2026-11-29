@@ -26,12 +26,25 @@
     </section>
   </main>
   <nav class="mobile-market-nav" aria-label="Market navigation">
-    <button type="button" data-mobile-nav="watchlist"><span class="nav-icon">▮</span><span>Watchlist</span></button>
-    <button type="button" data-mobile-nav="ask"><span class="nav-icon">◉</span><span>Ask</span></button>
-    <button type="button" data-mobile-nav="chart" class="mobile-current-pair"><span class="pair-symbol">—</span><span class="pair-caption">15m · Market</span></button>
-    <button type="button" data-mobile-nav="indicators"><span class="nav-icon">▥</span><span>Indicators</span></button>
-    <button type="button" data-mobile-nav="more"><span class="nav-icon">•••</span><span>More</span></button>
+    <button type="button" data-mobile-nav="watchlist" aria-label="Watchlist">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.75h12v17l-6-3.8-6 3.8z"/></svg><span>Watchlist</span>
+    </button>
+    <button type="button" data-mobile-nav="ask" aria-label="Ask">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8.5 8.5 0 1 0 8.5 8.5c0-1.1-.2-2.1-.6-3.1L22 5l-3.4.5A8.4 8.4 0 0 0 12 3Z"/><path d="M8 13.2c.7-1 1.7-1.5 2.8-1.5 1.2 0 2.1.5 2.8 1.5M9 8.8h.01M15 8.8h.01"/></svg><span>Ask</span>
+    </button>
+    <button type="button" data-mobile-nav="chart" class="mobile-current-pair" aria-label="Return to selected chart">
+      <span class="pair-logo">—</span><span class="pair-copy"><strong class="pair-symbol">—</strong><small class="pair-caption">5m · Deriv</small></span>
+    </button>
+    <button type="button" data-mobile-nav="indicators" aria-label="Indicators">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V12h3v7zM10.5 19V5h3v14zM17 19V9h3v10z"/></svg><span>Indicators</span>
+    </button>
+    <button type="button" data-mobile-nav="more" aria-label="More">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span>
+    </button>
   </nav>
+  <div class="mobile-ask-notice" id="mobile-ask-notice" role="status" aria-live="polite" hidden>
+    <div class="mobile-ask-card"><button type="button" class="mobile-ask-close" aria-label="Close">×</button><strong>Ask</strong><p>Market questions assistant is not connected yet.</p></div>
+  </div>
   <script type="module" src="./assets/build/app.js"></script>
 </body>
 </html>
