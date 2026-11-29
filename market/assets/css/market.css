@@ -245,6 +245,9 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .mobile-quote-percent{font-size:13px;font-weight:750;color:#089981;font-variant-numeric:tabular-nums}
   .mobile-quote-percent.is-negative,.mobile-quote-change.is-negative{color:#f23645}
   .mobile-quote-change{font-size:11px;font-weight:600;color:#089981;white-space:nowrap;font-variant-numeric:tabular-nums}
+  /* The mobile timeframe strip replaces the desktop chart toolbar and duplicate 24h line. */
+  .mobile-quote-change{display:none!important}
+  .tcw-root .tcw-toolbar{display:none!important}
   .mobile-chart-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
   .mobile-chart-actions button{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--hover);color:var(--fg);padding:0}
   .mobile-chart-actions button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
