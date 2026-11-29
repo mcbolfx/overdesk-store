@@ -31,7 +31,13 @@ function setConnection(online, label) {
 function setTheme() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   localStorage.setItem("overdesk-market-theme", dark ? "dark" : "light");
-  $("#theme-button").textContent = dark ? "☼" : "◐";
+  const themeButton = $("#theme-button");
+  themeButton.innerHTML = dark
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.7 8.7 0 1 0 20.2 15.2Z"/></svg>';
+  themeButton.title = dark ? "Switch to light theme" : "Switch to dark theme";
+  themeButton.setAttribute("aria-label", themeButton.title);
+  themeButton.setAttribute("aria-pressed", String(dark));
   if (widget) widget.setUI(dark ? "terminal" : "print");
 }
 function closeDial() {
@@ -223,8 +229,8 @@ function setupMobileNavigation() {
         if (askNotice) askNotice.hidden = false;
         break;
       case "chart":
-        widget.closePanel();
-        chartHost.scrollIntoView({ block: "nearest" });
+        // The centre footer pill is the market picker, not a shortcut back to the chart.
+        chartHost.querySelector('[data-role="symbol"]')?.click();
         break;
       case "indicators":
         chartHost.querySelector('[data-role="indicators"]')?.click();
