@@ -132,9 +132,15 @@ function closeDial() {
 }
 
 let timeframeMenu = null;
+let timeframeDismiss = null;
 function closeTimeframeMenu() {
   timeframeMenu?.remove();
   timeframeMenu = null;
+  if (timeframeDismiss) {
+    document.removeEventListener("pointerdown", timeframeDismiss, true);
+    document.removeEventListener("keydown", timeframeDismiss, true);
+    timeframeDismiss = null;
+  }
 }
 
 function openCustomTimeframeDialog() {
@@ -203,6 +209,7 @@ function openCustomTimeframeDialog() {
     document.removeEventListener("pointerdown", dismiss, true);
     document.removeEventListener("keydown", dismiss, true);
   };
+  timeframeDismiss = dismiss;
   document.addEventListener("pointerdown", dismiss, true);
   document.addEventListener("keydown", dismiss, true);
   requestAnimationFrame(() => input.focus());
