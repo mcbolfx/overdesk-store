@@ -558,37 +558,10 @@ function fdTick(now){
 function fdWake(){if(!fdRaf){fdLast=performance.now();fdRaf=requestAnimationFrame(fdTick);}}
 function fdHopAt(i){if(fdReduce||i<0||fdH[i])return;const height=fdS[i]*FD.hop,g=8*height/(FD.hopT*FD.hopT),launch=g*FD.hopT/2;fdH[i]={lift:0,rise:launch,g,launch};fdWake();}
 function initMarketdeskDock(){
- if(mdDock)return;
- // Keep exactly one custom dock even if the chart-ready callback fires more than once.
- chartHost.querySelectorAll("#ftb").forEach((node)=>node.remove());
- mdDock=document.createElement("div");mdDock.id="ftb";mdDock.hidden=true;chartHost.append(mdDock);
- mdDock.addEventListener("pointermove",e=>{if(e.pointerType==="touch"||mdDock.classList.contains("drag")||mdDock.classList.contains("reorder"))return;fdIn=true;fdX=e.clientX-mdDock.getBoundingClientRect().left;fdWake();});
- mdDock.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
- const resize=new ResizeObserver(()=>{if(!mdTools.length)return;const was=FD.base;fdFit();if(FD.base!==was)fdSetup();mdPlace();});resize.observe(chartHost);
- mdSource=chartHost.querySelector(".tcw-favorites-bar");
- // TradeCanvas can mount its native favourites bar after onReady. Watch the
- // chart host so the native bar is hidden as soon as it appears, not just
- // during the dock's first sync.
- mdHostObserver?.disconnect();
- mdHostObserver=new MutationObserver(()=>{
-  const source=chartHost.querySelector(".tcw-favorites-bar");
-  if(source!==mdSource||(source&&(source.style.display!=="none"||source.getAttribute("aria-hidden")!=="true")))mdSync();
- });
- mdHostObserver.observe(chartHost,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden"]});
- mdDock.addEventListener("pointerdown",e=>{
-  const b=e.target.closest(".ft-item");if(b&&e.button===0){fdDrag={b,i:fdItems.indexOf(b),x0:e.clientX,y0:e.clientY,active:false,id:e.pointerId};fdDrag.timer=setTimeout(fdBegin,260);return;}
-  if(!e.target.closest(".grip"))return;
-  const el=mdDock,r=el.getBoundingClientRect(),s=chartHost.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
-  el.setPointerCapture(e.pointerId);el.classList.add("drag");e.preventDefault();
-  const mv=ev=>{mdPos={x:Math.min(Math.max(0,ev.clientX-s.left-dx),s.width-el.offsetWidth),y:Math.min(Math.max(0,ev.clientY-s.top-dy),s.height-el.offsetHeight)};el.style.left=mdPos.x+"px";el.style.top=mdPos.y+"px";};
-  const up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.classList.remove("drag");};el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);
- });
- mdDock.addEventListener("click",e=>{
-  if(fdSuppress)return;const b=e.target.closest("[data-ft]");if(!b)return;const i=Number(b.dataset.ft),item=mdTools[i];fdHopAt(fdItems.indexOf(b));item?.button.click();
- });
- mdSync();
+ // Use TradeCanvas's native favourites bar directly. The custom proxy dock
+ // duplicated the same tools and is intentionally disabled.
+ return;
 }
-let fdDrag=null,fdSuppress=false;
 function fdBegin(){const g=fdDrag;if(!g)return;g.active=true;fdIn=false;fdWake();mdDock.classList.add("reorder");g.b.classList.add("lift");g.rest=fdItems.map(b=>b.offsetLeft+b.offsetWidth/2);g.step=g.rest.length>1?g.rest[1]-g.rest[0]:44;g.j=g.i;navigator.vibrate&&navigator.vibrate(8);}
 document.addEventListener("pointermove",e=>{
  const g=fdDrag;if(!g||e.pointerId!==g.id)return;
