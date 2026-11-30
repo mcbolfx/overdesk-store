@@ -1371,3 +1371,38 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
   border-color:var(--dk-edge)!important;
   border-radius:8px!important;
 }
+
+
+/* Chart Settings: keep the outer settings window as the glass container,
+   but simplify the nested option groups (Symbol, Status line, Scales, etc.).
+   These inner groups should read as settings rows, not separate floating cards. */
+#chart-container .tcw-root [class*="settings"] :is(
+  [class*="section"],
+  [class*="group"],
+  [class*="card"],
+  [class*="category"],
+  [class*="subpanel"],
+  [class*="content"]
+),
+.tcw-portal [class*="settings"] :is(
+  [class*="section"],
+  [class*="group"],
+  [class*="card"],
+  [class*="category"],
+  [class*="subpanel"],
+  [class*="content"]
+){
+  background:transparent!important;
+  border-color:color-mix(in srgb,var(--dk-edge) 75%,transparent)!important;
+  border-radius:7px!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#chart-container .tcw-root [class*="settings"] :is(
+  [class*="section"],[class*="group"],[class*="card"],
+  [class*="category"],[class*="subpanel"],[class*="content"]
+) :is(header,[class*="header"]){
+  background:transparent!important;
+  box-shadow:none!important;
+}
