@@ -309,12 +309,17 @@ function setupMobileNavigation() {
     const logo = nav.querySelector(".pair-logo");
     const name = nav.querySelector(".pair-symbol");
     const caption = nav.querySelector(".pair-caption");
-    logo.textContent = shortName.slice(0, 2);
-    name.textContent = symbol;
+    const setTextIfChanged = (element, value) => {
+      if (element && element.textContent !== value) element.textContent = value;
+    };
+    setTextIfChanged(logo, shortName.slice(0, 2));
+    setTextIfChanged(name, symbol);
     const marketLabel = market?.market_display_name || market?.display_name || "Deriv";
-    caption.querySelector(".pair-timeframe").textContent = timeframe || "5m";
-    caption.querySelector(".pair-market").textContent = marketLabel;
-    nav.querySelector(".mobile-current-pair").title = symbol + " · " + marketLabel;
+    setTextIfChanged(caption.querySelector(".pair-timeframe"), timeframe || "5m");
+    setTextIfChanged(caption.querySelector(".pair-market"), marketLabel);
+    const pairButton = nav.querySelector(".mobile-current-pair");
+    const pairTitle = symbol + " · " + marketLabel;
+    if (pairButton && pairButton.title !== pairTitle) pairButton.title = pairTitle;
   };
   const placeClock = () => {
     if (!clockSlot) return;
@@ -344,7 +349,9 @@ function setupMobileNavigation() {
     updatePair();
   };
   const observer = new MutationObserver(sync);
-  observer.observe(chartHost, { childList: true, subtree: true, characterData: true });
+  // Only watch structural changes needed to relocate the timeframe and clock
+  // controls. Text updates are deliberately excluded to avoid self-triggering.
+  observer.observe(chartHost, { childList: true, subtree: true });
   window.addEventListener("resize", sync, { passive: true });
   sync();
 
