@@ -1191,3 +1191,13 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
  background:rgba(255,255,255,.96);color:#18181b;
  box-shadow:inset 0 0 0 1px rgba(24,24,27,.09),0 8px 20px -8px rgba(24,24,27,.18);
 }
+
+
+/* Shared Overdesk timeframe picker for desktop and mobile. */
+.od-timeframe-menu{position:fixed!important;z-index:2147483647!important;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px;border:1px solid rgba(130,140,155,.28);border-radius:14px;background:rgba(255,255,255,.97);color:#20232a;box-shadow:0 16px 44px rgba(0,0,0,.22);opacity:0;transform:translateY(-5px);transition:opacity .12s ease,transform .12s ease;max-height:min(60vh,360px);overflow:auto;box-sizing:border-box}
+.od-timeframe-menu.is-open{opacity:1;transform:translateY(0)}
+.od-timeframe-option{min-height:38px;border:0;border-radius:8px;background:rgba(20,25,35,.055);color:inherit;font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.od-timeframe-option:hover,.od-timeframe-option.is-current{background:#fe3a12;color:#fff}
+:root[data-theme="dark"] .od-timeframe-menu{background:rgba(30,32,38,.98);color:#f4f4f5;border-color:rgba(255,255,255,.14)}
+:root[data-theme="dark"] .od-timeframe-option{background:rgba(255,255,255,.08);color:#f4f4f5}
+:root[data-theme="dark"] .od-timeframe-option:hover,:root[data-theme="dark"] .od-timeframe-option.is-current{background:#fe3a12;color:#fff}
