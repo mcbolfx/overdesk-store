@@ -404,7 +404,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 #ftb .ft-item:focus-visible .ft-label{opacity:1;transform:translate(-50%,0)}
 @media(hover:hover){#ftb .ft-item:hover .ft-label{opacity:1;transform:translate(-50%,0)}}
 #chart-container{position:relative}
-#chart-container .tcw-favorites-bar,#chart-container .tcw-root .tcw-favorites-bar{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* Removed legacy rule that hid the native starred-tools toolbar. */
 /* Keep the desktop drawing toolbar compact and contiguous at every browser zoom.
    The widget's internal responsive breakpoint can otherwise distribute tool groups
    across the full sidebar height when the effective CSS viewport gets narrow. */
@@ -934,5 +934,46 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   }
   #chart-container .tcw-favorites-grip svg{
     transform:rotate(90deg);
+  }
+}
+
+
+/* Restore exactly one native TradeCanvas starred-tools toolbar. */
+#chart-container .tcw-root .tcw-favorites-bar,
+#chart-container .tcw-favorites-bar{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+@media(max-width:700px){
+  #chart-container .tcw-root .tcw-favorites-bar,
+  #chart-container .tcw-favorites-bar{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:5px!important;
+    left:auto!important;
+    right:8px!important;
+    top:50%!important;
+    bottom:auto!important;
+    transform:translateY(-50%)!important;
+    max-height:calc(100% - 24px)!important;
+    overflow:visible!important;
+    z-index:90!important;
+  }
+  #chart-container .tcw-root .tcw-favorites-tools{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    gap:5px!important;
+  }
+  #chart-container .tcw-root .tcw-favorites-grip{
+    width:32px!important;
+    height:20px!important;
+  }
+  #chart-container .tcw-root .tcw-favorites-grip svg{
+    transform:rotate(90deg)!important;
   }
 }
