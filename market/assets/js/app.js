@@ -28,6 +28,45 @@ const TIMEFRAMES = [
   ["8h","8 hours"],["1d","1 day"],["1w","1 week"],["1M","1 month"]
 ];
 
+const STARTER_MARKETS = [
+  { symbol: "1HZ100V", description: "Volatility 100 (1s) Index", exchange: "Deriv", type: "index" },
+  { symbol: "R_100", description: "Volatility 100 Index", exchange: "Deriv", type: "index" },
+  { symbol: "R_75", description: "Volatility 75 Index", exchange: "Deriv", type: "index" },
+  { symbol: "R_50", description: "Volatility 50 Index", exchange: "Deriv", type: "index" },
+  { symbol: "R_25", description: "Volatility 25 Index", exchange: "Deriv", type: "index" },
+  { symbol: "R_10", description: "Volatility 10 Index", exchange: "Deriv", type: "index" }
+];
+
+// The widget owns its full UI from the start. This feed starts offline and
+// delegates to the real Deriv feed as soon as the background connection works.
+const platformFeed = {
+  name: "Deriv public market data",
+  pagesBack: true,
+  async resolveSymbol(symbol) {
+    if (feed) return feed.resolveSymbol(symbol);
+    return STARTER_MARKETS.find(item => item.symbol === symbol) || {
+      symbol, description: symbol, exchange: "Deriv", type: "index", timeZone: WAT
+    };
+  },
+  async searchSymbols(query, options = {}) {
+    if (feed) return feed.searchSymbols(query, options);
+    const q = String(query || "").trim().toLowerCase();
+    const found = q
+      ? STARTER_MARKETS.filter(item => [item.symbol, item.description].some(value => value.toLowerCase().includes(q)))
+      : STARTER_MARKETS;
+    return found.slice(0, options.limit || 50);
+  },
+  async getBars(request) {
+    return feed ? feed.getBars(request) : [];
+  },
+  subscribeBars(request, subscriber) {
+    return feed ? feed.subscribeBars(request, subscriber) : () => {};
+  },
+  subscribeQuotes(symbols, onQuotes) {
+    return feed?.subscribeQuotes ? feed.subscribeQuotes(symbols, onQuotes) : () => {};
+  }
+};
+
 function setConnection(online, label) {
   dot.classList.toggle("online", online);
   connectionLabel.textContent = label;
@@ -55,7 +94,10 @@ function showMarketConnectionState(title, detail, canRetry = false) {
     retry.type = "button";
     retry.className = "market-connection-retry";
     retry.textContent = "Try again";
-    retry.addEventListener("click", () => startConnection());
+    retry.addEventListener("click", () => {
+      if (!widget) initMarketPlatform();
+      startConnection();
+    });
     panel.append(retry);
   }
 }
@@ -527,38 +569,15 @@ const fdEnd=e=>{const g=fdDrag;if(!g||(e&&e.pointerId!==g.id))return;clearTimeou
 document.addEventListener("pointerup",fdEnd);document.addEventListener("pointercancel",fdEnd);
 
 
-async function startConnection() {
-  if (connecting) return;
-  connecting = true;
-  connectionMessage.textContent = "";
-  setConnection(false, "Connecting to Deriv…");
-  showMarketConnectionState("Connecting to Deriv", "Loading live markets and preparing your chart…");
-  const nextSocket = new DerivSocket();
+function initMarketPlatform() {
+  if (widget) return widget;
   try {
-    await nextSocket.connect();
-    const active = await nextSocket.activeSymbols();
-    if (!active.length) throw new Error("Deriv returned no active markets.");
-    if (mobileQuoteStop) { mobileQuoteStop(); mobileQuoteStop = null; }
-    if (widget) { widget.destroy(); widget = null; }
-    if (feed) { feed.destroy(); feed = null; }
-    if (socket) socket.close();
-    socket = nextSocket;
-    activeSymbols = active;
-    feed = new DerivFeed(socket, active);
-    const preferred = active.find(item => item.symbol === "1HZ100V")
-      || active.find(item => item.symbol === "R_100") || active[0];
-    const catalog = active.map(item => ({
-      symbol: item.symbol,
-      description: item.display_name || item.symbol,
-      exchange: "Deriv",
-      type: item.market_display_name || "index"
-    }));
     widget = new ChartWidget(chartHost, {
-      symbol: preferred.symbol,
+      symbol: "1HZ100V",
       timeframe: "5m",
       theme: dark ? "dark" : "light",
-      feed,
-      symbols: catalog,
+      feed: platformFeed,
+      symbols: STARTER_MARKETS,
       timeframes: TIMEFRAMES.map(item => item[0]),
       customTimeframes: true,
       historyLimit: 500,
@@ -579,13 +598,17 @@ async function startConnection() {
       statusBar: true,
       fullscreen: true,
       trading: false,
-      // Price alerts ring for up to 10 seconds and expose a Stop alert sound control.
       alertNotifications: { sound: true },
       chartOptions: { timeZone: WAT },
-      onSymbolChange: symbol => { updateMobilePair(symbol); watchMobileQuote(symbol); $("#mobile-chart-header")._syncBookmark?.(); },
+      onSymbolChange: symbol => {
+        updateMobilePair(symbol);
+        watchMobileQuote(symbol);
+        $("#mobile-chart-header")._syncBookmark?.();
+      },
       onTimeframeChange: timeframe => updateMobilePair(undefined, timeframe),
       onReady: (_chart, readyWidget) => {
         setupMobileChartHeader();
+        setupMobileNavigation();
         watchMobileQuote(readyWidget.getSymbol());
         $("#mobile-chart-header")._syncBookmark?.();
         initMarketdeskDock();
@@ -593,13 +616,71 @@ async function startConnection() {
     });
     setupMobileNavigation();
     hideMarketConnectionState();
+    setConnection(false, "Connecting to Deriv…");
+    connectionMessage.textContent = "Chart tools are ready. Live market data is connecting in the background.";
+    return widget;
+  } catch (error) {
+    widget = null;
+    setConnection(false, "Chart startup failed");
+    const reason = error?.message || "Unable to initialize the chart platform.";
+    connectionMessage.textContent = reason;
+    showMarketConnectionState("Chart platform could not start", reason, true);
+    return null;
+  }
+}
+
+async function startConnection() {
+  if (connecting) return;
+  if (!widget && !initMarketPlatform()) return;
+
+  connecting = true;
+  setConnection(false, "Connecting to Deriv…");
+  connectionMessage.textContent = "The chart platform is ready while live market data connects.";
+  const nextSocket = new DerivSocket();
+  try {
+    await nextSocket.connect();
+    const active = await nextSocket.activeSymbols();
+    if (!active.length) throw new Error("Deriv returned no active markets.");
+
+    const nextFeed = new DerivFeed(nextSocket, active);
+    const previousSocket = socket;
+    const previousFeed = feed;
+    if (mobileQuoteStop) { mobileQuoteStop(); mobileQuoteStop = null; }
+
+    socket = nextSocket;
+    feed = nextFeed;
+    activeSymbols = active;
+    const catalog = active.map(item => ({
+      symbol: item.symbol,
+      description: item.display_name || item.symbol,
+      exchange: "Deriv",
+      type: item.market_display_name || "index"
+    }));
+    widget.setSymbols(catalog);
+
+    const current = widget.getSymbol();
+    const preferred = active.find(item => item.symbol === current)
+      || active.find(item => item.symbol === "1HZ100V")
+      || active.find(item => item.symbol === "R_100")
+      || active[0];
+
+    // Calling setSymbol even when the symbol is unchanged asks the widget's
+    // own adapter pipeline to load data now that platformFeed has a delegate.
+    await widget.setSymbol(preferred.symbol);
+    if (previousFeed && previousFeed !== nextFeed) previousFeed.destroy();
+    if (previousSocket && previousSocket !== nextSocket) previousSocket.close();
+
+    watchMobileQuote(widget.getSymbol());
+    updateMobilePair();
+    hideMarketConnectionState();
     setConnection(true, "Deriv connected");
+    connectionMessage.textContent = "";
   } catch (error) {
     nextSocket.close();
-    setConnection(false, "Connection failed");
     const reason = error?.message || "Unable to connect to Deriv.";
-    connectionMessage.textContent = reason;
-    showMarketConnectionState("Market data connection failed", reason, true);
+    const previousStillOpen = socket?.ws?.readyState === WebSocket.OPEN;
+    setConnection(previousStillOpen, previousStillOpen ? "Deriv connected" : "Deriv offline");
+    connectionMessage.textContent = reason + " The chart tools remain available; use Reconnect to try again.";
   } finally {
     connecting = false;
   }
@@ -640,4 +721,5 @@ document.addEventListener("pointerdown", event => {
   if (!dial.hidden && !dial.contains(event.target) && !chartHost.contains(event.target)) closeDial();
 });
 setTheme();
+initMarketPlatform();
 startConnection();
