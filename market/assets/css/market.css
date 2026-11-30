@@ -1168,3 +1168,8 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 /* The remaining Overdesk dock uses click bounce only; no hover magnification. */
 .od-dock-item,.od-dock-tile{transition:none!important;}
 .od-dock-item:hover .od-dock-face{transform:none!important;}
+
+/* TradeCanvas portal contains only its native favourites bar. Hide the whole portal;
+   its hidden button nodes remain callable by the Overdesk dock. */
+html body .tcw-root.tcw-portal,
+html body .tcw-portal{display:none!important;visibility:hidden!important;pointer-events:none!important;}
