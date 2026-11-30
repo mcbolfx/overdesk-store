@@ -534,7 +534,7 @@ function renderFtb(){
   }).join("");
   mdDock.querySelectorAll(".ft-item").forEach((b,i)=>{
     b.classList.toggle("on",mdTools[i].button.classList.contains("tcw-active")||mdTools[i].button.getAttribute("aria-pressed")==="true");
-    b.addEventListener("click",()=>{if(mdTools[i]?.button)mdTools[i].button.click();});
+    b.addEventListener("click",()=>{fdHopAt(i);if(mdTools[i]?.button)mdTools[i].button.click();});
     b.addEventListener("pointerenter",e=>{fdIn=true;fdX=e.clientX;fdWake();});
     b.addEventListener("pointermove",e=>{fdIn=true;fdX=e.clientX;fdWake();});
     b.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
