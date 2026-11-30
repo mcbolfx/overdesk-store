@@ -1284,3 +1284,90 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 .od-custom-units{flex:0 0 auto;gap:3px}
 .od-custom-units button{min-width:34px;padding:9px 8px}
 @media(max-width:380px){.od-custom-entry{gap:5px}.od-custom-number{flex-basis:94px;width:94px;min-width:94px;max-width:94px;font-size:54px}.od-custom-units button{min-width:30px;padding:8px 6px;font-size:17px}}
+
+
+/* Unified floating-surface language:
+   Compare Symbol, Indicators, Chart Settings and selected-tool menus now use
+   the same glass dock surface as the Market List and starred-tools dock.
+   Layout, panel dimensions, scrolling and all interaction states stay native. */
+#chart-container .tcw-root :is(
+  [class*="compare"],
+  [class*="indicator"],
+  [class*="setting"],
+  [class*="tool-menu"],
+  [class*="tool-popover"],
+  [class*="drawing-menu"],
+  [class*="drawing-settings"],
+  [class*="context-menu"],
+  [class*="floating-panel"],
+  [class*="popover"],
+  [class*="dropdown-panel"],
+  [role="dialog"]
+),
+.tcw-portal :is(
+  [class*="compare"],
+  [class*="indicator"],
+  [class*="setting"],
+  [class*="tool-menu"],
+  [class*="tool-popover"],
+  [class*="drawing-menu"],
+  [class*="drawing-settings"],
+  [class*="context-menu"],
+  [class*="floating-panel"],
+  [class*="popover"],
+  [class*="dropdown-panel"],
+  [role="dialog"]
+){
+  background:var(--dk-panel)!important;
+  color:var(--dk-ink)!important;
+  border:1px solid var(--dk-edge)!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 1px 0 var(--dk-hi),var(--dk-shadow)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.6)!important;
+  backdrop-filter:blur(20px) saturate(1.6)!important;
+  color-scheme:inherit;
+}
+:root[data-theme="light"] #chart-container .tcw-root :is(
+  [class*="compare"],[class*="indicator"],[class*="setting"],
+  [class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],
+  [class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],
+  [class*="popover"],[class*="dropdown-panel"],[role="dialog"]
+),
+:root[data-theme="light"] .tcw-portal :is(
+  [class*="compare"],[class*="indicator"],[class*="setting"],
+  [class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],
+  [class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],
+  [class*="popover"],[class*="dropdown-panel"],[role="dialog"]
+){
+  --dk-panel:rgba(240,240,243,.88);
+  --dk-edge:rgba(24,24,27,.08);
+  --dk-hi:rgba(255,255,255,.96);
+  --dk-ink:#27272a;
+  --dk-shadow:0 22px 44px -22px rgba(24,24,27,.30),0 6px 16px -10px rgba(24,24,27,.16);
+}
+:root[data-theme="dark"] #chart-container .tcw-root :is(
+  [class*="compare"],[class*="indicator"],[class*="setting"],
+  [class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],
+  [class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],
+  [class*="popover"],[class*="dropdown-panel"],[role="dialog"]
+),
+:root[data-theme="dark"] .tcw-portal :is(
+  [class*="compare"],[class*="indicator"],[class*="setting"],
+  [class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],
+  [class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],
+  [class*="popover"],[class*="dropdown-panel"],[role="dialog"]
+){
+  --dk-panel:rgba(24,24,27,.94);
+  --dk-edge:rgba(255,255,255,.09);
+  --dk-hi:rgba(255,255,255,.07);
+  --dk-ink:#f4f4f5;
+  --dk-shadow:0 22px 44px -20px rgba(0,0,0,.8),0 6px 16px -8px rgba(0,0,0,.5);
+}
+/* Give inner sections the same restrained separators as the Market List. */
+#chart-container .tcw-root :is([class*="compare"],[class*="indicator"],[class*="setting"],[class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],[class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],[class*="popover"],[class*="dropdown-panel"],[role="dialog"]) :is(header,[class*="header"],[class*="section"],[class*="group"]){
+  border-color:var(--dk-edge)!important;
+}
+#chart-container .tcw-root :is([class*="compare"],[class*="indicator"],[class*="setting"],[class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],[class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],[class*="popover"],[class*="dropdown-panel"],[role="dialog"]) :is(input,select,textarea){
+  border-color:var(--dk-edge)!important;
+  border-radius:8px!important;
+}
