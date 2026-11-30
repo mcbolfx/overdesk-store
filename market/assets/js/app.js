@@ -126,18 +126,6 @@ function setTheme() {
   }
 }
 
-// Keep newly-created TradeCanvas panels, toolbars and popovers on the same page theme.
-const chartThemeObserver = new MutationObserver(() => {
-  const root = chartHost.querySelector(".tcw-root");
-  const theme = dark ? "dark" : "light";
-  if (root && root.dataset.theme !== theme) {
-    root.dataset.theme = theme;
-    root.style.colorScheme = theme;
-    widget?.setTheme(theme);
-  }
-});
-chartThemeObserver.observe(chartHost, { childList: true, subtree: true });
-
 function closeDial() {
   dial.hidden = true;
   dial.replaceChildren();
@@ -296,7 +284,11 @@ function setupMobileNavigation() {
   const timeframeSlot = $("#mobile-timeframes");
   const clockSlot = $("#mobile-clock-slot");
   const askNotice = $("#mobile-ask-notice");
-  if (!nav || !timeframeSlot || nav.dataset.ready === "true") return;
+  if (!nav || !timeframeSlot) return;
+  if (nav.dataset.ready === "true") {
+    nav._syncMarketNavigation?.();
+    return;
+  }
   nav.dataset.ready = "true";
   let timeframeGroup = null;
 
@@ -348,10 +340,9 @@ function setupMobileNavigation() {
     placeClock();
     updatePair();
   };
-  const observer = new MutationObserver(sync);
-  // Only watch structural changes needed to relocate the timeframe and clock
-  // controls. Text updates are deliberately excluded to avoid self-triggering.
-  observer.observe(chartHost, { childList: true, subtree: true });
+  // The widget creates the toolbar and clock before onReady. Sync there,
+  // then only on viewport changes instead of observing the entire chart DOM.
+  nav._syncMarketNavigation = sync;
   window.addEventListener("resize", sync, { passive: true });
   sync();
 
@@ -501,8 +492,15 @@ function mdSync(){
   mdSource=chartHost.querySelector(".tcw-favorites-bar");
   const sourceButtons=[...(mdSource?.querySelectorAll(".tcw-favorites-tool")||[])];
   const oldOrder=new Map(mdTools.map((x,i)=>[x.key,i]));
-  mdTools=sourceButtons.map((button,index)=>({key:button.getAttribute("data-tool")||button.getAttribute("aria-label")||button.title||String(index),button,name:mdName(button,index)}));
-  mdTools.sort((a,b)=>(oldOrder.get(a.key)??9999)-(oldOrder.get(b.key)??9999));
+  const nextTools=sourceButtons.map((button,index)=>({key:button.getAttribute("data-tool")||button.getAttribute("aria-label")||button.title||String(index),button,name:mdName(button,index)}));
+  nextTools.sort((a,b)=>(oldOrder.get(a.key)??9999)-(oldOrder.get(b.key)??9999));
+  const structureChanged=nextTools.length!==mdTools.length||nextTools.some((item,index)=>item.key!==mdTools[index]?.key||item.name!==mdTools[index]?.name||item.button!==mdTools[index]?.button);
+  mdTools=nextTools;
+  if(!structureChanged){
+    mdDock.hidden=!mdTools.length;
+    if(mdTools.length)mdDock.querySelectorAll(".ft-item").forEach((b,i)=>b.classList.toggle("on",mdTools[i].button.classList.contains("tcw-active")||mdTools[i].button.getAttribute("aria-pressed")==="true"));
+    return;
+  }
   renderFtb();
 }
 function renderFtb(){
@@ -546,8 +544,11 @@ function initMarketdeskDock(){
  mdDock.addEventListener("pointermove",e=>{if(e.pointerType==="touch"||mdDock.classList.contains("drag")||mdDock.classList.contains("reorder"))return;fdIn=true;fdX=e.clientX-mdDock.getBoundingClientRect().left;fdWake();});
  mdDock.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
  const resize=new ResizeObserver(()=>{if(!mdTools.length)return;const was=FD.base;fdFit();if(FD.base!==was)fdSetup();mdPlace();});resize.observe(chartHost);
- mdObserver=new MutationObserver(records=>{if(records.some(record=>!mdDock.contains(record.target)))mdSync();});
- mdObserver.observe(chartHost,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
+ mdSource=chartHost.querySelector(".tcw-favorites-bar");
+ if(mdSource){
+  mdObserver=new MutationObserver(()=>mdSync());
+  mdObserver.observe(mdSource,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
+ }
  mdDock.addEventListener("pointerdown",e=>{
   const b=e.target.closest(".ft-item");if(b&&e.button===0){fdDrag={b,i:fdItems.indexOf(b),x0:e.clientX,y0:e.clientY,active:false,id:e.pointerId};fdDrag.timer=setTimeout(fdBegin,260);return;}
   if(!e.target.closest(".grip"))return;
@@ -622,6 +623,12 @@ async function initMarketPlatform() {
         initMarketdeskDock();
       }
     });
+    const theme = dark ? "dark" : "light";
+    const root = chartHost.querySelector(".tcw-root");
+    if (root) {
+      root.dataset.theme = theme;
+      root.style.colorScheme = theme;
+    }
     setupMobileNavigation();
     hideMarketConnectionState();
     setConnection(false, "Connecting to Deriv…");
