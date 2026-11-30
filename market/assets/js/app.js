@@ -247,7 +247,7 @@ function setupMobileChartHeader() {
     syncBookmark();
   });
   $("#mobile-layouts")?.addEventListener("click", () => chartHost.querySelector('[data-role="layouts"]')?.click());
-  $("#mobile-fullscreen").addEventListener("click", () => widget?.toggleFullscreen?.());
+  $("#mobile-fullscreen")?.addEventListener("click", () => widget?.toggleFullscreen?.());
   document.addEventListener("click", event => {
     if (event.target.closest(".mobile-chart-header")) syncBookmark();
   });
