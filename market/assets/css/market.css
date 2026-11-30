@@ -877,12 +877,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 
 
 /* Keep the native TradeCanvas favourites bar hidden; the custom dock above is the only visible starred-tools toolbar. */
-#chart-container .tcw-favorites-bar,
-#chart-container .tcw-root .tcw-favorites-bar{
-  display:none!important;
-  visibility:hidden!important;
-  pointer-events:none!important;
-}
+
 
 /* On phones, turn the custom starred-tools dock into a vertical floating rail. */
 @media(max-width:700px){
@@ -906,4 +901,38 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
     height:calc(var(--fb,36px)*.45)!important;
   }
   #chart-container #ftb .ft-label{display:none!important}
+}
+
+
+/* Use the native TradeCanvas favourites bar as the single starred-tools toolbar. */
+#chart-container .tcw-favorites-bar{
+  display:flex!important;
+  visibility:visible!important;
+  pointer-events:auto!important;
+}
+@media(max-width:700px){
+  #chart-container .tcw-favorites-bar{
+    flex-direction:column!important;
+    align-items:center!important;
+    gap:5px!important;
+    right:8px!important;
+    left:auto!important;
+    top:50%!important;
+    transform:translateY(-50%)!important;
+    max-height:calc(100% - 24px);
+    padding:6px!important;
+    z-index:80!important;
+  }
+  #chart-container .tcw-favorites-tools{
+    flex-direction:column!important;
+    align-items:center!important;
+    gap:5px!important;
+  }
+  #chart-container .tcw-favorites-grip{
+    width:32px!important;
+    height:20px!important;
+  }
+  #chart-container .tcw-favorites-grip svg{
+    transform:rotate(90deg);
+  }
 }
