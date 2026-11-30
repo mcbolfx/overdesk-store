@@ -244,7 +244,7 @@ function getFavoriteTimeframes() {
 }
 function compareTimeframes(a, b) {
   const rank = value => {
-    const match = String(value).match(/^(\\d+)(m|h|d|w|M)$/);
+    const match = String(value).match(/^(\d+)(m|h|d|w|M)$/);
     if (!match) return [99, 0];
     const order = {m:0,h:1,d:2,w:3,M:4};
     return [order[match[2]], Number(match[1])];
@@ -253,12 +253,11 @@ function compareTimeframes(a, b) {
   return x[0] - y[0] || x[1] - y[1];
 }
 function formatTimeframe(value) {
-  const match = String(value).match(/^(\\d+)(m|h|d|w|M)$/);
+  const match = String(value).match(/^(\d+)(m|h|d|w|M)$/);
   if (!match) return value;
   const amount = Number(match[1]);
   const formats = {m:"M" + amount,h:"H" + amount,d:"D" + amount,w:"W" + amount,M:amount === 1 ? "MN" : "MN" + amount};
   return formats[match[2]];
-}
 }
 function saveFavoriteTimeframes(values) {
   try { localStorage.setItem(TIMEFRAME_FAVORITES_KEY, JSON.stringify([...new Set(values)].slice(0, 16))); } catch {}
