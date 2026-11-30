@@ -398,10 +398,16 @@ function renderFavoriteTimeframeBar() {
 }
 function placeFavoriteTimeframeBar() {
   const bar = renderFavoriteTimeframeBar();
+  const favorites = getFavoriteTimeframes();
   const group = chartHost.querySelector(".tcw-tf-group") || document.querySelector("#mobile-timeframes .tcw-tf-group");
   const mobile = window.matchMedia("(max-width: 700px)").matches;
   const mobileSlot = document.querySelector("#mobile-timeframes");
   const desktopToolbar = chartHost.querySelector(".tcw-toolbar");
+
+  // The favourites strip takes the native interval row's place, rather than
+  // sitting beside it and leaving two competing sets of intervals visible.
+  if (group) group.hidden = favorites.length > 0;
+
   if (mobile && mobileSlot) {
     const menuButton = document.querySelector("#mobile-timeframe-menu");
     if (menuButton?.parentElement === mobileSlot) menuButton.insertAdjacentElement("afterend", bar);
@@ -412,7 +418,6 @@ function placeFavoriteTimeframeBar() {
     desktopToolbar.append(bar);
   }
 }
-
 function getStarredTimeframes() {
   const favorites = getFavoriteTimeframes();
   if (favorites.length) return favorites.slice(0, 9).map(value => getAllTimeframes().find(item => item[0] === value)).filter(Boolean);
