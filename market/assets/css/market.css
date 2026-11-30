@@ -1,5 +1,5 @@
 :root{color-scheme:light;--bg:#fff;--fg:#131722;--mut:#787b86;--line:#e0e3eb;--hover:#f0f3fa;--acc:#2962ff;--panel:#fff;font-family:"Trebuchet MS",-apple-system,"Segoe UI",Roboto,sans-serif}
-:root[data-theme=dark]{color-scheme:dark;--bg:#131722;--fg:#d1d4dc;--mut:#868993;--line:#2a2e39;--hover:#2a2e39;--panel:#1e222d}
+:root[data-theme=dark]{color-scheme:dark;--bg:#18181b;--fg:#d1d4dc;--mut:#a1a1aa;--line:#303036;--hover:#27272a;--panel:#18181b}
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg)}
 body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -380,7 +380,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 }
 
 :root{--dk-panel:rgba(240,240,243,.8);--dk-edge:rgba(24,24,27,.07);--dk-hi:rgba(255,255,255,.95);--dk-shadow:0 22px 44px -22px rgba(24,24,27,.3),0 6px 16px -10px rgba(24,24,27,.16);--dk-tile:linear-gradient(180deg,#fff 0%,#f6f6f8 100%);--dk-tedge:rgba(24,24,27,.08);--dk-thi:#fff;--dk-tshadow:0 4px 10px -5px rgba(24,24,27,.25);--dk-ink:#27272a;--dk-label:#fff;--dk-lblink:#18181b;--dk-dot:rgba(24,24,27,.55)}
-:root[data-theme=dark]{--dk-panel:rgba(38,35,46,.66);--dk-edge:rgba(255,255,255,.08);--dk-hi:rgba(255,255,255,.07);--dk-shadow:0 22px 44px -20px rgba(0,0,0,.8),0 6px 16px -8px rgba(0,0,0,.5);--dk-tile:linear-gradient(180deg,#3a3644 0%,#27242f 100%);--dk-tedge:rgba(255,255,255,.07);--dk-thi:rgba(255,255,255,.12);--dk-tshadow:0 4px 10px -4px rgba(0,0,0,.7);--dk-ink:#f4f4f5;--dk-label:#2a2731;--dk-lblink:#f4f4f5;--dk-dot:rgba(255,255,255,.72)}
+:root[data-theme=dark]{--dk-panel:rgba(24,24,27,.94);--dk-edge:rgba(255,255,255,.08);--dk-hi:rgba(255,255,255,.07);--dk-shadow:0 22px 44px -20px rgba(0,0,0,.8),0 6px 16px -8px rgba(0,0,0,.5);--dk-tile:linear-gradient(180deg,#202024 0%,#18181b 100%);--dk-tedge:rgba(255,255,255,.07);--dk-thi:rgba(255,255,255,.12);--dk-tshadow:0 4px 10px -4px rgba(0,0,0,.7);--dk-ink:#f4f4f5;--dk-label:#2a2731;--dk-lblink:#f4f4f5;--dk-dot:rgba(255,255,255,.72)}
 /* Marketdesk starred-tools dock CSS copied from marketdesk/index.html */
 #ftb{position:absolute;z-index:60;display:flex;align-items:flex-end;gap:var(--fg,8px);box-sizing:border-box;padding:var(--fp,8px) calc(var(--fp,8px)*2 + 2px) var(--fp,8px) var(--fp,8px);border-radius:calc(var(--fb,36px)*.25 + var(--fp,8px));background:var(--dk-panel);color:var(--dk-ink);box-shadow:inset 0 0 0 1px var(--dk-edge),inset 0 1px 0 var(--dk-hi),var(--dk-shadow);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);touch-action:none}
 #ftb[hidden]{display:none}
@@ -464,7 +464,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 :root[data-theme="dark"] #chart-container .tcw-root [class*="popover"],
 :root[data-theme="dark"] #chart-container .tcw-root [class*="dialog"],
 :root[data-theme="dark"] #chart-container .tcw-root [class*="favorites"]{
-  --bg:#131722;--fg:#d1d4dc;--mut:#868993;--line:#2a2e39;--hover:#2a2e39;--panel:#1e222d;
+  --bg:#18181b;--fg:#d1d4dc;--mut:#a1a1aa;--line:#303036;--hover:#27272a;--panel:#18181b;
   color:#d1d4dc;
 }
 #chart-container .tcw-root [class*="panel"],
@@ -572,7 +572,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 
 
 /* Pair picker: faithful vanilla-JS adaptation of the supplied AnimatedList component. */
-.market-pair-overlay{--al-radius:14px;--al-gap:8px;--al-width:480px;--al-ink:#f4f4f5;--al-muted:rgba(244,244,245,.55);--al-thumb:rgba(255,255,255,.16);--al-ring:rgba(244,244,245,.3);--al-ring-fill:rgba(244,244,245,.05);--al-hover:brightness(1.12);--al-press:brightness(.85);--al-active:brightness(1.16);--al-frame:rgba(38,35,46,.66);--al-frame-edge:rgba(255,255,255,.08);--al-frame-highlight:rgba(255,255,255,.07);--al-frame-shadow:0 22px 44px -20px rgba(0,0,0,.8),0 6px 16px -8px rgba(0,0,0,.5);--al-tile:linear-gradient(180deg,#3a3644 0%,#27242f 100%);--al-tile-edge:rgba(255,255,255,.07);--al-tile-highlight:rgba(255,255,255,.12);--al-tile-shadow:0 4px 10px -4px rgba(0,0,0,.7);--al-well:rgba(255,255,255,.08)}
+.market-pair-overlay{--al-radius:14px;--al-gap:8px;--al-width:480px;--al-ink:#f4f4f5;--al-muted:rgba(244,244,245,.55);--al-thumb:rgba(255,255,255,.16);--al-ring:rgba(244,244,245,.3);--al-ring-fill:rgba(244,244,245,.05);--al-hover:brightness(1.12);--al-press:brightness(.85);--al-active:brightness(1.16);--al-frame:rgba(24,24,27,.94);--al-frame-edge:rgba(255,255,255,.08);--al-frame-highlight:rgba(255,255,255,.07);--al-frame-shadow:0 22px 44px -20px rgba(0,0,0,.8),0 6px 16px -8px rgba(0,0,0,.5);--al-tile:linear-gradient(180deg,#202024 0%,#18181b 100%);--al-tile-edge:rgba(255,255,255,.07);--al-tile-highlight:rgba(255,255,255,.12);--al-tile-shadow:0 4px 10px -4px rgba(0,0,0,.7);--al-well:rgba(255,255,255,.08)}
 .market-pair-overlay[data-theme="light"]{--al-frame:rgba(240,240,243,.8);--al-frame-edge:rgba(24,24,27,.07);--al-frame-highlight:rgba(255,255,255,.95);--al-frame-shadow:0 22px 44px -22px rgba(24,24,27,.3),0 6px 16px -10px rgba(24,24,27,.16);--al-tile:linear-gradient(180deg,#fff 0%,#f6f6f8 100%);--al-tile-edge:rgba(24,24,27,.08);--al-tile-highlight:#fff;--al-tile-shadow:0 4px 10px -5px rgba(24,24,27,.25);--al-well:rgba(24,24,27,.05);--al-ink:#27272a;--al-muted:rgba(39,39,42,.55);--al-thumb:rgba(24,24,27,.16);--al-ring:rgba(24,24,27,.28);--al-ring-fill:transparent;--al-hover:brightness(.97);--al-press:brightness(.92);--al-active:none}
 .market-pair-dialog{width:min(480px,100%);padding:6px;box-sizing:border-box;border:0;border-radius:calc(var(--al-radius) + 12px);background:var(--al-frame);color:var(--al-ink);box-shadow:var(--al-frame-shadow);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6)}
 .market-pair-dialog:after{content:"";position:absolute;inset:0;z-index:4;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--al-frame-edge),inset 0 1px 0 var(--al-frame-highlight);pointer-events:none}
@@ -580,7 +580,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .market-pair-search{margin:0 8px 10px;background:var(--al-well);border-color:var(--al-frame-edge);color:var(--al-muted)}
 .market-pair-search input{color:var(--al-ink)}
 .market-pair-list{max-height:min(440px,calc(100dvh - 190px));padding:6px;display:flex;flex-direction:column;gap:8px;mask-image:linear-gradient(to bottom,transparent 0,#000 42px,#000 calc(100% - 42px),transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 42px,#000 calc(100% - 42px),transparent 100%)}
-.market-pair-item{position:relative;display:flex;align-items:center;gap:8px;min-height:58px;padding:0 42px 0 0;border-radius:14px;background:linear-gradient(180deg,#3a3644 0%,#27242f 100%);box-shadow:0 4px 10px -4px rgba(0,0,0,.7);color:var(--al-ink);animation:market-pair-pop .62s cubic-bezier(.34,1.4,.64,1) both;animation-delay:calc(var(--pair-index)*.035s)}
+.market-pair-item{position:relative;display:flex;align-items:center;gap:8px;min-height:58px;padding:0 42px 0 0;border-radius:14px;background:linear-gradient(180deg,#202024 0%,#18181b 100%);box-shadow:0 4px 10px -4px rgba(0,0,0,.7);color:var(--al-ink);animation:market-pair-pop .62s cubic-bezier(.34,1.4,.64,1) both;animation-delay:calc(var(--pair-index)*.035s)}
 .market-pair-overlay[data-theme="light"] .market-pair-item{background:linear-gradient(180deg,#fff 0%,#f6f6f8 100%);box-shadow:0 4px 10px -5px rgba(24,24,27,.25)}
 .market-pair-item:before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--al-tile-edge),inset 0 1px 0 var(--al-tile-highlight);pointer-events:none}
 .market-pair-select{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:58px;padding:10px 12px;border:0;border-radius:14px;background:transparent;color:var(--al-ink);text-align:left;cursor:pointer}
@@ -618,10 +618,10 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 .mobile-more-toggle:after{content:"";width:15px;height:15px;margin-left:auto;border-radius:50%;background:#3e4654;box-shadow:0 0 0 4px #d2d4d8}
 .mobile-more-toggle.is-off:after{background:#a3a8b0}
 @media(min-width:701px){.mobile-more-overlay{display:none}}
-:root[data-theme="dark"] .mobile-more-sheet{background:#171b25;color:#e7eaf0}
+:root[data-theme="dark"] .mobile-more-sheet{background:#18181b;color:#e7eaf0}
 :root[data-theme="dark"] .mobile-more-group h3{color:#e7eaf0}
-:root[data-theme="dark"] .mobile-more-card,:root[data-theme="dark"] .mobile-more-row{background:#222735;color:#e7eaf0}
-:root[data-theme="dark"] .mobile-more-row:not(:first-child):after{background:#343a48}
+:root[data-theme="dark"] .mobile-more-card,:root[data-theme="dark"] .mobile-more-row{background:#18181b;color:#e7eaf0}
+:root[data-theme="dark"] .mobile-more-row:not(:first-child):after{background:#303036}
 :root[data-theme="dark"] .mobile-more-icon{color:#c5ccda}
 
 
@@ -1066,4 +1066,40 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   #chart-container .tcw-root .tcw-favorites-tool svg{
     transition:none!important;
   }
+}
+
+
+/* Unified neutral-black dark theme: all dark surfaces use zinc #18181b, never navy. */
+:root[data-theme="dark"]{
+  --bg:#18181b!important;
+  --panel:#18181b!important;
+  --line:#303036!important;
+  --hover:#27272a!important;
+}
+:root[data-theme="dark"] #chart-container .tcw-root,
+:root[data-theme="dark"] #chart-container .tcw-root [class*="panel"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="toolbar"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="sidebar"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="menu"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="dropdown"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="popover"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="dialog"],
+:root[data-theme="dark"] #chart-container .tcw-root [class*="favorites"]{
+  --tcw-bg:#18181b!important;
+  --tcw-bg-surface:#18181b!important;
+  --tcw-bg-elevated:#18181b!important;
+  --tcw-border:#303036!important;
+  --tcw-border-strong:#3f3f46!important;
+  --tcw-hover-bg:rgba(255,255,255,.06)!important;
+  --tcw-active-bg:rgba(255,255,255,.1)!important;
+  background-color:#18181b!important;
+}
+:root[data-theme="dark"] .tcw-portal,
+:root[data-theme="dark"] .tcw-portal .tcw-favorites-bar{
+  --tcw-bg:#18181b!important;
+  --tcw-bg-surface:#18181b!important;
+  --tcw-bg-elevated:#18181b!important;
+  --tcw-border:#303036!important;
+  --tcw-border-strong:#3f3f46!important;
+  background:#18181b!important;
 }
