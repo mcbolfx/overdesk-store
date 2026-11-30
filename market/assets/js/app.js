@@ -617,7 +617,7 @@ function initMarketPlatform() {
     setupMobileNavigation();
     hideMarketConnectionState();
     setConnection(false, "Connecting to Deriv…");
-    connectionMessage.textContent = "Chart tools are ready. Live market data is connecting in the background.";
+    connectionMessage.textContent = "";
     return widget;
   } catch (error) {
     widget = null;
@@ -635,7 +635,7 @@ async function startConnection() {
 
   connecting = true;
   setConnection(false, "Connecting to Deriv…");
-  connectionMessage.textContent = "The chart platform is ready while live market data connects.";
+  connectionMessage.textContent = "";
   const nextSocket = new DerivSocket();
   const previousSocket = socket;
   const previousFeed = feed;
