@@ -158,6 +158,7 @@ function openCustomTimeframeDialog() {
         <button type="button" data-unit="h">h</button>
         <button type="button" data-unit="d">d</button>
         <button type="button" data-unit="w">w</button>
+        <button type="button" data-unit="M">M</button>
       </div>
     </div>
     <p class="od-custom-description">Type a number</p>
@@ -174,7 +175,7 @@ function openCustomTimeframeDialog() {
     const amount = Number(input.value);
     const valid = Number.isInteger(amount) && amount >= 1 && amount <= 9999;
     const value = valid ? amount + unit : "";
-    const names = {m:"minute",h:"hour",d:"day",w:"week"};
+    const names = {m:"minute",h:"hour",d:"day",w:"week",M:"month"};
     description.textContent = valid ? amount + " " + names[unit] + (amount === 1 ? "" : "s") : "Type a number";
     apply.disabled = !valid;
     apply.textContent = valid ? "Use " + value + " ↵" : "↵";
@@ -226,7 +227,7 @@ function readTimeframeList(key, fallback = []) {
   } catch { return fallback; }
 }
 function getCustomTimeframes() {
-  return readTimeframeList(CUSTOM_TIMEFRAMES_KEY).filter(value => /^\d+(m|h|d|w)$/.test(value));
+  return readTimeframeList(CUSTOM_TIMEFRAMES_KEY).filter(value => /^\d+(m|h|d|w|M)$/.test(value));
 }
 function getAllTimeframes() {
   const all = [...TIMEFRAMES];
