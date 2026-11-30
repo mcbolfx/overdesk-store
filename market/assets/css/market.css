@@ -874,3 +874,36 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .market-connection-indicator{animation:none}
   .market-connection-retry{transition:none}
 }
+
+
+/* Keep the native TradeCanvas favourites bar hidden; the custom dock above is the only visible starred-tools toolbar. */
+#chart-container .tcw-favorites-bar,
+#chart-container .tcw-root .tcw-favorites-bar{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+/* On phones, turn the custom starred-tools dock into a vertical floating rail. */
+@media(max-width:700px){
+  #chart-container #ftb{
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:var(--fg,6px)!important;
+    padding:var(--fp,6px)!important;
+    max-height:calc(100% - 24px);
+    overflow:visible;
+  }
+  #chart-container #ftb .grip{
+    width:var(--fb,36px)!important;
+    height:calc(var(--fb,36px)*.45)!important;
+    cursor:grab;
+  }
+  #chart-container #ftb .grip svg{
+    transform:rotate(90deg);
+    width:calc(var(--fb,36px)*.28)!important;
+    height:calc(var(--fb,36px)*.45)!important;
+  }
+  #chart-container #ftb .ft-label{display:none!important}
+}
