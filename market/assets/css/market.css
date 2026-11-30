@@ -1233,3 +1233,27 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 .od-timeframe-star:hover{background:rgba(245,158,11,.12);color:#f59e0b}
 .od-timeframe-custom{width:100%;margin-top:3px;text-align:center}
 :root[data-theme="dark"] .od-timeframe-section-title{color:#a4aab5}
+
+
+/* Horizontal favourite timeframe strip in the chart's top toolbar */
+.od-favorite-timeframes-bar{
+  display:flex!important;flex:0 1 auto;align-items:center;gap:5px;min-width:0;
+  max-width:min(48vw,520px);overflow-x:auto;overflow-y:hidden;white-space:nowrap;
+  scrollbar-width:none;-ms-overflow-style:none;padding:2px 3px;
+  overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
+}
+.od-favorite-timeframes-bar::-webkit-scrollbar{display:none}
+.od-favorite-timeframes-bar[hidden]{display:none!important}
+.od-favorite-timeframe{
+  flex:0 0 auto;min-width:36px;height:32px;padding:0 9px;border:0;border-radius:8px;
+  background:transparent;color:var(--tcw-text,#737985);font:600 12px/1 Inter,system-ui,sans-serif;
+  cursor:pointer;white-space:nowrap;transition:background .12s ease,color .12s ease;
+}
+.od-favorite-timeframe:hover{background:rgba(254,58,18,.09);color:#fe3a12}
+.od-favorite-timeframe.is-current{background:#fe3a12;color:#fff}
+:root[data-theme="dark"] .od-favorite-timeframe{color:#c4c8d0}
+:root[data-theme="dark"] .od-favorite-timeframe.is-current{color:#fff;background:#fe3a12}
+@media(max-width:700px){
+  .od-favorite-timeframes-bar{max-width:calc(100vw - 112px);flex:1 1 auto;gap:3px}
+  .od-favorite-timeframe{height:30px;min-width:32px;padding:0 7px}
+}
