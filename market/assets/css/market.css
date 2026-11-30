@@ -1286,123 +1286,79 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 @media(max-width:380px){.od-custom-entry{gap:5px}.od-custom-number{flex-basis:94px;width:94px;min-width:94px;max-width:94px;font-size:54px}.od-custom-units button{min-width:30px;padding:8px 6px;font-size:17px}}
 
 
-/* Unified floating-surface language:
-   Compare Symbol, Indicators, Chart Settings and selected-tool menus now use
-   the same glass dock surface as the Market List and starred-tools dock.
-   Layout, panel dimensions, scrolling and all interaction states stay native. */
-#chart-container .tcw-root :is(
-  [class*="compare"],
-  [class*="indicator"],
-  [class*="setting"],
-  [class*="tool-menu"],
-  [class*="tool-popover"],
-  [class*="drawing-menu"],
-  [class*="drawing-settings"],
-  [class*="context-menu"],
-  [class*="floating-panel"],
-  [class*="popover"],
-  [class*="dropdown-panel"],
-  [role="dialog"]
-),
-.tcw-portal :is(
-  [class*="compare"],
-  [class*="indicator"],
-  [class*="setting"],
-  [class*="tool-menu"],
-  [class*="tool-popover"],
-  [class*="drawing-menu"],
-  [class*="drawing-settings"],
-  [class*="context-menu"],
-  [class*="floating-panel"],
-  [class*="popover"],
-  [class*="dropdown-panel"],
-  [role="dialog"]
-){
+
+/* Overdesk unified TradeCanvas floating panels.
+   Target the real modal classes emitted by the chart widgets. Do not style
+   every descendant containing the word "setting": that also matches rows. */
+:root .tcw-portal .tcw-modal,
+:root #chart-container .tcw-root .tcw-modal,
+:root .tcw-modal.tcw-set,
+:root .tcw-modal.tcw-indi,
+:root .tcw-modal.tcw-ss--compare,
+:root .tcw-modal.tcw-drawing-settings{
   background:var(--dk-panel)!important;
   color:var(--dk-ink)!important;
   border:1px solid var(--dk-edge)!important;
   border-radius:14px!important;
   box-shadow:inset 0 1px 0 var(--dk-hi),var(--dk-shadow)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(1.6)!important;
-  backdrop-filter:blur(20px) saturate(1.6)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.5)!important;
+  backdrop-filter:blur(20px) saturate(1.5)!important;
   color-scheme:inherit;
 }
-:root[data-theme="light"] #chart-container .tcw-root :is(
-  [class*="compare"],[class*="indicator"],[class*="setting"],
-  [class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],
-  [class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],
-  [class*="popover"],[class*="dropdown-panel"],[role="dialog"]
-),
-:root[data-theme="light"] .tcw-portal :is(
-  [class*="compare"],[class*="indicator"],[class*="setting"],
-  [class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],
-  [class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],
-  [class*="popover"],[class*="dropdown-panel"],[role="dialog"]
-){
-  --dk-panel:rgba(240,240,243,.88);
-  --dk-edge:rgba(24,24,27,.08);
-  --dk-hi:rgba(255,255,255,.96);
-  --dk-ink:#27272a;
-  --dk-shadow:0 22px 44px -22px rgba(24,24,27,.30),0 6px 16px -10px rgba(24,24,27,.16);
+:root .tcw-modal-backdrop{
+  background:rgba(12,14,20,.38)!important;
+  -webkit-backdrop-filter:blur(2px);
+  backdrop-filter:blur(2px);
 }
-:root[data-theme="dark"] #chart-container .tcw-root :is(
-  [class*="compare"],[class*="indicator"],[class*="setting"],
-  [class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],
-  [class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],
-  [class*="popover"],[class*="dropdown-panel"],[role="dialog"]
-),
-:root[data-theme="dark"] .tcw-portal :is(
-  [class*="compare"],[class*="indicator"],[class*="setting"],
-  [class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],
-  [class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],
-  [class*="popover"],[class*="dropdown-panel"],[role="dialog"]
-){
-  --dk-panel:rgba(24,24,27,.94);
-  --dk-edge:rgba(255,255,255,.09);
-  --dk-hi:rgba(255,255,255,.07);
-  --dk-ink:#f4f4f5;
-  --dk-shadow:0 22px 44px -20px rgba(0,0,0,.8),0 6px 16px -8px rgba(0,0,0,.5);
-}
-/* Give inner sections the same restrained separators as the Market List. */
-#chart-container .tcw-root :is([class*="compare"],[class*="indicator"],[class*="setting"],[class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],[class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],[class*="popover"],[class*="dropdown-panel"],[role="dialog"]) :is(header,[class*="header"],[class*="section"],[class*="group"]){
-  border-color:var(--dk-edge)!important;
-}
-#chart-container .tcw-root :is([class*="compare"],[class*="indicator"],[class*="setting"],[class*="tool-menu"],[class*="tool-popover"],[class*="drawing-menu"],[class*="drawing-settings"],[class*="context-menu"],[class*="floating-panel"],[class*="popover"],[class*="dropdown-panel"],[role="dialog"]) :is(input,select,textarea){
-  border-color:var(--dk-edge)!important;
-  border-radius:8px!important;
-}
-
-
-/* Chart Settings: keep the outer settings window as the glass container,
-   but simplify the nested option groups (Symbol, Status line, Scales, etc.).
-   These inner groups should read as settings rows, not separate floating cards. */
-#chart-container .tcw-root [class*="settings"] :is(
-  [class*="section"],
-  [class*="group"],
-  [class*="card"],
-  [class*="category"],
-  [class*="subpanel"],
-  [class*="content"]
-),
-.tcw-portal [class*="settings"] :is(
-  [class*="section"],
-  [class*="group"],
-  [class*="card"],
-  [class*="category"],
-  [class*="subpanel"],
-  [class*="content"]
-){
+/* Keep modal structure clear without turning every section into a card. */
+:root .tcw-modal :is(.tcw-modal-header,.tcw-modal-footer){
   background:transparent!important;
-  border-color:color-mix(in srgb,var(--dk-edge) 75%,transparent)!important;
-  border-radius:7px!important;
+  color:var(--dk-ink)!important;
+  border-color:var(--dk-edge)!important;
+  box-shadow:none!important;
+}
+:root .tcw-modal .tcw-modal-body{
+  background:transparent!important;
+  color:var(--dk-ink)!important;
+}
+/* Chart Settings groups (Symbol, Status Line, Scales, etc.) are plain rows. */
+:root .tcw-modal .tcw-settings-section,
+:root .tcw-modal .tcw-set-body,
+:root .tcw-modal .tcw-set-panel{
+  background:transparent!important;
+  color:var(--dk-ink)!important;
+  border:0!important;
+  border-radius:0!important;
   box-shadow:none!important;
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-#chart-container .tcw-root [class*="settings"] :is(
-  [class*="section"],[class*="group"],[class*="card"],
-  [class*="category"],[class*="subpanel"],[class*="content"]
-) :is(header,[class*="header"]){
+:root .tcw-modal .tcw-settings-section-title{
   background:transparent!important;
+  color:var(--dk-ink)!important;
+  border:0!important;
+  border-bottom:1px solid var(--dk-edge)!important;
+  border-radius:0!important;
   box-shadow:none!important;
 }
+:root .tcw-modal .tcw-settings-row,
+:root .tcw-modal .tcw-settings-label,
+:root .tcw-modal .tcw-settings-hint{
+  background:transparent!important;
+  color:var(--dk-ink)!important;
+  box-shadow:none!important;
+}
+:root .tcw-modal :is(input,select,textarea,.tcw-settings-select,.tcw-settings-number,.tcw-indi-input){
+  color:var(--dk-ink)!important;
+  border-color:var(--dk-edge)!important;
+  border-radius:8px!important;
+}
+:root .tcw-modal :is(button,.tcw-modal-tab,.tcw-set-tab){
+  color:var(--dk-ink);
+}
+:root .tcw-modal :is(button,.tcw-modal-tab,.tcw-set-tab):focus-visible{
+  outline:2px solid #fe3a12!important;
+  outline-offset:2px!important;
+}
+/* The portal itself stays transparent so native popovers and menus remain visible. */
+:root .tcw-portal{background:transparent!important;box-shadow:none!important;}
