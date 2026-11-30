@@ -480,12 +480,12 @@ function openMoreMenu() {
    pointer-distance falloff, and a damped ballistic hop on selection. */
 const OD_GRIP='<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="4" r="1.25"/><circle cx="8" cy="4" r="1.25"/><circle cx="12" cy="4" r="1.25"/><circle cx="4" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12" cy="8" r="1.25"/><circle cx="4" cy="12" r="1.25"/><circle cx="8" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/></g></svg>';
 let odDock=null,odSource=null,odTools=[],odObserver=null,odPageObserver=null,odPos=null,odFrame=0;
-const OD={base:44,peak:62,distance:150,gap:8,pad:9,mass:.1,stiffness:150,damping:12,hop:.4,hopTime:.38};
+const OD={base:44,gap:8,pad:9,hop:.4,hopTime:.38};
 const odReduced=!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-let odPointer={x:0,y:0,inside:false},odMotion=new Map(),odLast=0,odAlive=true;
+let odMotion=new Map(),odLast=0,odAlive=true;
 function odName(button,index){return button.getAttribute("aria-label")||button.title||button.textContent.trim()||"Drawing tool "+(index+1);}
 function odNativeBars(){
- return [...document.querySelectorAll(".tcw-portal .tcw-favorites-bar, #chart-container .tcw-favorites-bar")];
+ return [...document.querySelectorAll(".tcw-favorites-bar")];
 }
 function odHideNative(){
  odNativeBars().forEach(bar=>{
@@ -513,8 +513,6 @@ function odFit(){
  const total=odTools.length*(mobile?44:44)+Math.max(0,odTools.length-1)*8+18;
  const fit=Math.min(1,Math.max(.62,available/total));
  OD.base=Math.round((mobile?40:44)*fit);
- OD.peak=Math.round((mobile?58:64)*fit);
- OD.distance=Math.round((mobile?132:168)*fit);
  OD.gap=Math.max(5,Math.round(8*fit));
  OD.pad=Math.max(6,Math.round(9*fit));
  odDock.style.setProperty("--od-base",OD.base+"px");
@@ -532,30 +530,22 @@ function odTick(now){
  odFrame=0;if(!odAlive||!odDock)return;
  const dt=Math.min(1/30,Math.max(.001,(now-odLast)/1000));odLast=now;
  const vertical=odDock.classList.contains("od-dock--vertical");
- const spans=odTools.map(()=>OD.base);
- let cursor=-(spans.reduce((sum,span)=>sum+span,0)+OD.gap*Math.max(0,spans.length-1))/2;
- const rest=spans.map(span=>{const middle=cursor+span/2;cursor+=span+OD.gap;return middle;});
- const rect=odDock.getBoundingClientRect();
- const center=vertical?rect.top+rect.height/2:rect.left+rect.width/2;
- const pointer=odPointer.inside?(vertical?odPointer.y:odPointer.x)-center:null;
- const steps=Math.max(1,Math.ceil(dt*240)),h=dt/steps,k=OD.stiffness/OD.mass,c=OD.damping/OD.mass;
  let moving=false;
  odTools.forEach((tool,i)=>{
   const node=odDock.querySelector('[data-od-index="'+i+'"]');if(!node)return;
-  const s=odEntry(i),reach=pointer===null?1:Math.abs(pointer-rest[i])/OD.distance;
-  const target=OD.base+(OD.peak-OD.base)*(reach<1?Math.cos(reach*Math.PI/2)**2:0);
-  if(odReduced){s.size=target;s.velocity=0;}
-  else for(let n=0;n<steps;n++){
-   s.velocity=(s.velocity+h*k*(target-s.size))/(1+h*c+h*h*k);s.size+=s.velocity*h;
-   if(s.hopping){s.rise-=s.gravity*h;s.lift+=s.rise*h;if(s.lift<=0){s.lift=0;s.rise*=-.36;if(s.rise<s.launch*.2){s.rise=0;s.hopping=false;node.removeAttribute("data-hop");}}}
+  const s=odEntry(i);
+  if(!odReduced&&s.hopping){
+   const steps=Math.max(1,Math.ceil(dt*240)),h=dt/steps;
+   for(let n=0;n<steps;n++){
+    s.rise-=s.gravity*h;s.lift+=s.rise*h;
+    if(s.lift<=0){s.lift=0;s.rise*=-.36;if(s.rise<s.launch*.2){s.rise=0;s.hopping=false;node.removeAttribute("data-hop");break;}}
+   }
   }
-  if(Math.abs(s.velocity)<.01&&Math.abs(target-s.size)<.01){s.size=target;s.velocity=0;}else moving=true;
   if(s.hopping)moving=true;
-  const draw=s.size.toFixed(2)+":"+s.lift.toFixed(2)+":"+vertical;
+  const draw=s.lift.toFixed(2)+":"+vertical;
   if(draw===s.drawn&&s.node===node)return;s.drawn=draw;s.node=node;
-  node.style.width=s.size+"px";node.style.height=s.size+"px";
   const tile=node.querySelector(".od-dock-tile");
-  if(tile)tile.style.transform="translate("+ (vertical?s.lift:0)+"px,"+(vertical?0:-s.lift)+"px) scale("+(s.size/OD.base)+")";
+  if(tile)tile.style.transform=vertical?"translate("+s.lift+"px,0px)":"translate(0px,"+(-s.lift)+"px)";
  });
  if(moving)odFrame=requestAnimationFrame(odTick);
 }
@@ -577,9 +567,6 @@ function odRender(){
   tile.append(face);b.append(tile);
   const label=document.createElement("span");label.className="od-dock-label";label.textContent=tool.name;b.append(label);
   b.addEventListener("click",()=>{odHop(i);tool.button.click();});
-  b.addEventListener("pointerenter",e=>{odPointer={x:e.clientX,y:e.clientY,inside:true};odWake();});
-  b.addEventListener("pointermove",e=>{odPointer={x:e.clientX,y:e.clientY,inside:true};odWake();});
-  b.addEventListener("pointerleave",()=>{odPointer.inside=false;odWake();});
   odDock.append(b);
  });
  odFit();odMotion.clear();odTools.forEach((_,i)=>odEntry(i));odClampPosition();odWake();
