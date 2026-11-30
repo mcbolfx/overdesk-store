@@ -532,13 +532,11 @@ function odTick(now){
  odFrame=0;if(!odAlive||!odDock)return;
  const dt=Math.min(1/30,Math.max(.001,(now-odLast)/1000));odLast=now;
  const vertical=odDock.classList.contains("od-dock--vertical");
+ const spans=odTools.map(()=>OD.base);
+ let cursor=-(spans.reduce((sum,span)=>sum+span,0)+OD.gap*Math.max(0,spans.length-1))/2;
+ const rest=spans.map(span=>{const middle=cursor+span/2;cursor+=span+OD.gap;return middle;});
  const rect=odDock.getBoundingClientRect();
  const center=vertical?rect.top+rect.height/2:rect.left+rect.width/2;
- const rest=odTools.map((_,i)=>{
-  const item=odDock.querySelector('[data-od-index="'+i+'"]');
-  const r=item?.getBoundingClientRect();
-  return r?(vertical?r.top+r.height/2:r.left+r.width/2)-center:0;
- });
  const pointer=odPointer.inside?(vertical?odPointer.y:odPointer.x)-center:null;
  const steps=Math.max(1,Math.ceil(dt*240)),h=dt/steps,k=OD.stiffness/OD.mass,c=OD.damping/OD.mass;
  let moving=false;
@@ -598,7 +596,7 @@ function odSync(){
  if(changed){odTools=next;odRender();}
  else odTools.forEach((t,i)=>odDock.querySelector('[data-od-index="'+i+'"]')?.classList.toggle("is-active",t.button.classList.contains("tcw-active")||t.button.getAttribute("aria-pressed")==="true"));
 }
-function initMarketdeskDock(){
+function initOverdeskDock(){
  if(odDock)return;
  odDock=document.createElement("div");odDock.className="od-dock";odDock.setAttribute("role","toolbar");odDock.setAttribute("aria-label","Starred drawing tools");odDock.hidden=true;document.body.append(odDock);
  let drag=null;
@@ -646,7 +644,7 @@ async function initMarketPlatform() {
       watchlist: {
         persist: true,
         sparkline: false,
-        lists: [{ id: "marketdesk-watchlist", name: "Watchlist", symbols: [] }]
+        lists: [{ id: "overdesk-market-watchlist", name: "Watchlist", symbols: [] }]
       },
       layouts: true,
       indicatorTemplates: true,
@@ -672,7 +670,7 @@ async function initMarketPlatform() {
         setupMobileNavigation();
         watchMobileQuote(readyWidget.getSymbol());
         $("#mobile-chart-header")._syncBookmark?.();
-        initMarketdeskDock();
+        initOverdeskDock();
       }
     });
     const theme = dark ? "dark" : "light";
