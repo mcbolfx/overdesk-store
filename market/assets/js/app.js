@@ -1,4 +1,3 @@
-import { ChartWidget } from "@tradecanvas/chart/widget";
 import { DerivSocket, DerivFeed, WAT } from "./deriv-feed.js";
 
 // Signal that the module and all static imports loaded successfully.
@@ -94,10 +93,7 @@ function showMarketConnectionState(title, detail, canRetry = false) {
     retry.type = "button";
     retry.className = "market-connection-retry";
     retry.textContent = "Try again";
-    retry.addEventListener("click", () => {
-      if (!widget) initMarketPlatform();
-      startConnection();
-    });
+    retry.addEventListener("click", () => { void startConnection(); });
     panel.append(retry);
   }
 }
@@ -354,13 +350,15 @@ function setupMobileNavigation() {
 
   nav.addEventListener("click", event => {
     const button = event.target.closest("[data-mobile-nav]");
-    if (!button || !widget) return;
+    if (!button) return;
+    if (button.dataset.mobileNav === "ask") {
+      if (askNotice) askNotice.hidden = false;
+      return;
+    }
+    if (!widget) return;
     switch (button.dataset.mobileNav) {
       case "watchlist":
         widget.openPanel("watchlist");
-        break;
-      case "ask":
-        if (askNotice) askNotice.hidden = false;
         break;
       case "chart":
         openPairList();
@@ -569,9 +567,12 @@ const fdEnd=e=>{const g=fdDrag;if(!g||(e&&e.pointerId!==g.id))return;clearTimeou
 document.addEventListener("pointerup",fdEnd);document.addEventListener("pointercancel",fdEnd);
 
 
-function initMarketPlatform() {
+async function initMarketPlatform() {
   if (widget) return widget;
   try {
+    // Load TradeCanvas only after the page controls and shell are responsive.
+    const { ChartWidget } = await import("@tradecanvas/chart/widget");
+    if (widget) return widget;
     widget = new ChartWidget(chartHost, {
       symbol: "1HZ100V",
       timeframe: "5m",
@@ -631,16 +632,16 @@ function initMarketPlatform() {
 
 async function startConnection() {
   if (connecting) return;
-  if (!widget && !initMarketPlatform()) return;
-
   connecting = true;
-  setConnection(false, "Connecting to Deriv…");
-  connectionMessage.textContent = "";
-  const nextSocket = new DerivSocket();
   const previousSocket = socket;
   const previousFeed = feed;
   const previousSymbols = activeSymbols;
+  let nextSocket = null;
   try {
+    if (!widget && !await initMarketPlatform()) return;
+    setConnection(false, "Connecting to Deriv…");
+    connectionMessage.textContent = "";
+    nextSocket = new DerivSocket();
     await nextSocket.connect();
     const active = await nextSocket.activeSymbols();
     if (!active.length) throw new Error("Deriv returned no active markets.");
@@ -676,7 +677,7 @@ async function startConnection() {
     setConnection(true, "Deriv connected");
     connectionMessage.textContent = "";
   } catch (error) {
-    nextSocket.close();
+    nextSocket?.close();
     if (socket === nextSocket) {
       socket = previousSocket;
       feed = previousFeed;
@@ -727,5 +728,5 @@ document.addEventListener("pointerdown", event => {
   if (!dial.hidden && !dial.contains(event.target) && !chartHost.contains(event.target)) closeDial();
 });
 setTheme();
-initMarketPlatform();
+setupMobileNavigation();
 startConnection();
