@@ -478,7 +478,7 @@ function openMoreMenu() {
 /* Marketdesk starred-tools dock — copied dock motion and drag behaviour,
    connected to TradeCanvas' starred drawing-tool buttons in this chart. */
 const MD_GRIP = '<svg viewBox="0 0 12 20"><g fill="currentColor" stroke="none"><circle cx="3" cy="4" r="1.3"/><circle cx="9" cy="4" r="1.3"/><circle cx="3" cy="10" r="1.3"/><circle cx="9" cy="10" r="1.3"/><circle cx="3" cy="16" r="1.3"/><circle cx="9" cy="16" r="1.3"/></g></svg>';
-let mdDock=null, mdSource=null, mdTools=[], mdPos=null, mdObserver=null;
+let mdDock=null, mdSource=null, mdTools=[], mdPos=null, mdObserver=null, mdObservedSource=null;
 function mdName(button,index){return button.getAttribute("aria-label")||button.title||button.textContent.trim()||"Drawing tool "+(index+1);}
 function mdPlace(){
   if(!mdDock||mdDock.hidden)return;
@@ -490,6 +490,21 @@ function mdPlace(){
 function mdSync(){
   if(!mdDock)return;
   mdSource=chartHost.querySelector(".tcw-favorites-bar");
+  // Keep the native source bar in the DOM (the custom dock proxies its buttons),
+  // but never let it render as a second visible toolbar.
+  if(mdSource){
+    mdSource.style.setProperty("display","none","important");
+    mdSource.setAttribute("aria-hidden","true");
+    if(mdObservedSource!==mdSource){
+      mdObserver?.disconnect();
+      mdObservedSource=mdSource;
+      mdObserver=new MutationObserver(()=>mdSync());
+      mdObserver.observe(mdSource,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
+    }
+  }else if(mdObservedSource){
+    mdObserver?.disconnect();
+    mdObservedSource=null;
+  }
   const sourceButtons=[...(mdSource?.querySelectorAll(".tcw-favorites-tool")||[])];
   const oldOrder=new Map(mdTools.map((x,i)=>[x.key,i]));
   const nextTools=sourceButtons.map((button,index)=>({key:button.getAttribute("data-tool")||button.getAttribute("aria-label")||button.title||String(index),button,name:mdName(button,index)}));
@@ -545,10 +560,6 @@ function initMarketdeskDock(){
  mdDock.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
  const resize=new ResizeObserver(()=>{if(!mdTools.length)return;const was=FD.base;fdFit();if(FD.base!==was)fdSetup();mdPlace();});resize.observe(chartHost);
  mdSource=chartHost.querySelector(".tcw-favorites-bar");
- if(mdSource){
-  mdObserver=new MutationObserver(()=>mdSync());
-  mdObserver.observe(mdSource,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
- }
  mdDock.addEventListener("pointerdown",e=>{
   const b=e.target.closest(".ft-item");if(b&&e.button===0){fdDrag={b,i:fdItems.indexOf(b),x0:e.clientX,y0:e.clientY,active:false,id:e.pointerId};fdDrag.timer=setTimeout(fdBegin,260);return;}
   if(!e.target.closest(".grip"))return;
