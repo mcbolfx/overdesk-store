@@ -485,7 +485,7 @@ const odReduced=!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matche
 let odMotion=new Map(),odLast=0,odAlive=true;
 function odName(button,index){return button.getAttribute("aria-label")||button.title||button.textContent.trim()||"Drawing tool "+(index+1);}
 function odNativeBars(){
- return [...document.querySelectorAll(".tcw-favorites-bar")];
+ return [...document.querySelectorAll(".tcw-portal .tcw-favorites-bar, .tcw-favorites-bar")];
 }
 function odHideNative(){
  odNativeBars().forEach(bar=>{
@@ -585,6 +585,7 @@ function odSync(){
 }
 function initOverdeskDock(){
  if(odDock)return;
+ document.querySelectorAll(".od-dock").forEach(node=>node.remove());
  odDock=document.createElement("div");odDock.className="od-dock";odDock.setAttribute("role","toolbar");odDock.setAttribute("aria-label","Starred drawing tools");odDock.hidden=true;document.body.append(odDock);
  let drag=null;
  odDock.addEventListener("pointerdown",e=>{
