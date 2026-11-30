@@ -195,7 +195,9 @@ function openCustomTimeframeDialog() {
     if (!Number.isInteger(amount) || amount < 1 || amount > 9999 || !widget) return;
     apply.disabled = true;
     try {
-      await widget.setTimeframe(amount + unit);
+      const customValue = amount + unit;
+      rememberCustomTimeframe(customValue);
+      await widget.setTimeframe(customValue);
       closeTimeframeMenu();
     } catch (error) {
       description.textContent = "Unable to apply this timeframe";
@@ -214,6 +216,42 @@ function openCustomTimeframeDialog() {
   document.addEventListener("keydown", dismiss, true);
   requestAnimationFrame(() => input.focus());
 }
+
+const TIMEFRAME_FAVORITES_KEY = "overdesk-market-timeframe-favorites-v1";
+const CUSTOM_TIMEFRAMES_KEY = "overdesk-market-custom-timeframes-v1";
+function readTimeframeList(key, fallback = []) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return Array.isArray(value) ? value.filter(item => typeof item === "string") : fallback;
+  } catch { return fallback; }
+}
+function getCustomTimeframes() {
+  return readTimeframeList(CUSTOM_TIMEFRAMES_KEY).filter(value => /^\d+(m|h|d|w)$/.test(value));
+}
+function getAllTimeframes() {
+  const all = [...TIMEFRAMES];
+  for (const value of getCustomTimeframes()) {
+    if (!all.some(item => item[0] === value)) all.push([value, value]);
+  }
+  return all;
+}
+function getFavoriteTimeframes() {
+  const valid = new Set(getAllTimeframes().map(item => item[0]));
+  return readTimeframeList(TIMEFRAME_FAVORITES_KEY).filter((value, index, list) => valid.has(value) && list.indexOf(value) === index);
+}
+function saveFavoriteTimeframes(values) {
+  try { localStorage.setItem(TIMEFRAME_FAVORITES_KEY, JSON.stringify([...new Set(values)].slice(0, 16))); } catch {}
+}
+function toggleFavoriteTimeframe(value) {
+  const favorites = getFavoriteTimeframes();
+  saveFavoriteTimeframes(favorites.includes(value) ? favorites.filter(item => item !== value) : [...favorites, value]);
+}
+function rememberCustomTimeframe(value) {
+  const custom = getCustomTimeframes();
+  if (!custom.includes(value)) {
+    try { localStorage.setItem(CUSTOM_TIMEFRAMES_KEY, JSON.stringify([...custom, value].slice(-32))); } catch {}
+  }
+}
 function openTimeframeMenu(anchor) {
   if (!widget || !anchor) return;
   if (timeframeMenu) { closeTimeframeMenu(); return; }
@@ -222,14 +260,17 @@ function openTimeframeMenu(anchor) {
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", "Select chart timeframe");
   const current = widget.getTimeframe?.();
-  TIMEFRAMES.forEach(([value, label]) => {
+
+  const renderOption = ([value, label], favoriteSection = false) => {
+    const tile = document.createElement("div");
+    tile.className = "od-timeframe-tile";
     const item = document.createElement("button");
     item.type = "button";
     item.className = "od-timeframe-option";
     item.setAttribute("role", "menuitem");
     item.textContent = value;
     item.title = label;
-    item.setAttribute("aria-label", label);
+    item.setAttribute("aria-label", "Select " + label);
     if (value === current) {
       item.classList.add("is-current");
       item.setAttribute("aria-current", "true");
@@ -240,22 +281,64 @@ function openTimeframeMenu(anchor) {
       try { await widget.setTimeframe(value); }
       finally { closeTimeframeMenu(); }
     });
-    menu.append(item);
-  });
-  const custom = document.createElement("button");
-  custom.type = "button";
-  custom.className = "od-timeframe-option od-timeframe-custom";
-  custom.textContent = "Custom";
-  custom.addEventListener("click", event => {
-    event.preventDefault();
-    event.stopPropagation();
-    openCustomTimeframeDialog();
-  });
-  menu.append(custom);
+    const star = document.createElement("button");
+    star.type = "button";
+    const isFavorite = getFavoriteTimeframes().includes(value);
+    star.className = "od-timeframe-star" + (isFavorite ? " is-favorite" : "");
+    star.setAttribute("aria-label", (isFavorite ? "Remove " : "Add ") + value + (isFavorite ? " from" : " to") + " favourites");
+    star.setAttribute("aria-pressed", String(isFavorite));
+    star.title = isFavorite ? "Remove from favourites" : "Add to favourites";
+    star.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.85 5.78 6.38.93-4.62 4.5 1.09 6.36L12 17.36l-5.7 3 1.09-6.36-4.62-4.5 6.38-.93L12 2.8Z"/></svg>';
+    star.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleFavoriteTimeframe(value);
+      renderMenuContents();
+    });
+    tile.append(item, star);
+    return tile;
+  };
+
+  const renderMenuContents = () => {
+    menu.replaceChildren();
+    const favorites = getFavoriteTimeframes();
+    if (favorites.length) {
+      const heading = document.createElement("div");
+      heading.className = "od-timeframe-section-title";
+      heading.textContent = "Favourites";
+      menu.append(heading);
+      const grid = document.createElement("div");
+      grid.className = "od-timeframe-grid";
+      favorites.forEach(value => {
+        const option = getAllTimeframes().find(item => item[0] === value);
+        if (option) grid.append(renderOption(option, true));
+      });
+      menu.append(grid);
+    }
+    const allHeading = document.createElement("div");
+    allHeading.className = "od-timeframe-section-title";
+    allHeading.textContent = favorites.length ? "All timeframes" : "Timeframes";
+    menu.append(allHeading);
+    const allGrid = document.createElement("div");
+    allGrid.className = "od-timeframe-grid";
+    getAllTimeframes().forEach(option => allGrid.append(renderOption(option)));
+    menu.append(allGrid);
+    const custom = document.createElement("button");
+    custom.type = "button";
+    custom.className = "od-timeframe-option od-timeframe-custom";
+    custom.textContent = "＋ Custom";
+    custom.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      openCustomTimeframeDialog();
+    });
+    menu.append(custom);
+  };
+  renderMenuContents();
   document.body.append(menu);
   timeframeMenu = menu;
   const rect = anchor.getBoundingClientRect();
-  const width = Math.max(190, Math.min(260, window.innerWidth - 24));
+  const width = Math.max(230, Math.min(300, window.innerWidth - 24));
   menu.style.width = width + "px";
   menu.style.left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)) + "px";
   menu.style.top = Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - menu.offsetHeight - 12)) + "px";
@@ -267,25 +350,22 @@ function openTimeframeMenu(anchor) {
     document.removeEventListener("pointerdown", dismiss, true);
     document.removeEventListener("keydown", dismiss, true);
   };
+  timeframeDismiss = dismiss;
   document.addEventListener("pointerdown", dismiss, true);
   document.addEventListener("keydown", dismiss, true);
 }
+
 function getStarredTimeframes() {
-  // TradeCanvas renders only pinned intervals in this group; the full interval
-  // picker is deliberately not used here.
+  const favorites = getFavoriteTimeframes();
+  if (favorites.length) return favorites.slice(0, 9).map(value => getAllTimeframes().find(item => item[0] === value)).filter(Boolean);
   const group = chartHost.querySelector(".tcw-tf-group") || $("#mobile-timeframes")?.querySelector(".tcw-tf-group");
   if (!group) return [];
   const entries = [...group.querySelectorAll("button,[role='button']")];
   const found = [];
   for (const el of entries) {
-    const raw = [
-      el.dataset.timeframe, el.dataset.value, el.getAttribute("data-timeframe"),
-      el.getAttribute("aria-label"), el.title, el.textContent
-    ].filter(Boolean).join(" ").trim().toLowerCase();
+    const raw = [el.dataset.timeframe, el.dataset.value, el.getAttribute("data-timeframe"), el.getAttribute("aria-label"), el.title, el.textContent].filter(Boolean).join(" ").trim().toLowerCase();
     const tokens = raw.split(/[\s·,]+/);
-    const match = TIMEFRAMES.find(([value, label]) =>
-      tokens.includes(value.toLowerCase()) || raw.includes(label.toLowerCase())
-    );
+    const match = getAllTimeframes().find(([value, label]) => tokens.includes(value.toLowerCase()) || raw.includes(label.toLowerCase()));
     if (match && !found.some(item => item[0] === match[0])) found.push(match);
   }
   return found.slice(0, 9);
