@@ -637,14 +637,15 @@ async function startConnection() {
   setConnection(false, "Connecting to Deriv…");
   connectionMessage.textContent = "The chart platform is ready while live market data connects.";
   const nextSocket = new DerivSocket();
+  const previousSocket = socket;
+  const previousFeed = feed;
+  const previousSymbols = activeSymbols;
   try {
     await nextSocket.connect();
     const active = await nextSocket.activeSymbols();
     if (!active.length) throw new Error("Deriv returned no active markets.");
 
     const nextFeed = new DerivFeed(nextSocket, active);
-    const previousSocket = socket;
-    const previousFeed = feed;
     if (mobileQuoteStop) { mobileQuoteStop(); mobileQuoteStop = null; }
 
     socket = nextSocket;
@@ -670,13 +671,18 @@ async function startConnection() {
     if (previousFeed && previousFeed !== nextFeed) previousFeed.destroy();
     if (previousSocket && previousSocket !== nextSocket) previousSocket.close();
 
-    watchMobileQuote(widget.getSymbol());
     updateMobilePair();
     hideMarketConnectionState();
     setConnection(true, "Deriv connected");
     connectionMessage.textContent = "";
   } catch (error) {
     nextSocket.close();
+    if (socket === nextSocket) {
+      socket = previousSocket;
+      feed = previousFeed;
+      activeSymbols = previousSymbols;
+      if (socket && widget) watchMobileQuote(widget.getSymbol());
+    }
     const reason = error?.message || "Unable to connect to Deriv.";
     const previousStillOpen = socket?.ws?.readyState === WebSocket.OPEN;
     setConnection(previousStillOpen, previousStillOpen ? "Deriv connected" : "Deriv offline");
