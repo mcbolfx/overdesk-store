@@ -1162,3 +1162,9 @@ html body #chart-container .tcw-favorites-bar{
 @media(hover:hover){.od-dock--vertical .od-dock-item:hover .od-dock-label{transform:translate(0,-50%)}}
 .od-dock--vertical .od-dock-item:focus-visible .od-dock-label{transform:translate(0,-50%)}
 .od-dock.is-dragging{cursor:grabbing;user-select:none}
+
+/* Exactly one visible toolbar: hide every TradeCanvas favourites-bar instance globally. */
+html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;}
+/* The remaining Overdesk dock uses click bounce only; no hover magnification. */
+.od-dock-item,.od-dock-tile{transition:none!important;}
+.od-dock-item:hover .od-dock-face{transform:none!important;}
