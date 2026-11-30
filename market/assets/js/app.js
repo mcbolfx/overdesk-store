@@ -478,7 +478,7 @@ function openMoreMenu() {
 /* Marketdesk starred-tools dock — copied dock motion and drag behaviour,
    connected to TradeCanvas' starred drawing-tool buttons in this chart. */
 const MD_GRIP = '<svg viewBox="0 0 12 20"><g fill="currentColor" stroke="none"><circle cx="3" cy="4" r="1.3"/><circle cx="9" cy="4" r="1.3"/><circle cx="3" cy="10" r="1.3"/><circle cx="9" cy="10" r="1.3"/><circle cx="3" cy="16" r="1.3"/><circle cx="9" cy="16" r="1.3"/></g></svg>';
-let mdDock=null, mdSource=null, mdTools=[], mdPos=null, mdObserver=null, mdObservedSource=null;
+let mdDock=null, mdSource=null, mdTools=[], mdPos=null, mdObserver=null, mdObservedSource=null, mdHostObserver=null;
 function mdName(button,index){return button.getAttribute("aria-label")||button.title||button.textContent.trim()||"Drawing tool "+(index+1);}
 function mdPlace(){
   if(!mdDock||mdDock.hidden)return;
@@ -527,7 +527,7 @@ function renderFtb(){
     return '<button class="ft-item" data-ft="'+i+'" aria-label="'+item.name.replace(/"/g,"&quot;")+'" title="'+item.name.replace(/"/g,"&quot;")+'"><span class="ft-tile"><span class="ft-face">'+(svg?svg.outerHTML:item.button.innerHTML)+'</span></span><span class="ft-label">'+item.name+'</span></button>';
   }).join("");
   mdDock.querySelectorAll(".ft-item").forEach((b,i)=>b.classList.toggle("on",mdTools[i].button.classList.contains("tcw-active")||mdTools[i].button.getAttribute("aria-pressed")==="true"));
-  fdFit();placeFtb();fdSetup();
+  fdFit();mdPlace();fdSetup();
 }
 function fdFit(){
   const el=mdDock,st=chartHost,n=mdTools.length;if(!n)return;
@@ -560,6 +560,15 @@ function initMarketdeskDock(){
  mdDock.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
  const resize=new ResizeObserver(()=>{if(!mdTools.length)return;const was=FD.base;fdFit();if(FD.base!==was)fdSetup();mdPlace();});resize.observe(chartHost);
  mdSource=chartHost.querySelector(".tcw-favorites-bar");
+ // TradeCanvas can mount its native favourites bar after onReady. Watch the
+ // chart host so the native bar is hidden as soon as it appears, not just
+ // during the dock's first sync.
+ mdHostObserver?.disconnect();
+ mdHostObserver=new MutationObserver(()=>{
+  const source=chartHost.querySelector(".tcw-favorites-bar");
+  if(source!==mdSource||(source&&(source.style.display!=="none"||source.getAttribute("aria-hidden")!=="true")))mdSync();
+ });
+ mdHostObserver.observe(chartHost,{subtree:true,childList:true,attributes:true,attributeFilter:["class","hidden"]});
  mdDock.addEventListener("pointerdown",e=>{
   const b=e.target.closest(".ft-item");if(b&&e.button===0){fdDrag={b,i:fdItems.indexOf(b),x0:e.clientX,y0:e.clientY,active:false,id:e.pointerId};fdDrag.timer=setTimeout(fdBegin,260);return;}
   if(!e.target.closest(".grip"))return;
