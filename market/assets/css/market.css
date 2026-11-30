@@ -1124,3 +1124,10 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 @media(max-width:700px){
  #ftb{z-index:2147483647!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);}
 }
+
+/* Hard suppression: native TradeCanvas bars are action sources only. */
+html body .tcw-root.tcw-portal .tcw-favorites-bar,
+html body .tcw-portal .tcw-favorites-bar,
+html body #chart-container .tcw-favorites-bar{
+ display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
