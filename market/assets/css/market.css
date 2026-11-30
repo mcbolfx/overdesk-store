@@ -1131,3 +1131,34 @@ html body .tcw-portal .tcw-favorites-bar,
 html body #chart-container .tcw-favorites-bar{
  display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;
 }
+
+/* Fresh Overdesk Dock component styling, adapted from the supplied Dock.css. */
+.od-dock{
+ position:fixed!important;z-index:2147483647!important;display:flex;align-items:flex-end;gap:var(--od-gap,8px);
+ box-sizing:border-box;padding:var(--od-pad,9px);border-radius:16px;
+ background:rgba(24,24,27,.94);color:#f4f4f5;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.07),0 22px 44px -20px rgba(0,0,0,.8),0 6px 16px -8px rgba(0,0,0,.5);
+ -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+ isolation:isolate;touch-action:none;
+}
+.od-dock[hidden]{display:none!important}
+.od-dock-grip{display:flex;flex:none;align-items:center;justify-content:center;width:18px;height:var(--od-base,44px);cursor:grab;color:rgba(255,255,255,.56);touch-action:none}
+.od-dock-grip:active{cursor:grabbing}
+.od-dock-grip svg{width:14px;height:14px}
+.od-dock-item{position:relative;flex:none;width:var(--od-base,44px);height:var(--od-base,44px);margin:0;padding:0;border:0;background:none;color:inherit;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.od-dock-tile{position:absolute;inset:0;width:var(--od-base,44px);height:var(--od-base,44px);transform-origin:0 0;pointer-events:none}
+.od-dock-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:11px;background:linear-gradient(180deg,#242428 0%,#18181b 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),inset 0 1px 0 rgba(255,255,255,.1),0 4px 10px -4px rgba(0,0,0,.7);font-size:20px;line-height:1}
+.od-dock-face svg{width:19px;height:19px;max-width:70%;max-height:70%}
+.od-dock-item:active .od-dock-face{filter:brightness(.75)}
+.od-dock-item:focus-visible .od-dock-face{outline:2px solid #a1a1aa;outline-offset:3px}
+.od-dock-label{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translate(-50%,4px);padding:6px 10px;border-radius:8px;background:#27272a;color:#f4f4f5;font-size:12px;font-weight:500;line-height:1;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .16s ease,transform .16s ease}
+@media(hover:hover){.od-dock-item:hover .od-dock-label{opacity:1;transform:translate(-50%,0)}}
+.od-dock-item:focus-visible .od-dock-label{opacity:1;transform:translate(-50%,0)}
+.od-dock-item[data-hop] .od-dock-label{opacity:0}
+.od-dock--vertical{flex-direction:column;align-items:center;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);overflow:visible}
+.od-dock--vertical .od-dock-grip{width:var(--od-base,40px);height:18px;cursor:grab}
+.od-dock--vertical .od-dock-grip svg{transform:rotate(90deg)}
+.od-dock--vertical .od-dock-label{left:auto;right:calc(100% + 12px);bottom:auto;top:50%;transform:translate(4px,-50%)}
+@media(hover:hover){.od-dock--vertical .od-dock-item:hover .od-dock-label{transform:translate(0,-50%)}}
+.od-dock--vertical .od-dock-item:focus-visible .od-dock-label{transform:translate(0,-50%)}
+.od-dock.is-dragging{cursor:grabbing;user-select:none}
