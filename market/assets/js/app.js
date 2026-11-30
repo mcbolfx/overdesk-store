@@ -238,7 +238,7 @@ function setupMobileChartHeader() {
     bookmark.setAttribute("aria-label", saved ? "Remove from watchlist" : "Add to watchlist");
     bookmark.title = saved ? "Remove from watchlist" : "Add to watchlist";
   };
-  bookmark.addEventListener("click", () => {
+  bookmark?.addEventListener("click", () => {
     if (!widget) return;
     const symbol = widget.getSymbol();
     const saved = widget.getWatchlists?.().some(list => list.symbols?.some(entry => (typeof entry === "string" ? entry : entry.symbol) === symbol));
@@ -246,7 +246,7 @@ function setupMobileChartHeader() {
     else widget.addToWatchlist(symbol);
     syncBookmark();
   });
-  $("#mobile-layouts").addEventListener("click", () => chartHost.querySelector('[data-role="layouts"]')?.click());
+  $("#mobile-layouts")?.addEventListener("click", () => chartHost.querySelector('[data-role="layouts"]')?.click());
   $("#mobile-fullscreen").addEventListener("click", () => widget?.toggleFullscreen?.());
   document.addEventListener("click", event => {
     if (event.target.closest(".mobile-chart-header")) syncBookmark();
@@ -630,11 +630,11 @@ chartHost.addEventListener("click", event => {
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") closeDial();
 });
-$("#theme-button").addEventListener("click", () => {
+$("#theme-button")?.addEventListener("click", () => {
   dark = !dark;
   setTheme();
 });
-$("#settings-button").addEventListener("click", startConnection);
+$("#settings-button")?.addEventListener("click", startConnection);
 document.addEventListener("pointerdown", event => {
   if (!dial.hidden && !dial.contains(event.target) && !chartHost.contains(event.target)) closeDial();
 });
