@@ -1115,3 +1115,6 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
  #ftb .ft-label{left:auto;right:calc(100% + 12px);top:50%;transform:translate(4px,-50%);}
  #ftb .ft-item:focus-visible .ft-label{transform:translate(0,-50%);}
 }
+
+/* The native TradeCanvas favourites bar is only an invisible action source. */
+.tcw-portal .tcw-favorites-bar{display:none!important;visibility:hidden!important;pointer-events:none!important;}
