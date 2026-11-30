@@ -1362,3 +1362,32 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 }
 /* The portal itself stays transparent so native popovers and menus remain visible. */
 :root .tcw-portal{background:transparent!important;box-shadow:none!important;}
+
+/* Chart Settings: keep every tab and inner region on the same surface.
+   Deliberately scoped to the Chart Settings modal; native right-click menus
+   and other context menus are not affected. */
+:root .tcw-modal.tcw-set :is(
+  nav,aside,section,article,
+  [role="tablist"],[role="tabpanel"],
+  [class*="sidebar"],[class*="section"],[class*="panel"],
+  [class*="tabs"],[class*="tab-content"],[class*="group"]
+){
+  background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+:root .tcw-modal.tcw-set :is(.tcw-settings-section,.tcw-settings-section-title,.tcw-settings-row){
+  background:transparent!important;
+  box-shadow:none!important;
+}
+:root .tcw-modal.tcw-set :is(button,[role="tab"]){
+  background:transparent!important;
+  color:var(--dk-ink)!important;
+  box-shadow:none!important;
+}
+:root .tcw-modal.tcw-set :is(button,[role="tab"]):is(.active,.is-active,[aria-selected="true"]){
+  background:color-mix(in srgb,#fe3a12 12%,transparent)!important;
+  color:var(--dk-ink)!important;
+  border-color:color-mix(in srgb,#fe3a12 35%,var(--dk-edge))!important;
+}
