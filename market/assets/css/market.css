@@ -938,7 +938,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 }
 
 
-/* Restore exactly one native TradeCanvas starred-tools toolbar. */
+/* One native favourites toolbar; let the widget's own drag handler position it. */
 #chart-container .tcw-root .tcw-favorites-bar,
 #chart-container .tcw-favorites-bar{
   display:flex!important;
@@ -954,14 +954,15 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
     align-items:center!important;
     justify-content:flex-start!important;
     gap:5px!important;
-    left:auto!important;
-    right:8px!important;
-    top:50%!important;
+    /* Do not pin top/right or apply transforms: the native grip drag handler
+       writes left/top coordinates inline and persists them in local storage. */
+    right:auto!important;
     bottom:auto!important;
-    transform:translateY(-50%)!important;
+    transform:none!important;
     max-height:calc(100% - 24px)!important;
     overflow:visible!important;
     z-index:90!important;
+    touch-action:none!important;
   }
   #chart-container .tcw-root .tcw-favorites-tools{
     display:flex!important;
@@ -971,7 +972,10 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   }
   #chart-container .tcw-root .tcw-favorites-grip{
     width:32px!important;
-    height:20px!important;
+    height:24px!important;
+    min-height:24px!important;
+    cursor:grab!important;
+    touch-action:none!important;
   }
   #chart-container .tcw-root .tcw-favorites-grip svg{
     transform:rotate(90deg)!important;
