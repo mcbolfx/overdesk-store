@@ -483,9 +483,11 @@ function mdName(button,index){return button.getAttribute("aria-label")||button.t
 function mdPlace(){
   if(!mdDock||mdDock.hidden)return;
   const r=chartHost.getBoundingClientRect(), w=mdDock.offsetWidth,h=mdDock.offsetHeight;
-  const x=mdPos?mdPos.x:(r.width-w)/2,y=mdPos?mdPos.y:56;
-  mdDock.style.left=Math.min(Math.max(0,x),Math.max(0,r.width-w))+"px";
-  mdDock.style.top=Math.min(Math.max(0,y),Math.max(0,r.height-h))+"px";
+  const mobile=window.matchMedia("(max-width: 700px)").matches;
+  const x=mobile?(r.width-w-10):(mdPos?mdPos.x:(r.width-w)/2);
+  const y=mobile?(r.height-h)/2:(mdPos?mdPos.y:56);
+  mdDock.style.left=Math.min(Math.max(8,x),Math.max(8,r.width-w-8))+"px";
+  mdDock.style.top=Math.min(Math.max(12,y),Math.max(12,r.height-h-12))+"px";
 }
 function mdSync(){
   if(!mdDock)return;
@@ -494,6 +496,8 @@ function mdSync(){
   // but never let it render as a second visible toolbar.
   if(mdSource){
     mdSource.style.setProperty("display","none","important");
+    mdSource.style.setProperty("visibility","hidden","important");
+    mdSource.style.setProperty("pointer-events","none","important");
     mdSource.setAttribute("aria-hidden","true");
     if(mdObservedSource!==mdSource){
       mdObserver?.disconnect();
@@ -555,6 +559,8 @@ function fdWake(){if(!fdRaf){fdLast=performance.now();fdRaf=requestAnimationFram
 function fdHopAt(i){if(fdReduce||i<0||fdH[i])return;const height=fdS[i]*FD.hop,g=8*height/(FD.hopT*FD.hopT),launch=g*FD.hopT/2;fdH[i]={lift:0,rise:launch,g,launch};fdWake();}
 function initMarketdeskDock(){
  if(mdDock)return;
+ // Keep exactly one custom dock even if the chart-ready callback fires more than once.
+ chartHost.querySelectorAll("#ftb").forEach((node)=>node.remove());
  mdDock=document.createElement("div");mdDock.id="ftb";mdDock.hidden=true;chartHost.append(mdDock);
  mdDock.addEventListener("pointermove",e=>{if(e.pointerType==="touch"||mdDock.classList.contains("drag")||mdDock.classList.contains("reorder"))return;fdIn=true;fdX=e.clientX-mdDock.getBoundingClientRect().left;fdWake();});
  mdDock.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
