@@ -1169,10 +1169,9 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 .od-dock-item,.od-dock-tile{transition:none!important;}
 .od-dock-item:hover .od-dock-face{transform:none!important;}
 
-/* TradeCanvas portal contains only its native favourites bar. Hide the whole portal;
-   its hidden button nodes remain callable by the Overdesk dock. */
-html body .tcw-root.tcw-portal,
-html body .tcw-portal{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+/* Keep the TradeCanvas portal available for native menus and dropdowns.
+   Only the native favourites bar is suppressed above; hiding the portal itself
+   also hides timeframe menus rendered into that shared portal. */
 
 /* Overdesk dock follows the page theme; light mode must not retain dark glass. */
 :root[data-theme="light"] .od-dock{
