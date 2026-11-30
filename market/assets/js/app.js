@@ -475,124 +475,144 @@ function openMoreMenu() {
 }
 
 
-/* Marketdesk starred-tools dock — copied dock motion and drag behaviour,
-   connected to TradeCanvas' starred drawing-tool buttons in this chart. */
-const MD_GRIP = '<svg viewBox="0 0 12 20"><g fill="currentColor" stroke="none"><circle cx="3" cy="4" r="1.3"/><circle cx="9" cy="4" r="1.3"/><circle cx="3" cy="10" r="1.3"/><circle cx="9" cy="10" r="1.3"/><circle cx="3" cy="16" r="1.3"/><circle cx="9" cy="16" r="1.3"/></g></svg>';
-let mdDock=null, mdSource=null, mdTools=[], mdPos=null, mdObserver=null, mdObservedSource=null, mdHostObserver=null;
-function mdName(button,index){return button.getAttribute("aria-label")||button.title||button.textContent.trim()||"Drawing tool "+(index+1);}
-function mdPlace(){
-  if(!mdDock||mdDock.hidden)return;
-  const w=mdDock.offsetWidth,h=mdDock.offsetHeight;
-  const mobile=window.matchMedia("(max-width: 700px)").matches;
-  if(!mdPos) mdPos=mobile
-    ? {x:Math.max(8,window.innerWidth-w-12),y:Math.max(12,(window.innerHeight-h)/2)}
-    : {x:Math.max(8,(window.innerWidth-w)/2),y:96};
-  mdPos.x=Math.min(Math.max(8,mdPos.x),Math.max(8,window.innerWidth-w-8));
-  mdPos.y=Math.min(Math.max(8,mdPos.y),Math.max(8,window.innerHeight-h-8));
-  mdDock.style.left=mdPos.x+"px";
-  mdDock.style.top=mdPos.y+"px";
+/* Overdesk floating drawing dock.
+   Motion model follows the supplied Dock component: spring magnification,
+   pointer-distance falloff, and a damped ballistic hop on selection. */
+const OD_GRIP='<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="4" r="1.25"/><circle cx="8" cy="4" r="1.25"/><circle cx="12" cy="4" r="1.25"/><circle cx="4" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12" cy="8" r="1.25"/><circle cx="4" cy="12" r="1.25"/><circle cx="8" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/></g></svg>';
+let odDock=null,odSource=null,odTools=[],odObserver=null,odPageObserver=null,odPos=null,odFrame=0;
+const OD={base:44,peak:62,distance:150,gap:8,pad:9,mass:.1,stiffness:150,damping:12,hop:.4,hopTime:.38};
+const odReduced=!!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+let odPointer={x:0,y:0,inside:false},odMotion=new Map(),odLast=0,odAlive=true;
+function odName(button,index){return button.getAttribute("aria-label")||button.title||button.textContent.trim()||"Drawing tool "+(index+1);}
+function odNativeBars(){
+ return [...document.querySelectorAll(".tcw-portal .tcw-favorites-bar, #chart-container .tcw-favorites-bar")];
 }
-function mdSync(){
-  if(!mdDock)return;
-  // The TradeCanvas favourites bar is only the action source. It remains in its
-  // own portal; the sole visible toolbar is this Overdesk dock.
-  // Hide every native bar: responsive remounts can leave more than one portal.
-  const nativeBars=[...document.querySelectorAll(".tcw-portal .tcw-favorites-bar, #chart-container .tcw-favorites-bar")];
-  nativeBars.forEach(bar=>{
-    bar.style.setProperty("display","none","important");
-    bar.style.setProperty("visibility","hidden","important");
-    bar.style.setProperty("pointer-events","none","important");
-    bar.setAttribute("aria-hidden","true");
-  });
-  mdSource=nativeBars[0]||chartHost.querySelector(".tcw-favorites-bar");
-  if(mdSource){
-    if(mdObservedSource!==mdSource){
-      mdObserver?.disconnect();
-      mdObservedSource=mdSource;
-      mdObserver=new MutationObserver(()=>mdSync());
-      mdObserver.observe(mdSource,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
-    }
-  }else if(mdObservedSource){
-    mdObserver?.disconnect();mdObservedSource=null;
+function odHideNative(){
+ odNativeBars().forEach(bar=>{
+  bar.style.setProperty("display","none","important");
+  bar.style.setProperty("visibility","hidden","important");
+  bar.style.setProperty("opacity","0","important");
+  bar.style.setProperty("pointer-events","none","important");
+  bar.setAttribute("aria-hidden","true");
+ });
+}
+function odClampPosition(){
+ if(!odDock||odDock.hidden)return;
+ const r=odDock.getBoundingClientRect(),gap=8;
+ odPos=odPos|| (window.matchMedia("(max-width:700px)").matches
+  ? {left:Math.max(gap,window.innerWidth-r.width-gap),top:Math.max(gap,(window.innerHeight-r.height)/2)}
+  : {left:Math.max(gap,(window.innerWidth-r.width)/2),top:Math.max(gap,window.innerHeight-r.height-88)});
+ odPos.left=Math.min(Math.max(gap,odPos.left),Math.max(gap,window.innerWidth-r.width-gap));
+ odPos.top=Math.min(Math.max(gap,odPos.top),Math.max(gap,window.innerHeight-r.height-gap));
+ odDock.style.left=odPos.left+"px";odDock.style.top=odPos.top+"px";
+}
+function odFit(){
+ if(!odDock||!odTools.length)return;
+ const mobile=window.matchMedia("(max-width:700px)").matches;
+ const available=mobile?window.innerHeight-40:window.innerWidth-40;
+ const total=odTools.length*(mobile?44:44)+Math.max(0,odTools.length-1)*8+18;
+ const fit=Math.min(1,Math.max(.62,available/total));
+ OD.base=Math.round((mobile?40:44)*fit);
+ OD.peak=Math.round((mobile?58:64)*fit);
+ OD.distance=Math.round((mobile?132:168)*fit);
+ OD.gap=Math.max(5,Math.round(8*fit));
+ OD.pad=Math.max(6,Math.round(9*fit));
+ odDock.style.setProperty("--od-base",OD.base+"px");
+ odDock.style.setProperty("--od-gap",OD.gap+"px");
+ odDock.style.setProperty("--od-pad",OD.pad+"px");
+ odDock.classList.toggle("od-dock--vertical",mobile);
+}
+function odEntry(i){
+ let s=odMotion.get(i);
+ if(!s){s={size:OD.base,velocity:0,lift:0,rise:0,gravity:0,launch:0,hopping:false,node:null,drawn:""};odMotion.set(i,s);}
+ return s;
+}
+function odWake(){if(!odFrame){odLast=performance.now();odFrame=requestAnimationFrame(odTick);}}
+function odTick(now){
+ odFrame=0;if(!odAlive||!odDock)return;
+ const dt=Math.min(1/30,Math.max(.001,(now-odLast)/1000));odLast=now;
+ const vertical=odDock.classList.contains("od-dock--vertical");
+ const rect=odDock.getBoundingClientRect();
+ const center=vertical?rect.top+rect.height/2:rect.left+rect.width/2;
+ const rest=odTools.map((_,i)=>{
+  const item=odDock.querySelector('[data-od-index="'+i+'"]');
+  const r=item?.getBoundingClientRect();
+  return r?(vertical?r.top+r.height/2:r.left+r.width/2)-center:0;
+ });
+ const pointer=odPointer.inside?(vertical?odPointer.y:odPointer.x)-center:null;
+ const steps=Math.max(1,Math.ceil(dt*240)),h=dt/steps,k=OD.stiffness/OD.mass,c=OD.damping/OD.mass;
+ let moving=false;
+ odTools.forEach((tool,i)=>{
+  const node=odDock.querySelector('[data-od-index="'+i+'"]');if(!node)return;
+  const s=odEntry(i),reach=pointer===null?1:Math.abs(pointer-rest[i])/OD.distance;
+  const target=OD.base+(OD.peak-OD.base)*(reach<1?Math.cos(reach*Math.PI/2)**2:0);
+  if(odReduced){s.size=target;s.velocity=0;}
+  else for(let n=0;n<steps;n++){
+   s.velocity=(s.velocity+h*k*(target-s.size))/(1+h*c+h*h*k);s.size+=s.velocity*h;
+   if(s.hopping){s.rise-=s.gravity*h;s.lift+=s.rise*h;if(s.lift<=0){s.lift=0;s.rise*=-.36;if(s.rise<s.launch*.2){s.rise=0;s.hopping=false;node.removeAttribute("data-hop");}}}
   }
-  const sourceButtons=[...(mdSource?.querySelectorAll(".tcw-favorites-tool")||[])];
-  const oldOrder=new Map(mdTools.map((x,i)=>[x.key,i]));
-  const nextTools=sourceButtons.map((button,index)=>({key:button.getAttribute("data-tool")||button.getAttribute("aria-label")||button.title||String(index),button,name:mdName(button,index)}));
-  nextTools.sort((a,b)=>(oldOrder.get(a.key)??9999)-(oldOrder.get(b.key)??9999));
-  const changed=nextTools.length!==mdTools.length||nextTools.some((item,index)=>item.key!==mdTools[index]?.key||item.name!==mdTools[index]?.name||item.button!==mdTools[index]?.button);
-  mdTools=nextTools;
-  if(changed)renderFtb();
-  else {
-    mdDock.hidden=!mdTools.length;
-    mdDock.querySelectorAll(".ft-item").forEach((b,i)=>b.classList.toggle("on",!!(mdTools[i]?.button.classList.contains("tcw-active")||mdTools[i]?.button.getAttribute("aria-pressed")==="true")));
-    mdPlace();
-  }
+  if(Math.abs(s.velocity)<.01&&Math.abs(target-s.size)<.01){s.size=target;s.velocity=0;}else moving=true;
+  if(s.hopping)moving=true;
+  const draw=s.size.toFixed(2)+":"+s.lift.toFixed(2)+":"+vertical;
+  if(draw===s.drawn&&s.node===node)return;s.drawn=draw;s.node=node;
+  node.style.width=s.size+"px";node.style.height=s.size+"px";
+  const tile=node.querySelector(".od-dock-tile");
+  if(tile)tile.style.transform="translate("+ (vertical?s.lift:0)+"px,"+(vertical?0:-s.lift)+"px) scale("+(s.size/OD.base)+")";
+ });
+ if(moving)odFrame=requestAnimationFrame(odTick);
 }
-function renderFtb(){
-  if(!mdDock)return;
-  mdDock.hidden=!mdTools.length;
-  if(!mdTools.length)return;
-  mdDock.innerHTML='<span class="grip" title="Drag to move" aria-label="Drag toolbar">'+MD_GRIP+'</span>'+mdTools.map((item,i)=>{
-    const svg=item.button.querySelector("svg");
-    return '<button type="button" class="ft-item" data-ft="'+i+'" aria-label="'+item.name.replace(/"/g,"&quot;")+'" title="'+item.name.replace(/"/g,"&quot;")+'"><span class="ft-tile"><span class="ft-face">'+(svg?svg.outerHTML:item.button.innerHTML)+'</span></span><span class="ft-label">'+item.name+'</span></button>';
-  }).join("");
-  mdDock.querySelectorAll(".ft-item").forEach((b,i)=>{
-    b.classList.toggle("on",mdTools[i].button.classList.contains("tcw-active")||mdTools[i].button.getAttribute("aria-pressed")==="true");
-    b.addEventListener("click",()=>{fdHopAt(i);if(mdTools[i]?.button)mdTools[i].button.click();});
-    b.addEventListener("pointerenter",e=>{fdIn=true;fdX=e.clientX;fdWake();});
-    b.addEventListener("pointermove",e=>{fdIn=true;fdX=e.clientX;fdWake();});
-    b.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
-  });
-  fdFit();fdPlace();fdSetup();
+function odHop(i){
+ if(odReduced||i<0)return;const s=odEntry(i),node=odDock?.querySelector('[data-od-index="'+i+'"]');
+ if(!node)return;
+ const height=s.size*OD.hop;s.gravity=8*height/(OD.hopTime*OD.hopTime);s.launch=s.gravity*OD.hopTime/2;s.rise=s.launch;s.lift=0;s.hopping=true;node.setAttribute("data-hop","");odWake();
 }
-function fdFit(){
-  const n=mdTools.length;if(!n)return;
-  const mobile=window.matchMedia("(max-width: 700px)").matches;
-  const k=Math.min(1,Math.max(.62,(Math.min(window.innerWidth,window.innerHeight)-24)/(44+44*n)));
-  FD.base=Math.round((mobile?38:36)*k);FD.peak=Math.round(FD.base*1.5);FD.dist=120*k;FD.gap=Math.round(8*k);
-  mdDock.style.setProperty("--fb",FD.base+"px");mdDock.style.setProperty("--fg",FD.gap+"px");mdDock.style.setProperty("--fp",Math.max(5,Math.round(8*k))+"px");
+function odRender(){
+ if(!odDock)return;
+ odDock.hidden=!odTools.length;odDock.innerHTML="";
+ if(!odTools.length)return;
+ const grip=document.createElement("span");grip.className="od-dock-grip";grip.title="Drag toolbar";grip.setAttribute("aria-label","Drag toolbar");grip.innerHTML=OD_GRIP;odDock.append(grip);
+ odTools.forEach((tool,i)=>{
+  const b=document.createElement("button");b.type="button";b.className="od-dock-item";b.dataset.odIndex=String(i);b.setAttribute("aria-label",tool.name);b.title=tool.name;
+  const tile=document.createElement("span");tile.className="od-dock-tile";
+  const face=document.createElement("span");face.className="od-dock-face";
+  const svg=tool.button.querySelector("svg");if(svg)face.innerHTML=svg.outerHTML;else face.innerHTML=tool.button.innerHTML;
+  tile.append(face);b.append(tile);
+  const label=document.createElement("span");label.className="od-dock-label";label.textContent=tool.name;b.append(label);
+  b.addEventListener("click",()=>{odHop(i);tool.button.click();});
+  b.addEventListener("pointerenter",e=>{odPointer={x:e.clientX,y:e.clientY,inside:true};odWake();});
+  b.addEventListener("pointermove",e=>{odPointer={x:e.clientX,y:e.clientY,inside:true};odWake();});
+  b.addEventListener("pointerleave",()=>{odPointer.inside=false;odWake();});
+  odDock.append(b);
+ });
+ odFit();odMotion.clear();odTools.forEach((_,i)=>odEntry(i));odClampPosition();odWake();
 }
-const FD={base:36,peak:54,dist:120,k:150/.1,c:12/.1,hop:.4,hopT:.38,gap:8};
-const fdReduce=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
-let fdItems=[],fdS=[],fdV=[],fdH=[],fdX=0,fdIn=false,fdRaf=0,fdLast=0;
-function fdDraw(){
- const g=fdS.map(s=>s-FD.base),G=g.reduce((a,b)=>a+b,0);let before=0;
- fdItems.forEach((b,i)=>{const dx=before+g[i]/2-G/2;before+=g[i];b.style.transform="translateX("+dx.toFixed(2)+"px)";b.firstElementChild.style.transform="translateY("+(-(fdH[i]?fdH[i].lift:0)).toFixed(2)+"px) scale("+(fdS[i]/FD.base).toFixed(4)+")";});
+function odSync(){
+ if(!odDock)return;odHideNative();
+ const bars=odNativeBars();odSource=bars.find(b=>b.querySelector(".tcw-favorites-tool"))||bars[0]||null;
+ if(odSource&&odObserver){
+  odObserver.disconnect();odObserver.observe(odSource,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
+ }
+ const buttons=[...(odSource?.querySelectorAll(".tcw-favorites-tool")||[])];
+ const next=buttons.map((button,index)=>({key:button.dataset.toolValue||button.dataset.tool||button.getAttribute("aria-label")||String(index),button,name:odName(button,index)}));
+ const changed=next.length!==odTools.length||next.some((x,i)=>x.key!==odTools[i]?.key||x.button!==odTools[i]?.button||x.name!==odTools[i]?.name);
+ if(changed){odTools=next;odRender();}
+ else odTools.forEach((t,i)=>odDock.querySelector('[data-od-index="'+i+'"]')?.classList.toggle("is-active",t.button.classList.contains("tcw-active")||t.button.getAttribute("aria-pressed")==="true"));
 }
-function fdSetup(){fdItems=[...mdDock.querySelectorAll(".ft-item")];fdS=fdItems.map(()=>FD.base);fdV=fdItems.map(()=>0);fdH=fdItems.map(()=>null);fdDraw();}
-function fdTick(now){
- fdRaf=0;const dt=Math.min(1/30,Math.max(.001,(now-fdLast)/1000));fdLast=now;const steps=Math.max(1,Math.ceil(dt*240)),h=dt/steps;let moving=false;
- const rest=fdItems.map(b=>b.offsetLeft+b.offsetWidth/2);
- fdItems.forEach((b,i)=>{const reach=fdIn?Math.abs(fdX-rest[i])/FD.dist:1;const target=FD.base+(FD.peak-FD.base)*(reach<1?Math.cos(reach*Math.PI/2)**2:0);
- if(fdReduce){fdS[i]=target;fdV[i]=0;}else for(let n=0;n<steps;n++){fdV[i]=(fdV[i]+h*FD.k*(target-fdS[i]))/(1+h*FD.c+h*h*FD.k);fdS[i]+=fdV[i]*h;if(!fdH[i])continue;const q=fdH[i];q.rise-=q.g*h;q.lift+=q.rise*h;if(q.lift>0)continue;q.lift=0;q.rise*=-.36;if(q.rise<q.launch*.2){fdH[i]=null;break;}}
- if(Math.abs(fdV[i])<.01&&Math.abs(target-fdS[i])<.01){fdS[i]=target;fdV[i]=0;}else moving=true;if(fdH[i])moving=true;});
- fdDraw();if(moving)fdRaf=requestAnimationFrame(fdTick);
-}
-function fdWake(){if(!fdRaf){fdLast=performance.now();fdRaf=requestAnimationFrame(fdTick);}}
-function fdHopAt(i){if(fdReduce||i<0||fdH[i])return;const height=fdS[i]*FD.hop,g=8*height/(FD.hopT*FD.hopT),launch=g*FD.hopT/2;fdH[i]={lift:0,rise:launch,g,launch};fdWake();}
 function initMarketdeskDock(){
-  if(mdDock)return;
-  mdDock=document.createElement("div");
-  mdDock.id="ftb";mdDock.setAttribute("role","toolbar");mdDock.setAttribute("aria-label","Starred drawing tools");mdDock.hidden=true;
-  document.body.append(mdDock);
-  let drag=null;
-  mdDock.addEventListener("pointerdown",e=>{
-    const grip=e.target.closest(".grip");if(!grip)return;
-    const r=mdDock.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
-    grip.setPointerCapture?.(e.pointerId);mdDock.classList.add("drag");e.preventDefault();
-  });
-  mdDock.addEventListener("pointermove",e=>{
-    if(!drag||drag.id!==e.pointerId)return;
-    mdPos={x:drag.left+e.clientX-drag.x,y:drag.top+e.clientY-drag.y};mdPlace();
-  });
-  const endDrag=e=>{if(!drag||(e&&drag.id!==e.pointerId))return;drag=null;mdDock.classList.remove("drag");};
-  mdDock.addEventListener("pointerup",endDrag);mdDock.addEventListener("pointercancel",endDrag);
-  window.addEventListener("resize",()=>{fdFit();mdPlace();});
-  mdHostObserver=new MutationObserver(()=>mdSync());
-  // TradeCanvas mounts its native favourites bar in a body-level portal.
-  // Observe the page, not only the chart subtree, so it is hidden as soon as it appears.
-  mdHostObserver.observe(document.body,{childList:true,subtree:true});
-  mdSync();
+ if(odDock)return;
+ odDock=document.createElement("div");odDock.className="od-dock";odDock.setAttribute("role","toolbar");odDock.setAttribute("aria-label","Starred drawing tools");odDock.hidden=true;document.body.append(odDock);
+ let drag=null;
+ odDock.addEventListener("pointerdown",e=>{
+  if(!e.target.closest(".od-dock-grip"))return;
+  const r=odDock.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};odDock.classList.add("is-dragging");e.preventDefault();
+  odDock.setPointerCapture?.(e.pointerId);
+ });
+ odDock.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;odPos={left:drag.left+e.clientX-drag.x,top:drag.top+e.clientY-drag.y};odClampPosition();});
+ const end=e=>{if(!drag||(e&&drag.id!==e.pointerId))return;drag=null;odDock.classList.remove("is-dragging");};
+ odDock.addEventListener("pointerup",end);odDock.addEventListener("pointercancel",end);
+ odPageObserver=new MutationObserver(()=>odSync());odPageObserver.observe(document.body,{childList:true,subtree:true});
+ odObserver=new MutationObserver(()=>odSync());odSync();
+ window.addEventListener("resize",()=>{odFit();odClampPosition();odWake();});
 }
 
 
