@@ -1525,3 +1525,95 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
   backdrop-filter:blur(20px) saturate(1.5)!important;
   color-scheme:inherit;
 }
+
+
+/* Mobile More sheet refinement and matching Watchlist container surface. */
+@media(max-width:700px){
+  /* Give Watchlist the same contained glass treatment as the other mobile panels. */
+  #chart-container .tcw-dock-panel:has(.tcw-watchlist){
+    margin:10px!important;
+    width:calc(100% - 20px)!important;
+    max-width:none!important;
+    max-height:calc(100% - 20px)!important;
+    border:1px solid var(--dk-edge)!important;
+    border-radius:20px!important;
+    background:var(--dk-panel)!important;
+    box-shadow:inset 0 1px 0 var(--dk-hi),var(--dk-shadow)!important;
+    -webkit-backdrop-filter:blur(20px) saturate(1.5)!important;
+    backdrop-filter:blur(20px) saturate(1.5)!important;
+    overflow:hidden!important;
+  }
+  #chart-container .tcw-dock-panel:has(.tcw-watchlist) .tcw-watchlist{
+    background:transparent!important;
+    color:var(--dk-ink)!important;
+    border:0!important;
+    border-radius:inherit!important;
+    box-shadow:none!important;
+  }
+  #chart-container .tcw-watchlist-header{
+    background:transparent!important;
+    color:var(--dk-ink)!important;
+    border-color:var(--dk-edge)!important;
+  }
+
+  /* More is a compact, scrollable bottom sheet—not a full-screen takeover. */
+  .mobile-more-overlay{
+    align-items:flex-end;
+    justify-content:center;
+    padding:0 12px calc(10px + env(safe-area-inset-bottom));
+    box-sizing:border-box;
+    background:rgba(8,10,15,.42);
+    -webkit-backdrop-filter:blur(5px);
+    backdrop-filter:blur(5px);
+  }
+  .mobile-more-sheet{
+    width:min(560px,100%);
+    height:auto;
+    max-height:min(78dvh,720px);
+    min-height:0;
+    margin:0 auto;
+    border:1px solid var(--dk-edge);
+    border-radius:24px;
+    background:var(--dk-panel);
+    color:var(--dk-ink);
+    box-shadow:inset 0 1px 0 var(--dk-hi),var(--dk-shadow);
+    -webkit-backdrop-filter:blur(22px) saturate(1.45);
+    backdrop-filter:blur(22px) saturate(1.45);
+  }
+  .mobile-more-handle{margin:12px auto 13px;background:var(--dk-muted, #9298a5)}
+  .mobile-more-header{padding:0 20px 14px}
+  .mobile-more-header strong{font-size:20px;color:var(--dk-ink)}
+  .mobile-more-mark{
+    width:38px;height:38px;
+    background:color-mix(in srgb,#fe3a12 14%,transparent);
+    color:#fe3a12;font-size:16px;
+  }
+  .mobile-more-content{
+    min-height:0;
+    padding:0 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  .mobile-more-group{margin:0 0 20px}
+  .mobile-more-group h3{margin:0 0 9px;font-size:13px;color:var(--dk-muted,#9298a5)}
+  .mobile-more-card{
+    border:1px solid var(--dk-edge);
+    border-radius:16px;
+    background:color-mix(in srgb,var(--dk-panel) 88%,var(--dk-ink) 4%);
+    box-shadow:inset 0 1px 0 var(--dk-hi);
+  }
+  .mobile-more-row{
+    min-height:62px;
+    gap:16px;
+    padding:0 18px;
+    background:transparent;
+    color:var(--dk-ink);
+  }
+  .mobile-more-row:not(:first-child):after{
+    left:62px;
+    background:var(--dk-edge);
+  }
+  .mobile-more-icon{flex-basis:26px;width:26px;color:var(--dk-muted,#9298a5);font-size:22px}
+  .mobile-more-label{font-size:14px;font-weight:600;letter-spacing:-.01em}
+  .mobile-more-chevron{font-size:25px;color:var(--dk-muted,#9298a5)}
+  .mobile-more-toggle{width:72px;height:34px;padding:0 8px;font-size:10px}
+  .mobile-more-toggle:after{width:12px;height:12px}
+}
