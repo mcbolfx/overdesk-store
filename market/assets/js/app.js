@@ -496,12 +496,16 @@ function mdSync(){
   if(!mdDock)return;
   // The TradeCanvas favourites bar is only the action source. It remains in its
   // own portal; the sole visible toolbar is this Overdesk dock.
-  mdSource=document.querySelector(".tcw-portal .tcw-favorites-bar")||chartHost.querySelector(".tcw-favorites-bar");
+  // Hide every native bar: responsive remounts can leave more than one portal.
+  const nativeBars=[...document.querySelectorAll(".tcw-portal .tcw-favorites-bar, #chart-container .tcw-favorites-bar")];
+  nativeBars.forEach(bar=>{
+    bar.style.setProperty("display","none","important");
+    bar.style.setProperty("visibility","hidden","important");
+    bar.style.setProperty("pointer-events","none","important");
+    bar.setAttribute("aria-hidden","true");
+  });
+  mdSource=nativeBars[0]||chartHost.querySelector(".tcw-favorites-bar");
   if(mdSource){
-    mdSource.style.setProperty("display","none","important");
-    mdSource.style.setProperty("visibility","hidden","important");
-    mdSource.style.setProperty("pointer-events","none","important");
-    mdSource.setAttribute("aria-hidden","true");
     if(mdObservedSource!==mdSource){
       mdObserver?.disconnect();
       mdObservedSource=mdSource;
