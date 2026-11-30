@@ -482,18 +482,21 @@ let mdDock=null, mdSource=null, mdTools=[], mdPos=null, mdObserver=null, mdObser
 function mdName(button,index){return button.getAttribute("aria-label")||button.title||button.textContent.trim()||"Drawing tool "+(index+1);}
 function mdPlace(){
   if(!mdDock||mdDock.hidden)return;
-  const r=chartHost.getBoundingClientRect(), w=mdDock.offsetWidth,h=mdDock.offsetHeight;
+  const w=mdDock.offsetWidth,h=mdDock.offsetHeight;
   const mobile=window.matchMedia("(max-width: 700px)").matches;
-  const x=mobile?(r.width-w-10):(mdPos?mdPos.x:(r.width-w)/2);
-  const y=mobile?(r.height-h)/2:(mdPos?mdPos.y:56);
-  mdDock.style.left=Math.min(Math.max(8,x),Math.max(8,r.width-w-8))+"px";
-  mdDock.style.top=Math.min(Math.max(12,y),Math.max(12,r.height-h-12))+"px";
+  if(!mdPos) mdPos=mobile
+    ? {x:Math.max(8,window.innerWidth-w-12),y:Math.max(12,(window.innerHeight-h)/2)}
+    : {x:Math.max(8,(window.innerWidth-w)/2),y:96};
+  mdPos.x=Math.min(Math.max(8,mdPos.x),Math.max(8,window.innerWidth-w-8));
+  mdPos.y=Math.min(Math.max(8,mdPos.y),Math.max(8,window.innerHeight-h-8));
+  mdDock.style.left=mdPos.x+"px";
+  mdDock.style.top=mdPos.y+"px";
 }
 function mdSync(){
   if(!mdDock)return;
-  mdSource=chartHost.querySelector(".tcw-favorites-bar");
-  // Keep the native source bar in the DOM (the custom dock proxies its buttons),
-  // but never let it render as a second visible toolbar.
+  // The TradeCanvas favourites bar is only the action source. It remains in its
+  // own portal; the sole visible toolbar is this Overdesk dock.
+  mdSource=document.querySelector(".tcw-portal .tcw-favorites-bar")||chartHost.querySelector(".tcw-favorites-bar");
   if(mdSource){
     mdSource.style.setProperty("display","none","important");
     mdSource.style.setProperty("visibility","hidden","important");
@@ -506,38 +509,44 @@ function mdSync(){
       mdObserver.observe(mdSource,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
     }
   }else if(mdObservedSource){
-    mdObserver?.disconnect();
-    mdObservedSource=null;
+    mdObserver?.disconnect();mdObservedSource=null;
   }
   const sourceButtons=[...(mdSource?.querySelectorAll(".tcw-favorites-tool")||[])];
   const oldOrder=new Map(mdTools.map((x,i)=>[x.key,i]));
   const nextTools=sourceButtons.map((button,index)=>({key:button.getAttribute("data-tool")||button.getAttribute("aria-label")||button.title||String(index),button,name:mdName(button,index)}));
   nextTools.sort((a,b)=>(oldOrder.get(a.key)??9999)-(oldOrder.get(b.key)??9999));
-  const structureChanged=nextTools.length!==mdTools.length||nextTools.some((item,index)=>item.key!==mdTools[index]?.key||item.name!==mdTools[index]?.name||item.button!==mdTools[index]?.button);
+  const changed=nextTools.length!==mdTools.length||nextTools.some((item,index)=>item.key!==mdTools[index]?.key||item.name!==mdTools[index]?.name||item.button!==mdTools[index]?.button);
   mdTools=nextTools;
-  if(!structureChanged){
+  if(changed)renderFtb();
+  else {
     mdDock.hidden=!mdTools.length;
-    if(mdTools.length)mdDock.querySelectorAll(".ft-item").forEach((b,i)=>b.classList.toggle("on",mdTools[i].button.classList.contains("tcw-active")||mdTools[i].button.getAttribute("aria-pressed")==="true"));
-    return;
+    mdDock.querySelectorAll(".ft-item").forEach((b,i)=>b.classList.toggle("on",!!(mdTools[i]?.button.classList.contains("tcw-active")||mdTools[i]?.button.getAttribute("aria-pressed")==="true")));
+    mdPlace();
   }
-  renderFtb();
 }
 function renderFtb(){
   if(!mdDock)return;
   mdDock.hidden=!mdTools.length;
   if(!mdTools.length)return;
-  mdDock.innerHTML='<span class="grip" title="Drag to move">'+MD_GRIP+'</span>'+mdTools.map((item,i)=>{
+  mdDock.innerHTML='<span class="grip" title="Drag to move" aria-label="Drag toolbar">'+MD_GRIP+'</span>'+mdTools.map((item,i)=>{
     const svg=item.button.querySelector("svg");
-    return '<button class="ft-item" data-ft="'+i+'" aria-label="'+item.name.replace(/"/g,"&quot;")+'" title="'+item.name.replace(/"/g,"&quot;")+'"><span class="ft-tile"><span class="ft-face">'+(svg?svg.outerHTML:item.button.innerHTML)+'</span></span><span class="ft-label">'+item.name+'</span></button>';
+    return '<button type="button" class="ft-item" data-ft="'+i+'" aria-label="'+item.name.replace(/"/g,"&quot;")+'" title="'+item.name.replace(/"/g,"&quot;")+'"><span class="ft-tile"><span class="ft-face">'+(svg?svg.outerHTML:item.button.innerHTML)+'</span></span><span class="ft-label">'+item.name+'</span></button>';
   }).join("");
-  mdDock.querySelectorAll(".ft-item").forEach((b,i)=>b.classList.toggle("on",mdTools[i].button.classList.contains("tcw-active")||mdTools[i].button.getAttribute("aria-pressed")==="true"));
-  fdFit();mdPlace();fdSetup();
+  mdDock.querySelectorAll(".ft-item").forEach((b,i)=>{
+    b.classList.toggle("on",mdTools[i].button.classList.contains("tcw-active")||mdTools[i].button.getAttribute("aria-pressed")==="true");
+    b.addEventListener("click",()=>{if(mdTools[i]?.button)mdTools[i].button.click();});
+    b.addEventListener("pointerenter",e=>{fdIn=true;fdX=e.clientX;fdWake();});
+    b.addEventListener("pointermove",e=>{fdIn=true;fdX=e.clientX;fdWake();});
+    b.addEventListener("pointerleave",()=>{fdIn=false;fdWake();});
+  });
+  fdFit();fdPlace();fdSetup();
 }
 function fdFit(){
-  const el=mdDock,st=chartHost,n=mdTools.length;if(!n)return;
-  const k=Math.min(1,Math.max(.42,(st.clientWidth-14)/(44+44*n)));
-  FD.base=Math.round(36*k);FD.peak=Math.round(FD.base*1.5);FD.dist=120*k;FD.gap=Math.round(8*k);
-  el.style.setProperty("--fb",FD.base+"px");el.style.setProperty("--fg",FD.gap+"px");el.style.setProperty("--fp",Math.max(4,Math.round(8*k))+"px");
+  const n=mdTools.length;if(!n)return;
+  const mobile=window.matchMedia("(max-width: 700px)").matches;
+  const k=Math.min(1,Math.max(.62,(Math.min(window.innerWidth,window.innerHeight)-24)/(44+44*n)));
+  FD.base=Math.round((mobile?38:36)*k);FD.peak=Math.round(FD.base*1.5);FD.dist=120*k;FD.gap=Math.round(8*k);
+  mdDock.style.setProperty("--fb",FD.base+"px");mdDock.style.setProperty("--fg",FD.gap+"px");mdDock.style.setProperty("--fp",Math.max(5,Math.round(8*k))+"px");
 }
 const FD={base:36,peak:54,dist:120,k:150/.1,c:12/.1,hop:.4,hopT:.38,gap:8};
 const fdReduce=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -558,20 +567,27 @@ function fdTick(now){
 function fdWake(){if(!fdRaf){fdLast=performance.now();fdRaf=requestAnimationFrame(fdTick);}}
 function fdHopAt(i){if(fdReduce||i<0||fdH[i])return;const height=fdS[i]*FD.hop,g=8*height/(FD.hopT*FD.hopT),launch=g*FD.hopT/2;fdH[i]={lift:0,rise:launch,g,launch};fdWake();}
 function initMarketdeskDock(){
- // Use TradeCanvas's native favourites bar directly. The custom proxy dock
- // duplicated the same tools and is intentionally disabled.
- return;
+  if(mdDock)return;
+  mdDock=document.createElement("div");
+  mdDock.id="ftb";mdDock.setAttribute("role","toolbar");mdDock.setAttribute("aria-label","Starred drawing tools");mdDock.hidden=true;
+  document.body.append(mdDock);
+  let drag=null;
+  mdDock.addEventListener("pointerdown",e=>{
+    const grip=e.target.closest(".grip");if(!grip)return;
+    const r=mdDock.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+    grip.setPointerCapture?.(e.pointerId);mdDock.classList.add("drag");e.preventDefault();
+  });
+  mdDock.addEventListener("pointermove",e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    mdPos={x:drag.left+e.clientX-drag.x,y:drag.top+e.clientY-drag.y};mdPlace();
+  });
+  const endDrag=e=>{if(!drag||(e&&drag.id!==e.pointerId))return;drag=null;mdDock.classList.remove("drag");};
+  mdDock.addEventListener("pointerup",endDrag);mdDock.addEventListener("pointercancel",endDrag);
+  window.addEventListener("resize",()=>{fdFit();mdPlace();});
+  mdHostObserver=new MutationObserver(()=>mdSync());
+  mdHostObserver.observe(chartHost,{childList:true,subtree:true});
+  mdSync();
 }
-function fdBegin(){const g=fdDrag;if(!g)return;g.active=true;fdIn=false;fdWake();mdDock.classList.add("reorder");g.b.classList.add("lift");g.rest=fdItems.map(b=>b.offsetLeft+b.offsetWidth/2);g.step=g.rest.length>1?g.rest[1]-g.rest[0]:44;g.j=g.i;navigator.vibrate&&navigator.vibrate(8);}
-document.addEventListener("pointermove",e=>{
- const g=fdDrag;if(!g||e.pointerId!==g.id)return;
- if(!g.active){if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>8){clearTimeout(g.timer);fdDrag=null;}return;}
- const n=fdItems.length,c=Math.min(Math.max(g.rest[g.i]+e.clientX-g.x0,g.rest[0]),g.rest[n-1]);g.b.style.translate=(c-g.rest[g.i])+"px";
- let j=0;g.rest.forEach((r,k)=>{if(Math.abs(r-c)<Math.abs(g.rest[j]-c))j=k;});g.j=j;
- fdItems.forEach((b,k)=>{if(b!==g.b)b.style.translate=(g.i<j&&k>g.i&&k<=j)?-g.step+"px":(j<g.i&&k>=j&&k<g.i)?g.step+"px":"0px";});
-});
-const fdEnd=e=>{const g=fdDrag;if(!g||(e&&e.pointerId!==g.id))return;clearTimeout(g.timer);fdDrag=null;if(!g.active)return;fdSuppress=true;setTimeout(()=>{fdSuppress=false;},80);mdDock.classList.remove("reorder");if(g.j!==g.i){const [item]=mdTools.splice(g.i,1);mdTools.splice(g.j,0,item);renderFtb();}};
-document.addEventListener("pointerup",fdEnd);document.addEventListener("pointercancel",fdEnd);
 
 
 async function initMarketPlatform() {
