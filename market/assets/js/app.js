@@ -585,7 +585,9 @@ function initMarketdeskDock(){
   mdDock.addEventListener("pointerup",endDrag);mdDock.addEventListener("pointercancel",endDrag);
   window.addEventListener("resize",()=>{fdFit();mdPlace();});
   mdHostObserver=new MutationObserver(()=>mdSync());
-  mdHostObserver.observe(chartHost,{childList:true,subtree:true});
+  // TradeCanvas mounts its native favourites bar in a body-level portal.
+  // Observe the page, not only the chart subtree, so it is hidden as soon as it appears.
+  mdHostObserver.observe(document.body,{childList:true,subtree:true});
   mdSync();
 }
 
