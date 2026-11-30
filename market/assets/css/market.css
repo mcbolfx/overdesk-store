@@ -1264,3 +1264,14 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 .od-favorite-timeframes-bar{order:2;max-width:min(52vw,560px);flex:0 1 auto}
 .od-favorite-timeframes-bar:not([hidden]){min-height:32px}
 @media(max-width:700px){.od-favorite-timeframes-bar{max-width:calc(100vw - 112px);flex:1 1 auto}}
+
+/* Starred intervals reuse the existing native timeframe toolbar; never create a second bar. */
+.od-favorite-timeframes-bar{display:none!important}
+.tcw-tf-group.od-has-favorites{display:flex!important;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-ms-overflow-style:none}
+.tcw-tf-group.od-has-favorites::-webkit-scrollbar{display:none}
+.tcw-tf-group.od-has-favorites .od-favorite-timeframe{flex:0 0 auto;min-width:36px;height:32px;padding:0 9px;border:0;border-radius:8px;background:transparent;color:var(--tcw-text,#737985);font:600 12px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.tcw-tf-group.od-has-favorites .od-favorite-timeframe:hover{background:rgba(254,58,18,.09);color:#fe3a12}
+.tcw-tf-group.od-has-favorites .od-favorite-timeframe.is-current{background:#fe3a12;color:#fff}
+:root[data-theme="dark"] .tcw-tf-group.od-has-favorites .od-favorite-timeframe{color:#c4c8d0}
+:root[data-theme="dark"] .tcw-tf-group.od-has-favorites .od-favorite-timeframe.is-current{background:#fe3a12;color:#fff}
+@media(max-width:700px){.tcw-tf-group.od-has-favorites{max-width:calc(100vw - 112px);flex:1 1 auto;gap:3px}.tcw-tf-group.od-has-favorites .od-favorite-timeframe{height:30px;min-width:32px;padding:0 7px}}
