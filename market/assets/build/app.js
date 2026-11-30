@@ -6,7 +6,8 @@ const Oe="modulepreload",Ue=function(t){return"/"+t},ye={},We=function(e,n,o){le
         <button type="button" data-unit="m">m</button>
         <button type="button" data-unit="h">h</button>
         <button type="button" data-unit="d">d</button>
-        <button type="button" data-unit="w">w</button><button type="button" data-unit="M">M</button>
+        <button type="button" data-unit="w">w</button>
+        <button type="button" data-unit="M">M</button>
       </div>
     </div>
     <p class="od-custom-description">Type a number</p>
