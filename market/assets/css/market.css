@@ -1173,3 +1173,22 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
    its hidden button nodes remain callable by the Overdesk dock. */
 html body .tcw-root.tcw-portal,
 html body .tcw-portal{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+
+/* Overdesk dock follows the page theme; light mode must not retain dark glass. */
+:root[data-theme="light"] .od-dock{
+ background:rgba(240,240,243,.88);
+ color:#27272a;
+ box-shadow:inset 0 0 0 1px rgba(24,24,27,.09),inset 0 1px 0 rgba(255,255,255,.96),0 22px 44px -22px rgba(24,24,27,.28),0 6px 16px -10px rgba(24,24,27,.14);
+}
+:root[data-theme="light"] .od-dock-grip{color:rgba(39,39,42,.52);}
+:root[data-theme="light"] .od-dock-face{
+ background:linear-gradient(180deg,#ffffff 0%,#f4f4f5 100%);
+ color:#27272a;
+ box-shadow:inset 0 0 0 1px rgba(24,24,27,.10),inset 0 1px 0 #ffffff,0 4px 10px -5px rgba(24,24,27,.22);
+}
+:root[data-theme="light"] .od-dock-item:active .od-dock-face{filter:brightness(.92);}
+:root[data-theme="light"] .od-dock-item:focus-visible .od-dock-face{outline-color:#71717a;}
+:root[data-theme="light"] .od-dock-label{
+ background:rgba(255,255,255,.96);color:#18181b;
+ box-shadow:inset 0 0 0 1px rgba(24,24,27,.09),0 8px 20px -8px rgba(24,24,27,.18);
+}
