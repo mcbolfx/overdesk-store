@@ -29,18 +29,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out Overdesk
-        uses: actions/checkout@v4
+        # actions/checkout v4.2.2 (verified immutable commit)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        # actions/setup-node v4.4.0 (verified immutable commit)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
 
-      - name: Get TradeCanvas fork
-        run: git clone --depth 1 https://github.com/mcbolfx/tradecanvas.git .tradecanvas
+      - name: Fetch reviewed TradeCanvas commit
+        run: |
+          git init .tradecanvas
+          git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
+          git -C .tradecanvas fetch --depth 1 origin b457668edddd74f840e149df1a8c69f5bc0af81a
+          git -C .tradecanvas checkout --detach FETCH_HEAD
 
       - name: Install bundler
         run: npm install --no-save vite@6.4.1
