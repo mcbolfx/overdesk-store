@@ -1511,3 +1511,17 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
   background:color-mix(in srgb,#fe3a12 12%,transparent)!important;
   color:var(--dk-ink)!important;
 }
+
+/* Selected drawing properties toolbar: match the Chart Settings glass container.
+   Keep the native absolute positioning, dimensions, controls and interactions intact. */
+:root #chart-container .tcw-root .tcw-sel-toolbar{
+  background:var(--dk-panel)!important;
+  background-color:var(--dk-panel)!important;
+  color:var(--dk-ink)!important;
+  border:1px solid var(--dk-edge)!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 1px 0 var(--dk-hi),var(--dk-shadow)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.5)!important;
+  backdrop-filter:blur(20px) saturate(1.5)!important;
+  color-scheme:inherit;
+}
