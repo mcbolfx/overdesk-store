@@ -45,7 +45,7 @@ jobs:
         run: |
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
-          git -C .tradecanvas fetch --depth 1 origin fab2409644ad0b7a4a865e979205c95e801200d0
+          git -C .tradecanvas fetch --depth 1 origin e334fa9fce76ac1c1e39b2ee8d14f964dd9514c6
           git -C .tradecanvas checkout --detach FETCH_HEAD
 
       - name: Install bundler
