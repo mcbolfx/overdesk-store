@@ -1257,3 +1257,10 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
   .od-favorite-timeframes-bar{max-width:calc(100vw - 112px);flex:1 1 auto;gap:3px}
   .od-favorite-timeframe{height:30px;min-width:32px;padding:0 7px}
 }
+
+
+/* Keep the native interval row out of the way while favourites occupy its toolbar slot. */
+.tcw-tf-group[hidden]{display:none!important}
+.od-favorite-timeframes-bar{order:2;max-width:min(52vw,560px);flex:0 1 auto}
+.od-favorite-timeframes-bar:not([hidden]){min-height:32px}
+@media(max-width:700px){.od-favorite-timeframes-bar{max-width:calc(100vw - 112px);flex:1 1 auto}}
