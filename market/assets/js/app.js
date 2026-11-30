@@ -294,6 +294,7 @@ function openTimeframeMenu(anchor) {
       event.stopPropagation();
       toggleFavoriteTimeframe(value);
       renderMenuContents();
+      placeFavoriteTimeframeBar();
     });
     tile.append(item, star);
     return tile;
@@ -353,6 +354,63 @@ function openTimeframeMenu(anchor) {
   timeframeDismiss = dismiss;
   document.addEventListener("pointerdown", dismiss, true);
   document.addEventListener("keydown", dismiss, true);
+}
+
+
+let favoriteTimeframeBar = null;
+function ensureFavoriteTimeframeBar() {
+  if (favoriteTimeframeBar?.isConnected) return favoriteTimeframeBar;
+  favoriteTimeframeBar = document.createElement("div");
+  favoriteTimeframeBar.className = "od-favorite-timeframes-bar";
+  favoriteTimeframeBar.setAttribute("role", "group");
+  favoriteTimeframeBar.setAttribute("aria-label", "Favourite chart timeframes");
+  return favoriteTimeframeBar;
+}
+function renderFavoriteTimeframeBar() {
+  const bar = ensureFavoriteTimeframeBar();
+  bar.replaceChildren();
+  const favorites = getFavoriteTimeframes();
+  favorites.forEach(value => {
+    const option = getAllTimeframes().find(item => item[0] === value);
+    if (!option) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "od-favorite-timeframe";
+    button.textContent = value;
+    button.title = option[1];
+    button.setAttribute("aria-label", "Set chart timeframe to " + option[1]);
+    if (widget?.getTimeframe?.() === value) button.classList.add("is-current");
+    button.addEventListener("click", async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!widget) return;
+      try {
+        await widget.setTimeframe(value);
+        bar.querySelectorAll(".od-favorite-timeframe").forEach(item => item.classList.toggle("is-current", item === button));
+      } catch (error) {
+        console.error("Unable to set favourite timeframe", error);
+      }
+    });
+    bar.append(button);
+  });
+  bar.hidden = favorites.length === 0;
+  return bar;
+}
+function placeFavoriteTimeframeBar() {
+  const bar = renderFavoriteTimeframeBar();
+  const group = chartHost.querySelector(".tcw-tf-group") || document.querySelector("#mobile-timeframes .tcw-tf-group");
+  const mobile = window.matchMedia("(max-width: 700px)").matches;
+  const mobileSlot = document.querySelector("#mobile-timeframes");
+  const desktopToolbar = chartHost.querySelector(".tcw-toolbar");
+  if (mobile && mobileSlot) {
+    const menuButton = document.querySelector("#mobile-timeframe-menu");
+    if (menuButton?.parentElement === mobileSlot) menuButton.insertAdjacentElement("afterend", bar);
+    else mobileSlot.prepend(bar);
+  } else if (desktopToolbar && group?.parentElement === desktopToolbar) {
+    desktopToolbar.insertBefore(bar, group);
+  } else if (desktopToolbar) {
+    desktopToolbar.append(bar);
+  }
 }
 
 function getStarredTimeframes() {
@@ -552,6 +610,7 @@ function setupMobileNavigation() {
         timeframeSlot.append(timeframeGroup);
       } else destination.insertBefore(timeframeGroup, destination.children[2] || null);
     }
+    placeFavoriteTimeframeBar();
   };
   const menuButton = $("#mobile-timeframe-menu");
   menuButton?.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openTimeframeMenu(menuButton); });
