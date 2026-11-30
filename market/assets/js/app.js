@@ -578,8 +578,19 @@ document.addEventListener("pointerup",fdEnd);document.addEventListener("pointerc
 async function initMarketPlatform() {
   if (widget) return widget;
   try {
-    // Load TradeCanvas only after the page controls and shell are responsive.
+    // Give the page shell two frames before evaluating the large chart bundle.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // Load the chart during an idle period where supported. The timeout prevents
+    // a busy browser from leaving the chart waiting forever.
+    if (typeof window.requestIdleCallback === "function") {
+      await new Promise(resolve => window.requestIdleCallback(resolve, { timeout: 1400 }));
+    } else {
+      await new Promise(resolve => window.setTimeout(resolve, 220));
+    }
     const { ChartWidget } = await import("@tradecanvas/chart/widget");
+    // Yield once more between module evaluation and the synchronous widget
+    // constructor so the browser can process already queued input.
+    await new Promise(resolve => requestAnimationFrame(resolve));
     if (widget) return widget;
     widget = new ChartWidget(chartHost, {
       symbol: "1HZ100V",
