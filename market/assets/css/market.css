@@ -1275,3 +1275,12 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 :root[data-theme="dark"] .tcw-tf-group.od-has-favorites .od-favorite-timeframe{color:#c4c8d0}
 :root[data-theme="dark"] .tcw-tf-group.od-has-favorites .od-favorite-timeframe.is-current{background:#fe3a12;color:#fff}
 @media(max-width:700px){.tcw-tf-group.od-has-favorites{max-width:calc(100vw - 112px);flex:1 1 auto;gap:3px}.tcw-tf-group.od-has-favorites .od-favorite-timeframe{height:30px;min-width:32px;padding:0 7px}}
+
+/* Keep large custom timeframe values fully visible on desktop and mobile. */
+.od-custom-entry{width:100%;min-width:0;gap:10px;justify-content:center;overflow:visible}
+.od-custom-number{display:block;flex:0 0 104px;width:104px;min-width:104px;max-width:104px;box-sizing:border-box;padding:0 5px;font-size:60px;line-height:1.08;letter-spacing:-2px;text-align:center;overflow:visible}
+.od-custom-number::-webkit-inner-spin-button,.od-custom-number::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.od-custom-number{-moz-appearance:textfield;appearance:textfield}
+.od-custom-units{flex:0 0 auto;gap:3px}
+.od-custom-units button{min-width:34px;padding:9px 8px}
+@media(max-width:380px){.od-custom-entry{gap:5px}.od-custom-number{flex-basis:94px;width:94px;min-width:94px;max-width:94px;font-size:54px}.od-custom-units button{min-width:30px;padding:8px 6px;font-size:17px}}
