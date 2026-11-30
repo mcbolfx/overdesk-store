@@ -501,6 +501,17 @@ function initMarketdeskDock(){
  const resize=new ResizeObserver(()=>{if(!mdTools.length)return;const was=FD.base;fdFit();if(FD.base!==was)fdSetup();mdPlace();});resize.observe(chartHost);
  mdObserver=new MutationObserver(records=>{if(records.some(record=>!mdDock.contains(record.target)))mdSync();});
  mdObserver.observe(chartHost,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-pressed","hidden"]});
+ mdDock.addEventListener("pointerdown",e=>{
+  const b=e.target.closest(".ft-item");if(b&&e.button===0){fdDrag={b,i:fdItems.indexOf(b),x0:e.clientX,y0:e.clientY,active:false,id:e.pointerId};fdDrag.timer=setTimeout(fdBegin,260);return;}
+  if(!e.target.closest(".grip"))return;
+  const el=mdDock,r=el.getBoundingClientRect(),s=chartHost.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+  el.setPointerCapture(e.pointerId);el.classList.add("drag");e.preventDefault();
+  const mv=ev=>{mdPos={x:Math.min(Math.max(0,ev.clientX-s.left-dx),s.width-el.offsetWidth),y:Math.min(Math.max(0,ev.clientY-s.top-dy),s.height-el.offsetHeight)};el.style.left=mdPos.x+"px";el.style.top=mdPos.y+"px";};
+  const up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.classList.remove("drag");};el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);
+ });
+ mdDock.addEventListener("click",e=>{
+  if(fdSuppress)return;const b=e.target.closest("[data-ft]");if(!b)return;const i=Number(b.dataset.ft),item=mdTools[i];fdHopAt(fdItems.indexOf(b));item?.button.click();
+ });
  mdSync();
 }
 let fdDrag=null,fdSuppress=false;
@@ -514,17 +525,7 @@ document.addEventListener("pointermove",e=>{
 });
 const fdEnd=e=>{const g=fdDrag;if(!g||(e&&e.pointerId!==g.id))return;clearTimeout(g.timer);fdDrag=null;if(!g.active)return;fdSuppress=true;setTimeout(()=>{fdSuppress=false;},80);mdDock.classList.remove("reorder");if(g.j!==g.i){const [item]=mdTools.splice(g.i,1);mdTools.splice(g.j,0,item);renderFtb();}};
 document.addEventListener("pointerup",fdEnd);document.addEventListener("pointercancel",fdEnd);
-mdDock.addEventListener("pointerdown",e=>{
- const b=e.target.closest(".ft-item");if(b&&e.button===0){fdDrag={b,i:fdItems.indexOf(b),x0:e.clientX,y0:e.clientY,active:false,id:e.pointerId};fdDrag.timer=setTimeout(fdBegin,260);return;}
- if(!e.target.closest(".grip"))return;
- const el=mdDock,r=el.getBoundingClientRect(),s=chartHost.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
- el.setPointerCapture(e.pointerId);el.classList.add("drag");e.preventDefault();
- const mv=ev=>{mdPos={x:Math.min(Math.max(0,ev.clientX-s.left-dx),s.width-el.offsetWidth),y:Math.min(Math.max(0,ev.clientY-s.top-dy),s.height-el.offsetHeight)};el.style.left=mdPos.x+"px";el.style.top=mdPos.y+"px";};
- const up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.classList.remove("drag");};el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);
-});
-mdDock.addEventListener("click",e=>{
- if(fdSuppress)return;const b=e.target.closest("[data-ft]");if(!b)return;const i=Number(b.dataset.ft),item=mdTools[i];fdHopAt(fdItems.indexOf(b));item?.button.click();
-});
+
 
 async function startConnection() {
   if (connecting) return;
