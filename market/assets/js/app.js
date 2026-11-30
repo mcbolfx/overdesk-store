@@ -130,6 +130,58 @@ function closeDial() {
   dial.hidden = true;
   dial.replaceChildren();
 }
+
+let timeframeMenu = null;
+function closeTimeframeMenu() {
+  timeframeMenu?.remove();
+  timeframeMenu = null;
+}
+function openTimeframeMenu(anchor) {
+  if (!widget || !anchor) return;
+  if (timeframeMenu) { closeTimeframeMenu(); return; }
+  const menu = document.createElement("div");
+  menu.className = "od-timeframe-menu";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", "Select chart timeframe");
+  const current = widget.getTimeframe?.();
+  TIMEFRAMES.forEach(([value, label]) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "od-timeframe-option";
+    item.setAttribute("role", "menuitem");
+    item.textContent = value;
+    item.title = label;
+    item.setAttribute("aria-label", label);
+    if (value === current) {
+      item.classList.add("is-current");
+      item.setAttribute("aria-current", "true");
+    }
+    item.addEventListener("click", async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      try { await widget.setTimeframe(value); }
+      finally { closeTimeframeMenu(); }
+    });
+    menu.append(item);
+  });
+  document.body.append(menu);
+  timeframeMenu = menu;
+  const rect = anchor.getBoundingClientRect();
+  const width = Math.max(190, Math.min(260, window.innerWidth - 24));
+  menu.style.width = width + "px";
+  menu.style.left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)) + "px";
+  menu.style.top = Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - menu.offsetHeight - 12)) + "px";
+  requestAnimationFrame(() => menu.classList.add("is-open"));
+  const dismiss = event => {
+    if (event.type === "keydown" && event.key !== "Escape") return;
+    if (event.type === "pointerdown" && (menu.contains(event.target) || anchor.contains(event.target))) return;
+    closeTimeframeMenu();
+    document.removeEventListener("pointerdown", dismiss, true);
+    document.removeEventListener("keydown", dismiss, true);
+  };
+  document.addEventListener("pointerdown", dismiss, true);
+  document.addEventListener("keydown", dismiss, true);
+}
 function getStarredTimeframes() {
   // TradeCanvas renders only pinned intervals in this group; the full interval
   // picker is deliberately not used here.
@@ -334,7 +386,7 @@ function setupMobileNavigation() {
     }
   };
   const menuButton = $("#mobile-timeframe-menu");
-  menuButton?.addEventListener("click", () => chartHost.querySelector('[data-role="timeframes"]')?.click());
+  menuButton?.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openTimeframeMenu(menuButton); });
   const sync = () => {
     placeTimeframes();
     placeClock();
@@ -746,6 +798,13 @@ async function startConnection() {
 }
 
 chartHost.addEventListener("click", event => {
+  const timeframeControl = event.target.closest('[data-role="timeframes"]');
+  if (timeframeControl) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    openTimeframeMenu(timeframeControl);
+    return;
+  }
   const symbolControl = event.target.closest('[data-role="symbol"]');
   if (!symbolControl) return;
   event.preventDefault();
