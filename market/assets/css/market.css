@@ -1218,3 +1218,18 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 :root[data-theme="dark"] .od-custom-number{color:#f5f5f6;border-color:#f5f5f6}
 :root[data-theme="dark"] .od-custom-units button.is-selected{background:#343944;color:#fff}
 :root[data-theme="dark"] .od-custom-description,:root[data-theme="dark"] .od-custom-back{color:#b9bdc7}
+
+
+/* Favourite timeframe controls */
+.od-timeframe-menu{grid-template-columns:1fr;gap:8px;max-height:min(72vh,480px)}
+.od-timeframe-section-title{font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#858b96;padding:4px 2px 0}
+.od-timeframe-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.od-timeframe-tile{position:relative;min-width:0}
+.od-timeframe-tile .od-timeframe-option{width:100%;padding:0 22px 0 4px}
+.od-timeframe-star{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:22px;height:26px;display:grid;place-items:center;padding:0;border:0;background:transparent;color:#a2a6af;cursor:pointer;border-radius:6px}
+.od-timeframe-star svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.od-timeframe-star.is-favorite{color:#f59e0b}
+.od-timeframe-star.is-favorite svg{fill:currentColor}
+.od-timeframe-star:hover{background:rgba(245,158,11,.12);color:#f59e0b}
+.od-timeframe-custom{width:100%;margin-top:3px;text-align:center}
+:root[data-theme="dark"] .od-timeframe-section-title{color:#a4aab5}
