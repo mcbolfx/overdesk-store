@@ -1428,3 +1428,86 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
   background:color-mix(in srgb,#fe3a12 12%,transparent)!important;
   color:var(--dk-ink)!important;
 }
+
+
+/* Overdesk Market — unified glass surface for interface containers.
+   The starred timeframe rail/dock and Market Watchlist are intentionally exempt.
+   This is presentation-only: no positioning, sizing, event, or interaction rules. */
+:root .tcw-root :is(
+  .tcw-modal,
+  .tcw-dropdown,
+  .tcw-dropdown-panel,
+  .tcw-menu,
+  .tcw-popover,
+  .tcw-popup,
+  .tcw-floating-panel,
+  .tcw-dialog,
+  [role="dialog"],
+  [role="menu"]
+):not(.tcw-watchlist):not(.tcw-dock):not(.tcw-dock-rail):not(.tcw-toolbar):not(.tcw-tf-group),
+:root .tcw-portal :is(
+  .tcw-modal,
+  .tcw-dropdown,
+  .tcw-dropdown-panel,
+  .tcw-menu,
+  .tcw-popover,
+  .tcw-popup,
+  .tcw-floating-panel,
+  .tcw-dialog,
+  [role="dialog"],
+  [role="menu"]
+):not(.tcw-watchlist):not(.tcw-dock):not(.tcw-dock-rail):not(.tcw-toolbar):not(.tcw-tf-group),
+:root :is(
+  .od-custom-timeframe,
+  .od-timeframe-menu,
+  .mobile-ask-card
+){
+  background:var(--dk-panel)!important;
+  color:var(--dk-ink)!important;
+  border:1px solid var(--dk-edge)!important;
+  border-radius:14px!important;
+  box-shadow:inset 0 1px 0 var(--dk-hi),var(--dk-shadow)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.5)!important;
+  backdrop-filter:blur(20px) saturate(1.5)!important;
+  color-scheme:inherit;
+}
+/* Nested layout regions stay visually quiet; the parent owns the glass surface. */
+:root .tcw-root :is(
+  .tcw-modal-header,.tcw-modal-body,.tcw-modal-footer,
+  .tcw-dropdown-header,.tcw-dropdown-body,.tcw-menu-section,
+  .tcw-popover-header,.tcw-popover-body
+),
+:root .tcw-portal :is(
+  .tcw-modal-header,.tcw-modal-body,.tcw-modal-footer,
+  .tcw-dropdown-header,.tcw-dropdown-body,.tcw-menu-section,
+  .tcw-popover-header,.tcw-popover-body
+){
+  background:transparent!important;
+  box-shadow:none!important;
+}
+/* Shared hover treatment for actions inside glass containers. */
+:root .tcw-root :is(
+  .tcw-dropdown,.tcw-dropdown-panel,.tcw-menu,.tcw-popover,.tcw-popup,
+  .tcw-floating-panel,.tcw-dialog,[role="dialog"],[role="menu"]
+):not(.tcw-watchlist):not(.tcw-dock):not(.tcw-dock-rail):not(.tcw-toolbar):not(.tcw-tf-group)
+:is(button,[role="menuitem"],a),
+:root .tcw-portal :is(
+  .tcw-dropdown,.tcw-dropdown-panel,.tcw-menu,.tcw-popover,.tcw-popup,
+  .tcw-floating-panel,.tcw-dialog,[role="dialog"],[role="menu"]
+):not(.tcw-watchlist):not(.tcw-dock):not(.tcw-dock-rail):not(.tcw-toolbar):not(.tcw-tf-group)
+:is(button,[role="menuitem"],a){
+  border-color:var(--dk-edge);
+}
+:root .tcw-root :is(
+  .tcw-dropdown,.tcw-dropdown-panel,.tcw-menu,.tcw-popover,.tcw-popup,
+  .tcw-floating-panel,.tcw-dialog,[role="dialog"],[role="menu"]
+):not(.tcw-watchlist):not(.tcw-dock):not(.tcw-dock-rail):not(.tcw-toolbar):not(.tcw-tf-group)
+:is(button,[role="menuitem"],a):hover,
+:root .tcw-portal :is(
+  .tcw-dropdown,.tcw-dropdown-panel,.tcw-menu,.tcw-popover,.tcw-popup,
+  .tcw-floating-panel,.tcw-dialog,[role="dialog"],[role="menu"]
+):not(.tcw-watchlist):not(.tcw-dock):not(.tcw-dock-rail):not(.tcw-toolbar):not(.tcw-tf-group)
+:is(button,[role="menuitem"],a):hover{
+  background:color-mix(in srgb,#fe3a12 12%,transparent)!important;
+  color:var(--dk-ink)!important;
+}
