@@ -398,24 +398,21 @@ function renderFavoriteTimeframeBar() {
 }
 function placeFavoriteTimeframeBar() {
   const bar = renderFavoriteTimeframeBar();
-  const favorites = getFavoriteTimeframes();
   const group = chartHost.querySelector(".tcw-tf-group") || document.querySelector("#mobile-timeframes .tcw-tf-group");
-  const mobile = window.matchMedia("(max-width: 700px)").matches;
-  const mobileSlot = document.querySelector("#mobile-timeframes");
-  const desktopToolbar = chartHost.querySelector(".tcw-toolbar");
+  if (!group) return;
 
-  // The favourites strip takes the native interval row's place, rather than
-  // sitting beside it and leaving two competing sets of intervals visible.
-  if (group) group.hidden = favorites.length > 0;
-
-  if (mobile && mobileSlot) {
-    const menuButton = document.querySelector("#mobile-timeframe-menu");
-    if (menuButton?.parentElement === mobileSlot) menuButton.insertAdjacentElement("afterend", bar);
-    else mobileSlot.prepend(bar);
-  } else if (desktopToolbar && group?.parentElement === desktopToolbar) {
-    desktopToolbar.insertBefore(bar, group);
-  } else if (desktopToolbar) {
-    desktopToolbar.append(bar);
+  // Reuse the chart's original timeframe row as the only visible toolbar.
+  // Preserve its native buttons so they can be restored when all favourites are removed.
+  if (getFavoriteTimeframes().length) {
+    if (!group._odNativeTimeframeNodes) group._odNativeTimeframeNodes = [...group.childNodes];
+    group.replaceChildren(...[...bar.childNodes]);
+    group.hidden = false;
+    group.classList.add("od-has-favorites");
+  } else if (group._odNativeTimeframeNodes) {
+    group.replaceChildren(...group._odNativeTimeframeNodes);
+    delete group._odNativeTimeframeNodes;
+    group.classList.remove("od-has-favorites");
+    group.hidden = false;
   }
 }
 function getStarredTimeframes() {
