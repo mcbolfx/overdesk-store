@@ -404,7 +404,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
 #ftb .ft-item:focus-visible .ft-label{opacity:1;transform:translate(-50%,0)}
 @media(hover:hover){#ftb .ft-item:hover .ft-label{opacity:1;transform:translate(-50%,0)}}
 #chart-container{position:relative}
-#chart-container .tcw-favorites-bar{display:none!important}
+#chart-container .tcw-favorites-bar,#chart-container .tcw-root .tcw-favorites-bar{display:none!important;visibility:hidden!important;pointer-events:none!important}
 /* Keep the desktop drawing toolbar compact and contiguous at every browser zoom.
    The widget's internal responsive breakpoint can otherwise distribute tool groups
    across the full sidebar height when the effective CSS viewport gets narrow. */
