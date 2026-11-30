@@ -83,12 +83,15 @@
         show("Connecting to live markets", "The chart workspace loaded. Waiting for Deriv market data…");
       }, { once: true });
       window.addEventListener("error", event => {
-        const location = event.filename ? " (" + event.filename.split("/").pop() + (event.lineno ? ":" + event.lineno : "") + ")" : "";
-        show("Market startup error", (event.message || "A JavaScript resource failed to load.") + location);
+        const file = event.filename ? event.filename.split("/").pop() : "unknown file";
+        const location = event.filename ? " (" + file + (event.lineno ? ":" + event.lineno : "") + (event.colno ? ":" + event.colno : "") + ")" : "";
+        const stack = event.error && event.error.stack ? "\\n" + String(event.error.stack).split("\\n").slice(0, 4).join("\\n") : "";
+        show("Market startup error", (event.message || "A JavaScript resource failed to load.") + location + stack);
       });
       window.addEventListener("unhandledrejection", event => {
         const reason = event.reason && event.reason.message ? event.reason.message : String(event.reason || "Unknown startup error");
-        show("Market startup error", reason);
+        const stack = event.reason && event.reason.stack ? "\\n" + String(event.reason.stack).split("\\n").slice(0, 4).join("\\n") : "";
+        show("Market startup error", reason + stack);
       });
       window.setTimeout(() => {
         if (!appStarted && !window.__OVERDESK_MARKET_APP_STARTED__) {
