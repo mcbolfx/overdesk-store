@@ -136,6 +136,77 @@ function closeTimeframeMenu() {
   timeframeMenu?.remove();
   timeframeMenu = null;
 }
+
+function openCustomTimeframeDialog() {
+  closeTimeframeMenu();
+  const panel = document.createElement("section");
+  panel.className = "od-custom-timeframe";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Custom timeframe");
+  panel.innerHTML = `
+    <button type="button" class="od-custom-back">‹ Sizes</button>
+    <div class="od-custom-entry">
+      <input class="od-custom-number" type="number" min="1" max="9999" step="1" value="0" inputmode="numeric" aria-label="Timeframe amount">
+      <div class="od-custom-units" role="group" aria-label="Timeframe unit">
+        <button type="button" data-unit="m">m</button>
+        <button type="button" data-unit="h">h</button>
+        <button type="button" data-unit="d">d</button>
+        <button type="button" data-unit="w">w</button>
+      </div>
+    </div>
+    <p class="od-custom-description">Type a number</p>
+    <button type="button" class="od-custom-apply" disabled>Use timeframe</button>
+  `;
+  document.body.append(panel);
+  timeframeMenu = panel;
+  let unit = "m";
+  const input = panel.querySelector(".od-custom-number");
+  const description = panel.querySelector(".od-custom-description");
+  const apply = panel.querySelector(".od-custom-apply");
+  const units = [...panel.querySelectorAll("[data-unit]")];
+  const update = () => {
+    const amount = Number(input.value);
+    const valid = Number.isInteger(amount) && amount >= 1 && amount <= 9999;
+    const value = valid ? amount + unit : "";
+    const names = {m:"minute",h:"hour",d:"day",w:"week"};
+    description.textContent = valid ? amount + " " + names[unit] + (amount === 1 ? "" : "s") : "Type a number";
+    apply.disabled = !valid;
+    apply.textContent = valid ? "Use " + value + " ↵" : "↵";
+  };
+  units.forEach(button => button.addEventListener("click", () => {
+    unit = button.dataset.unit;
+    units.forEach(item => item.classList.toggle("is-selected", item === button));
+    update();
+  }));
+  units[0].classList.add("is-selected");
+  input.addEventListener("input", update);
+  panel.querySelector(".od-custom-back").addEventListener("click", () => {
+    closeTimeframeMenu();
+    openTimeframeMenu(document.querySelector('[data-role="timeframes"]') || document.querySelector("#mobile-timeframe-menu"));
+  });
+  apply.addEventListener("click", async () => {
+    const amount = Number(input.value);
+    if (!Number.isInteger(amount) || amount < 1 || amount > 9999 || !widget) return;
+    apply.disabled = true;
+    try {
+      await widget.setTimeframe(amount + unit);
+      closeTimeframeMenu();
+    } catch (error) {
+      description.textContent = "Unable to apply this timeframe";
+      apply.disabled = false;
+    }
+  });
+  const dismiss = event => {
+    if (event.type === "keydown" && event.key !== "Escape") return;
+    if (event.type === "pointerdown" && panel.contains(event.target)) return;
+    closeTimeframeMenu();
+    document.removeEventListener("pointerdown", dismiss, true);
+    document.removeEventListener("keydown", dismiss, true);
+  };
+  document.addEventListener("pointerdown", dismiss, true);
+  document.addEventListener("keydown", dismiss, true);
+  requestAnimationFrame(() => input.focus());
+}
 function openTimeframeMenu(anchor) {
   if (!widget || !anchor) return;
   if (timeframeMenu) { closeTimeframeMenu(); return; }
@@ -164,6 +235,16 @@ function openTimeframeMenu(anchor) {
     });
     menu.append(item);
   });
+  const custom = document.createElement("button");
+  custom.type = "button";
+  custom.className = "od-timeframe-option od-timeframe-custom";
+  custom.textContent = "Custom";
+  custom.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    openCustomTimeframeDialog();
+  });
+  menu.append(custom);
   document.body.append(menu);
   timeframeMenu = menu;
   const rect = anchor.getBoundingClientRect();
