@@ -154,11 +154,11 @@ function openCustomTimeframeDialog() {
     <div class="od-custom-entry">
       <input class="od-custom-number" type="number" min="1" max="9999" step="1" value="0" inputmode="numeric" aria-label="Timeframe amount">
       <div class="od-custom-units" role="group" aria-label="Timeframe unit">
-        <button type="button" data-unit="m">m</button>
-        <button type="button" data-unit="h">h</button>
-        <button type="button" data-unit="d">d</button>
-        <button type="button" data-unit="w">w</button>
-        <button type="button" data-unit="M">M</button>
+        <button type="button" data-unit="m">M</button>
+        <button type="button" data-unit="h">H</button>
+        <button type="button" data-unit="d">D</button>
+        <button type="button" data-unit="w">W</button>
+        <button type="button" data-unit="M">MN</button>
       </div>
     </div>
     <p class="od-custom-description">Type a number</p>
@@ -178,7 +178,7 @@ function openCustomTimeframeDialog() {
     const names = {m:"minute",h:"hour",d:"day",w:"week",M:"month"};
     description.textContent = valid ? amount + " " + names[unit] + (amount === 1 ? "" : "s") : "Type a number";
     apply.disabled = !valid;
-    apply.textContent = valid ? "Use " + value + " ↵" : "↵";
+    apply.textContent = valid ? "Use " + formatTimeframe(value) + " ↵" : "↵";
   };
   units.forEach(button => button.addEventListener("click", () => {
     unit = button.dataset.unit;
@@ -238,7 +238,27 @@ function getAllTimeframes() {
 }
 function getFavoriteTimeframes() {
   const valid = new Set(getAllTimeframes().map(item => item[0]));
-  return readTimeframeList(TIMEFRAME_FAVORITES_KEY).filter((value, index, list) => valid.has(value) && list.indexOf(value) === index);
+  return readTimeframeList(TIMEFRAME_FAVORITES_KEY)
+    .filter((value, index, list) => valid.has(value) && list.indexOf(value) === index)
+    .sort(compareTimeframes);
+}
+function compareTimeframes(a, b) {
+  const rank = value => {
+    const match = String(value).match(/^(\\d+)(m|h|d|w|M)$/);
+    if (!match) return [99, 0];
+    const order = {m:0,h:1,d:2,w:3,M:4};
+    return [order[match[2]], Number(match[1])];
+  };
+  const x = rank(a), y = rank(b);
+  return x[0] - y[0] || x[1] - y[1];
+}
+function formatTimeframe(value) {
+  const match = String(value).match(/^(\\d+)(m|h|d|w|M)$/);
+  if (!match) return value;
+  const amount = Number(match[1]);
+  const formats = {m:"M" + amount,h:"H" + amount,d:"D" + amount,w:"W" + amount,M:amount === 1 ? "MN" : "MN" + amount};
+  return formats[match[2]];
+}
 }
 function saveFavoriteTimeframes(values) {
   try { localStorage.setItem(TIMEFRAME_FAVORITES_KEY, JSON.stringify([...new Set(values)].slice(0, 16))); } catch {}
@@ -269,7 +289,7 @@ function openTimeframeMenu(anchor) {
     item.type = "button";
     item.className = "od-timeframe-option";
     item.setAttribute("role", "menuitem");
-    item.textContent = value;
+    item.textContent = formatTimeframe(value);
     item.title = label;
     item.setAttribute("aria-label", "Select " + label);
     if (value === current) {
@@ -377,7 +397,7 @@ function renderFavoriteTimeframeBar() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "od-favorite-timeframe";
-    button.textContent = value;
+    button.textContent = formatTimeframe(value);
     button.title = option[1];
     button.setAttribute("aria-label", "Set chart timeframe to " + option[1]);
     if (widget?.getTimeframe?.() === value) button.classList.add("is-current");
@@ -449,7 +469,7 @@ function openDial(x, y) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "dial-item";
-    button.textContent = value;
+    button.textContent = formatTimeframe(value);
     button.title = label;
     button.style.left = (half + Math.cos(angle) * radius) + "px";
     button.style.top = (half + Math.sin(angle) * radius) + "px";
