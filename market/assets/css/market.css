@@ -1977,3 +1977,18 @@ html,body,button,input,select,textarea{
     display:none!important;
   }
 }
+
+
+/* Mobile: remove the extra top-toolbar More and overflow (ellipsis) controls. */
+@media(max-width:700px){
+  #chart-container .tcw-root .tcw-toolbar [data-role="more"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="overflow"],
+  #chart-container .tcw-root .tcw-toolbar [aria-label="More" i],
+  #chart-container .tcw-root .tcw-toolbar [title="More" i],
+  #chart-container .tcw-root .tcw-toolbar [aria-label*="More options" i],
+  #chart-container .tcw-root .tcw-toolbar [title*="More options" i],
+  #chart-container .tcw-root .tcw-toolbar [aria-label*="Overflow" i],
+  #chart-container .tcw-root .tcw-toolbar [title*="Overflow" i]{
+    display:none!important;
+  }
+}
