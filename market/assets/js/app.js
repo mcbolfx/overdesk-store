@@ -416,6 +416,32 @@ function renderFavoriteTimeframeBar() {
   bar.hidden = favorites.length === 0;
   return bar;
 }
+function normalizeMobileNativeTimeframeLabels(group) {
+  if (!group || !window.matchMedia("(max-width: 700px)").matches || group.classList.contains("od-has-favorites")) return;
+  group.querySelectorAll("button,[role='button']").forEach(button => {
+    if (button.classList.contains("od-favorite-timeframe")) return;
+    const original = button.dataset.odMobileOriginalLabel || button.textContent.trim();
+    if (!button.dataset.odMobileOriginalLabel) button.dataset.odMobileOriginalLabel = original;
+    const raw = [
+      button.dataset.timeframe, button.dataset.value,
+      button.getAttribute("data-timeframe"), button.getAttribute("aria-label"),
+      button.title, original
+    ].filter(Boolean).join(" ").toLowerCase();
+    const tokens = raw.split(/[^a-z0-9]+/).filter(Boolean);
+    const match = getAllTimeframes().find(([value, label]) => {
+      const compact = value.toLowerCase();
+      const labelParts = label.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      return tokens.includes(compact) || raw.includes(label.toLowerCase())
+        || (labelParts.length > 1 && labelParts.every(part => tokens.includes(part)));
+    });
+    if (!match) return;
+    const formatted = formatTimeframe(match[0]);
+    if (button.textContent.trim() !== formatted) button.textContent = formatted;
+    button.setAttribute("aria-label", "Set timeframe " + match[1]);
+    if (!button.title) button.title = match[1];
+  });
+}
+
 function placeFavoriteTimeframeBar() {
   const bar = renderFavoriteTimeframeBar();
   const group = chartHost.querySelector(".tcw-tf-group") || document.querySelector("#mobile-timeframes .tcw-tf-group");
@@ -687,6 +713,7 @@ function setupMobileNavigation() {
       } else destination.insertBefore(timeframeGroup, destination.children[2] || null);
     }
     placeFavoriteTimeframeBar();
+    normalizeMobileNativeTimeframeLabels(timeframeGroup);
   };
   const menuButton = $("#mobile-timeframe-menu");
   menuButton?.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openTimeframeMenu(menuButton); });
@@ -1019,6 +1046,7 @@ async function initMarketPlatform() {
       onTimeframeChange: timeframe => {
         updateMobilePair(undefined, timeframe);
         placeFavoriteTimeframeBar();
+        normalizeMobileNativeTimeframeLabels(document.querySelector("#mobile-timeframes .tcw-tf-group"));
       },
       onReady: (_chart, readyWidget) => {
         setupMobileChartHeader();
@@ -1032,7 +1060,7 @@ async function initMarketPlatform() {
           chartHost._odTimeframeObserver = new MutationObserver(() => {
             placeFavoriteTimeframeBar();
           });
-          chartHost._odTimeframeObserver.observe(chartHost, { childList: true, subtree: true });
+          chartHost._odTimeframeObserver.observe(chartHost, { childList: true, subtree: true, characterData: true });
         }
         placeFavoriteTimeframeBar();
       }
