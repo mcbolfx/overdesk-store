@@ -11,6 +11,8 @@ const chartHost = $("#chart-container");
 const dial = $("#timeframe-dial");
 let socket = null;
 let widget = null;
+let mobileChartApi = null;
+let mobileGoLiveButton = null;
 let feed = null;
 let connecting = false;
 let activeSymbols = [];
@@ -660,7 +662,6 @@ function syncMobileWatchlistSheet() {
 function setupMobileNavigation() {
   const nav = document.querySelector(".mobile-market-nav");
   const timeframeSlot = $("#mobile-timeframes");
-  const clockSlot = $("#mobile-clock-slot");
   const askNotice = $("#mobile-ask-notice");
   if (!nav || !timeframeSlot) return;
   if (nav.dataset.ready === "true") {
@@ -692,10 +693,9 @@ function setupMobileNavigation() {
     if (pairButton && pairButton.title !== pairTitle) pairButton.title = pairTitle;
   };
   const placeClock = () => {
-    if (!clockSlot) return;
-    const clock = clockSlot.querySelector(".tcw-status-clock") || chartHost.querySelector(".tcw-status-clock");
-    const destination = isMobile() ? clockSlot : chartHost.querySelector(".tcw-status-right");
-    if (clock && destination && clock.parentElement !== destination) destination.append(clock);
+    const clock = chartHost.querySelector(".tcw-status-clock");
+    const destination = chartHost.querySelector(".tcw-status-right");
+    if (!isMobile() && clock && destination && clock.parentElement !== destination) destination.append(clock);
   };
   const placeTimeframes = () => {
     if (!timeframeGroup) {
@@ -705,7 +705,6 @@ function setupMobileNavigation() {
     const destination = isMobile() ? timeframeSlot : chartHost.querySelector(".tcw-toolbar");
     if (destination && timeframeGroup.parentElement !== destination) {
       if (isMobile()) {
-        if (clockSlot) timeframeSlot.append(clockSlot);
         timeframeSlot.append($("#mobile-timeframe-menu"));
         timeframeSlot.append(timeframeGroup);
       } else destination.insertBefore(timeframeGroup, destination.children[2] || null);
@@ -1067,6 +1066,38 @@ function setupMobileCrosshairPress() {
 }
 
 
+function setupMobileGoLive(chart) {
+  mobileChartApi = chart || mobileChartApi;
+  if (!mobileChartApi || !window.matchMedia("(max-width: 700px)").matches) return;
+  const timeScale = mobileChartApi.timeScale?.();
+  if (!timeScale || typeof timeScale.scrollToRealTime !== "function" || typeof timeScale.scrollPosition !== "function") return;
+  if (!mobileGoLiveButton?.isConnected) {
+    mobileGoLiveButton = document.createElement("button");
+    mobileGoLiveButton.type = "button";
+    mobileGoLiveButton.className = "od-mobile-go-live";
+    mobileGoLiveButton.setAttribute("aria-label", "Return to latest price");
+    mobileGoLiveButton.title = "Return to latest price";
+    mobileGoLiveButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>';
+    mobileGoLiveButton.hidden = true;
+    mobileGoLiveButton.addEventListener("click", event => {
+      event.preventDefault(); event.stopPropagation();
+      const scale = mobileChartApi?.timeScale?.();
+      if (typeof scale?.scrollToRealTime === "function") scale.scrollToRealTime();
+    });
+    chartHost.append(mobileGoLiveButton);
+  }
+  const sync = () => {
+    const scale = mobileChartApi?.timeScale?.();
+    if (!scale || !mobileGoLiveButton) return;
+    mobileGoLiveButton.hidden = !(Number(scale.scrollPosition?.()) > 1);
+  };
+  if (!timeScale._odGoLiveSubscribed && typeof timeScale.subscribeVisibleLogicalRangeChange === "function") {
+    timeScale._odGoLiveSubscribed = true;
+    timeScale.subscribeVisibleLogicalRangeChange(sync);
+  }
+  sync();
+}
+
 async function initMarketPlatform() {
   if (widget) return widget;
   try {
@@ -1124,6 +1155,7 @@ async function initMarketPlatform() {
         normalizeMobileNativeTimeframeLabels(document.querySelector("#mobile-timeframes .tcw-tf-group"));
       },
       onReady: (_chart, readyWidget) => {
+        setupMobileGoLive(_chart);
         setupMobileChartHeader();
         setupMobileNavigation();
         watchMobileQuote(readyWidget.getSymbol());
@@ -1141,6 +1173,7 @@ async function initMarketPlatform() {
       }
     });
     setupMobileCrosshairPress();
+    setupMobileGoLive(mobileChartApi);
     const theme = dark ? "dark" : "light";
     const root = chartHost.querySelector(".tcw-root");
     if (root) {
