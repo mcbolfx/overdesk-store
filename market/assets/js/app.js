@@ -1156,7 +1156,9 @@ function setupMobileCrosshairPress() {
       return;
     }
     const finger = event.touches[0];
-    if (Math.hypot(finger.clientX - start.x, finger.clientY - start.y) > 9) clear();
+    // Once the hold activates, allow the finger to travel so the crosshair follows it.
+    // Only movement before activation cancels the long-press gesture.
+    if (!held && Math.hypot(finger.clientX - start.x, finger.clientY - start.y) > 9) clear();
   }, { passive: true });
   chartHost.addEventListener("touchend", event => {
     if (media.matches && event.touches.length === 0) clear();
