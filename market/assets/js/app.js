@@ -1101,6 +1101,46 @@ function initOverdeskDock(){
 }
 
 
+function setupMobileGoLive(chart) {
+  mobileChartApi = chart || mobileChartApi;
+  if (!mobileChartApi) return;
+  const timeScale = mobileChartApi.timeScale?.();
+  if (!timeScale || typeof timeScale.scrollToRealTime !== "function" || typeof timeScale.scrollPosition !== "function") return;
+  if (!mobileGoLiveButton?.isConnected) {
+    mobileGoLiveButton = document.createElement("button");
+    mobileGoLiveButton.type = "button";
+    mobileGoLiveButton.className = "od-mobile-go-live";
+    mobileGoLiveButton.setAttribute("aria-label", "Return to latest price");
+    mobileGoLiveButton.title = "Return to latest price";
+    mobileGoLiveButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>';
+    mobileGoLiveButton.hidden = true;
+    mobileGoLiveButton.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const scale = mobileChartApi?.timeScale?.();
+      if (typeof scale?.scrollToRealTime === "function") scale.scrollToRealTime();
+    });
+    chartHost.append(mobileGoLiveButton);
+  }
+  const sync = () => {
+    const scale = mobileChartApi?.timeScale?.();
+    if (!scale || !mobileGoLiveButton) return;
+    const isMobile = window.matchMedia("(max-width: 700px)").matches;
+    mobileGoLiveButton.hidden = !(isMobile && Number(scale.scrollPosition?.()) > 0.25);
+  };
+  if (!timeScale._odGoLiveSubscribed && typeof timeScale.subscribeVisibleLogicalRangeChange === "function") {
+    timeScale._odGoLiveSubscribed = true;
+    timeScale.subscribeVisibleLogicalRangeChange(sync);
+  }
+  if (!chartHost._odGoLiveSyncBound) {
+    chartHost._odGoLiveSyncBound = true;
+    window.addEventListener("resize", sync, { passive: true });
+    chartHost.addEventListener("touchend", sync, { passive: true });
+    chartHost.addEventListener("pointerup", sync, { passive: true });
+  }
+  sync();
+}
+
 function setupMobilePriceAxisLongPress() {
   if (!chartHost || chartHost._odPriceAxisLongPress) return;
   chartHost._odPriceAxisLongPress = true;
