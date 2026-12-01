@@ -1529,10 +1529,10 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 /* Mobile header history controls sit immediately beside the bookmark. */
 @media(max-width:700px){
   .mobile-chart-actions .od-mobile-history-action{
-    width:38px!important;height:38px!important;min-width:38px!important;
+    width:29px!important;height:32px!important;min-width:29px!important;
+    flex:0 0 29px!important;
     display:grid!important;place-items:center!important;
-    border:1px solid var(--line)!important;border-radius:50%!important;
-    background:var(--hover)!important;color:var(--fg)!important;padding:0!important;
+    border-radius:6px!important;padding:0!important;
   }
   .mobile-chart-actions .od-mobile-history-action svg{
     width:19px!important;height:19px!important;fill:none!important;
