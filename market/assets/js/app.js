@@ -1098,6 +1098,57 @@ function setupMobileGoLive(chart) {
   sync();
 }
 
+function setupMobilePriceAxisLongPress() {
+  if (chartHost._odPriceAxisLongPress || !chartHost) return;
+  chartHost._odPriceAxisLongPress = true;
+  const media = window.matchMedia("(max-width: 700px)");
+  let press = null;
+  let timer = null;
+  const clear = () => {
+    if (timer) window.clearTimeout(timer);
+    timer = null;
+    press = null;
+  };
+  chartHost.addEventListener("touchstart", event => {
+    clear();
+    if (!media.matches || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const rect = chartHost.getBoundingClientRect();
+    const x = touch.clientX - rect.left;
+    const y = touch.clientY - rect.top;
+    // Price scales sit at the chart's outer edges. Ignore the top controls
+    // and bottom time axis so ordinary chart gestures remain unchanged.
+    const inPriceAxis = (x <= 82 || x >= rect.width - 82) && y >= 74 && y <= rect.height - 58;
+    if (!inPriceAxis) return;
+    press = {x:touch.clientX,y:touch.clientY,target:event.target};
+  }, {capture:true,passive:true});
+  chartHost.addEventListener("touchmove", event => {
+    if (!press || event.touches.length !== 1) { clear(); return; }
+    const touch = event.touches[0];
+    if (Math.hypot(touch.clientX-press.x,touch.clientY-press.y) > 12) clear();
+  }, {capture:true,passive:true});
+  chartHost.addEventListener("touchend", event => {
+    if (!press || event.touches.length !== 0) { if(event.touches.length) clear(); return; }
+    const saved = press;
+    press = null;
+    // TradeCanvas suppresses synthetic contextmenu events immediately after
+    // touch input to prevent the browser's own long-press menu. Wait until
+    // its touch guard expires, then send the same contextmenu event it uses
+    // for desktop right-clicks, at the original finger position.
+    timer = window.setTimeout(() => {
+      timer = null;
+      if (!media.matches || !saved.target?.isConnected) return;
+      saved.target.dispatchEvent(new MouseEvent("contextmenu", {
+        bubbles:true,cancelable:true,view:window,
+        clientX:saved.x,clientY:saved.y,button:2,buttons:0
+      }));
+    }, 750);
+  }, {capture:true,passive:true});
+  chartHost.addEventListener("touchcancel", clear, {capture:true,passive:true});
+  if (media.addEventListener) media.addEventListener("change", clear);
+  else media.addListener(clear);
+}
+
 async function initMarketPlatform() {
   if (widget) return widget;
   try {
@@ -1173,6 +1224,7 @@ async function initMarketPlatform() {
       }
     });
     setupMobileCrosshairPress();
+    setupMobilePriceAxisLongPress();
     setupMobileGoLive(mobileChartApi);
     const theme = dark ? "dark" : "light";
     const root = chartHost.querySelector(".tcw-root");
