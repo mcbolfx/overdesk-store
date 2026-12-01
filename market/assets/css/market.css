@@ -1786,3 +1786,81 @@ html,body,button,input,select,textarea{
 
 /* Keep the chart edge clean: no empty status strip or connection copy above the plot. */
 .chart-meta{display:none!important}
+
+
+/* Desktop toolbar polish: restrained Iconoir-style line icons, clear hit areas,
+   and consistent glass controls. Native buttons/actions remain untouched. */
+@media(min-width:701px){
+  #chart-container .tcw-root .tcw-toolbar{
+    align-items:center!important;
+    gap:5px!important;
+    padding:7px 10px!important;
+    min-height:48px!important;
+    border-bottom:1px solid var(--line)!important;
+    background:linear-gradient(180deg,var(--panel),var(--bg))!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar > :is(button,[role="button"],[data-role]){
+    box-sizing:border-box!important;
+    min-width:34px!important;
+    min-height:34px!important;
+    border:1px solid transparent!important;
+    border-radius:9px!important;
+    background:transparent!important;
+    color:var(--mut)!important;
+    transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar > :is(button,[role="button"],[data-role]):hover{
+    color:var(--fg)!important;
+    border-color:color-mix(in srgb,var(--acc) 26%,var(--line))!important;
+    background:color-mix(in srgb,var(--acc) 8%,var(--panel))!important;
+    box-shadow:0 3px 10px #0000000b!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar > :is(button,[role="button"],[data-role]):active{
+    transform:translateY(1px) scale(.97)!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar > :is(button,[role="button"],[data-role]).tcw-active,
+  #chart-container .tcw-root .tcw-toolbar > :is(button,[role="button"],[data-role])[aria-pressed="true"]{
+    color:var(--acc)!important;
+    border-color:color-mix(in srgb,var(--acc) 34%,var(--line))!important;
+    background:color-mix(in srgb,var(--acc) 11%,var(--panel))!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"],[data-role]) svg{
+    width:18px!important;height:18px!important;
+    fill:none!important;stroke:currentColor!important;
+    stroke-width:1.75!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[aria-label*="Undo" i],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[title*="Undo" i],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[aria-label*="Redo" i],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[title*="Redo" i]{
+    min-width:32px!important;width:32px!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[data-role="chartType"],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[data-role="chart-type"],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[data-role="indicators"],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[data-role="layouts"],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[data-role="settings"]{
+    min-width:36px!important;width:36px!important;
+    background:linear-gradient(145deg,var(--panel),var(--hover))!important;
+    border-color:var(--line)!important;
+    box-shadow:inset 0 1px 0 #ffffff55,0 2px 7px #0000000a!important;
+  }
+  :root[data-theme="dark"] #chart-container .tcw-root .tcw-toolbar > :is(button,[role="button"],[data-role]){
+    box-shadow:none!important;
+  }
+  :root[data-theme="dark"] #chart-container .tcw-root .tcw-toolbar > :is(button,[role="button"],[data-role]):hover{
+    box-shadow:inset 0 1px 0 #ffffff0c,0 3px 12px #00000030!important;
+  }
+}
+/* There is one global theme switch in the page header. Hide any duplicate
+   chart-engine theme control in both desktop and mobile chart UI. */
+#chart-container .tcw-root :is(
+  [data-role="theme"],[data-role="themeToggle"],[data-role="theme-toggle"],
+  [aria-label*="theme" i],[title*="theme" i]
+),
+.tcw-portal :is(
+  [data-role="theme"],[data-role="themeToggle"],[data-role="theme-toggle"],
+  [aria-label*="theme" i],[title*="theme" i]
+){
+  display:none!important;
+}
