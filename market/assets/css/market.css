@@ -1535,8 +1535,8 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
     border-radius:6px!important;padding:0!important;
   }
   .mobile-chart-actions .od-mobile-history-action svg{
-    width:19px!important;height:19px!important;fill:none!important;
-    stroke:currentColor!important;stroke-width:2!important;
+    width:16px!important;height:16px!important;fill:none!important;
+    stroke:currentColor!important;stroke-width:1.7!important;
     stroke-linecap:round!important;stroke-linejoin:round!important;
   }
 }
