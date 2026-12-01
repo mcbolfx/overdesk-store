@@ -915,84 +915,57 @@ function initOverdeskDock(){
 
 
 function setupMobileDrawingControls(readyWidget = widget) {
-  if (document.querySelector(".od-mobile-drawing-controls")) return;
   const host = chartHost || document.querySelector("#chart-container");
-  if (!host) return;
-  const group = document.createElement("div");
-  group.className = "od-mobile-drawing-controls";
-  group.setAttribute("role", "toolbar");
-  group.setAttribute("aria-label", "Drawing controls");
-  group.innerHTML = `
-    <button type="button" class="od-mobile-drawing-pencil" aria-label="Open drawing tools" title="Drawing tools">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.2 6.2 3.6 3.6M4 20l4.2-.9L19 8.3a2.55 2.55 0 0 0-3.6-3.6L4.6 15.5 4 20Z"/></svg>
-    </button>
-    <div class="od-mobile-drawing-history">
-      <button type="button" data-history-action="undo" aria-label="Undo" title="Undo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-2"/></svg>
-      </button>
-      <button type="button" data-history-action="redo" aria-label="Redo" title="Redo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5h-9a7 7 0 0 0 0 14h2"/></svg>
-      </button>
-    </div>`;
-  host.append(group);
-  const pencil = group.querySelector(".od-mobile-drawing-pencil");
-  const history = group.querySelector(".od-mobile-drawing-history");
-  let panelOpen = false;
-  const drawingToggle = () => host.querySelector('[data-role="drawingTools"],[data-role="drawings"]');
-  const isDrawingPanelOpen = () => {
-    const toggle = drawingToggle();
-    const pressed = toggle?.getAttribute("aria-pressed") === "true"
-      || toggle?.getAttribute("aria-expanded") === "true"
-      || toggle?.classList.contains("tcw-active");
-    const panel = [...document.querySelectorAll(".tcw-dock-panel,[role='dialog'],.tcw-sidebar")].some(node => {
-      if (!node.getClientRects().length) return false;
-      const label = [node.getAttribute("aria-label"), node.getAttribute("data-panel"), node.textContent?.slice(0, 500)].join(" ").toLowerCase();
-      return /drawing tools|drawings|drawing properties/.test(label);
-    });
-    return !!(pressed || panel);
-  };
-  const sync = () => {
-    if (!window.matchMedia("(max-width: 700px)").matches) return;
-    const actual = isDrawingPanelOpen();
-    if (actual !== panelOpen) panelOpen = actual;
-    group.classList.toggle("is-panel-open", panelOpen);
-    history.setAttribute("aria-hidden", String(panelOpen));
-    pencil.setAttribute("aria-label", panelOpen ? "Close drawing tools" : "Open drawing tools");
-    pencil.title = panelOpen ? "Close drawing tools" : "Drawing tools";
-    pencil.classList.toggle("is-active", panelOpen);
-  };
-  pencil.addEventListener("click", () => {
-    const toggle = drawingToggle();
-    if (toggle) toggle.click();
-    else if (panelOpen) readyWidget?.closePanel?.("drawings");
-    else readyWidget?.openPanel?.("drawings");
-    panelOpen = !panelOpen;
-    group.classList.toggle("is-panel-open", panelOpen);
-    history.setAttribute("aria-hidden", String(panelOpen));
-    pencil.setAttribute("aria-label", panelOpen ? "Close drawing tools" : "Open drawing tools");
-    pencil.title = panelOpen ? "Close drawing tools" : "Drawing tools";
-    pencil.classList.toggle("is-active", panelOpen);
-    window.setTimeout(sync, 180);
-  });
-  group.querySelectorAll("[data-history-action]").forEach(button => {
-    button.addEventListener("click", () => {
+  if (!host || document.querySelector(".od-mobile-drawing-control-stack")) return;
+  const findPencil = () => host.querySelector('[data-role="drawingTools"],[data-role="drawings"]');
+  const install = () => {
+    const pencil = findPencil();
+    if (!pencil || !pencil.isConnected) return false;
+    const stack = document.createElement("div");
+    stack.className = "od-mobile-drawing-control-stack";
+    stack.setAttribute("role", "toolbar");
+    stack.setAttribute("aria-label", "Drawing and history controls");
+    const history = document.createElement("div");
+    history.className = "od-mobile-drawing-history";
+    history.innerHTML = `
+      <button type="button" data-history-action="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-2"/></svg></button>
+      <button type="button" data-history-action="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5h-9a7 7 0 0 0 0 14h2"/></svg></button>`;
+    const parent = pencil.parentElement;
+    const next = pencil.nextSibling;
+    const originalStyle = pencil.getAttribute("style");
+    stack.append(pencil, history);
+    document.body.append(stack);
+    stack._odOriginal = { parent, next, originalStyle };
+    const panelOpen = () => {
+      const pressed = pencil.getAttribute("aria-pressed") === "true" || pencil.getAttribute("aria-expanded") === "true" || pencil.classList.contains("tcw-active");
+      const panel = [...document.querySelectorAll(".tcw-dock-panel,.tcw-sidebar,[role='dialog']")].some(node => node.getClientRects().length && /drawing tools|drawings|drawing properties/i.test([node.getAttribute("aria-label"),node.getAttribute("data-panel"),node.textContent?.slice(0,350)].join(" ")));
+      return !!(pressed || panel);
+    };
+    const sync = () => {
+      if (!window.matchMedia("(max-width:700px)").matches) return;
+      stack.classList.toggle("is-panel-open", panelOpen());
+    };
+    stack.querySelectorAll("[data-history-action]").forEach(button => button.addEventListener("click", () => {
       const action = button.dataset.historyAction;
-      const matcher = action === "undo" ? /undo/i : /redo/i;
-      const native = [...document.querySelectorAll("button,[role='button']")].find(node =>
-        !group.contains(node) && node.getClientRects().length
-        && matcher.test([node.getAttribute("aria-label"), node.title, node.getAttribute("data-role"), node.textContent].join(" "))
-      );
+      const re = action === "undo" ? /undo/i : /redo/i;
+      const native = [...document.querySelectorAll("button,[role='button']")].find(node => !stack.contains(node) && node.getClientRects().length && re.test([node.getAttribute("aria-label"),node.title,node.getAttribute("data-role"),node.textContent].join(" ")));
       if (native) { native.click(); return; }
       const key = action === "undo" ? "z" : "y";
-      const event = new KeyboardEvent("keydown", { key, code: "Key" + key.toUpperCase(), ctrlKey: true, bubbles: true, cancelable: true });
-      host.dispatchEvent(event);
-      document.dispatchEvent(new KeyboardEvent("keydown", { key, code: "Key" + key.toUpperCase(), ctrlKey: true, bubbles: true, cancelable: true }));
-    });
-  });
-  const observer = new MutationObserver(sync);
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed","aria-expanded","class","hidden"] });
-  window.addEventListener("resize", sync, { passive: true });
-  sync();
+      const target = host.querySelector("canvas") || host;
+      target.dispatchEvent(new KeyboardEvent("keydown",{key,code:"Key"+key.toUpperCase(),ctrlKey:true,bubbles:true,cancelable:true}));
+      document.dispatchEvent(new KeyboardEvent("keydown",{key,code:"Key"+key.toUpperCase(),ctrlKey:true,bubbles:true,cancelable:true}));
+    }));
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed","aria-expanded","class","hidden"]});
+    window.addEventListener("resize",sync,{passive:true});
+    sync();
+    return true;
+  };
+  if (!install()) {
+    const observer = new MutationObserver(() => { if (install()) observer.disconnect(); });
+    observer.observe(host,{childList:true,subtree:true});
+    window.setTimeout(() => observer.disconnect(),15000);
+  }
 }
 
 async function initMarketPlatform() {
