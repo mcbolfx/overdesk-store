@@ -192,59 +192,9 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
   .tcw-root .tcw-statusbar{display:none!important}
   .tcw-root .tcw-range-bar{display:none!important}
   #mobile-timeframes{position:relative;padding-right:8px!important;gap:8px!important}
-  #mobile-clock-slot{
-    position:sticky;right:0;z-index:5;flex:0 0 42px;width:42px;height:42px;
-    margin-left:auto;display:flex;align-items:center;justify-content:center;
-    background:var(--bg);border-left:1px solid var(--line);
-  }
-  #mobile-clock-slot .tcw-status-clock{
-    display:grid!important;place-items:center;width:38px;height:38px;min-height:38px;
-    padding:0!important;border:0!important;border-radius:50%!important;
-    background:var(--hover)!important;color:transparent!important;
-    font-size:0!important;line-height:0!important;overflow:hidden;
-  }
-  #mobile-clock-slot .tcw-status-clock::before{
-    content:"◷";display:block;color:var(--fg);font-size:23px;line-height:1;
-  }
-  #mobile-clock-slot .tcw-status-clock:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-}
-
-/* Compact OpenMarket-inspired quote/action row — mobile only. */
-.mobile-chart-header{display:none}
-@media(max-width:700px){
-  .topbar{display:none!important}
-  .mobile-chart-header{
-    flex:0 0 auto;min-height:58px;width:100%;padding:6px 10px;
-    display:flex;align-items:center;justify-content:space-between;gap:6px;
-    background:var(--bg);color:var(--fg);border-bottom:1px solid var(--line);
-  }
-  .mobile-quote-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
-  .mobile-quote-main{min-width:0;display:flex;align-items:center;gap:5px;white-space:nowrap}
-  .mobile-quote-symbol{font-size:17px;font-weight:750;letter-spacing:-.3px;max-width:48px;overflow:hidden;text-overflow:ellipsis}
-  .mobile-market-status{width:27px;height:27px;flex:0 0 27px;border-radius:50%;display:grid;place-items:center;background:var(--hover);color:var(--mut);font-size:15px}
-  .mobile-quote-price{font-size:17px;font-weight:750;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
-  .mobile-quote-percent{font-size:13px;font-weight:750;color:#089981;font-variant-numeric:tabular-nums}
-  .mobile-quote-percent.is-negative,.mobile-quote-change.is-negative{color:#f23645}
-  .mobile-quote-change{font-size:11px;font-weight:600;color:#089981;white-space:nowrap;font-variant-numeric:tabular-nums}
-  /* The mobile timeframe strip replaces the desktop chart toolbar and duplicate 24h line. */
-  .mobile-quote-change{display:none!important}
-  .tcw-root .tcw-toolbar{display:none!important}
-  .mobile-chart-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-  .mobile-chart-actions button{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--hover);color:var(--fg);padding:0}
-  .mobile-chart-actions button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .mobile-chart-actions #mobile-bookmark.is-saved svg{fill:var(--fg)}
-  .mobile-chart-actions button:active{transform:scale(.96)}
-  .chart-meta{display:none!important}
-}
-
-/* Mobile timeframe strip: timezone clock, list toggle, pinned intervals and add menu. */
-@media(max-width:700px){
-  #mobile-timeframes{gap:5px!important;padding:0 9px!important;overflow-x:auto!important}
-  #mobile-clock-slot{position:static!important;order:0;flex:0 0 38px!important;width:38px!important;height:42px!important;margin:0!important;border:0!important;background:transparent!important}
-  #mobile-clock-slot .tcw-status-clock{width:34px!important;height:34px!important;min-height:34px!important;border-radius:50%!important}
-  #mobile-clock-slot .tcw-status-clock::before{font-size:21px!important}
-  .mobile-timeframe-menu{order:1;flex:0 0 26px;width:26px;height:38px;padding:0;border:0;background:transparent;color:var(--mut);font-size:25px;line-height:1;display:grid;place-items:center}
-  #mobile-timeframes .tcw-tf-group{order:2;gap:clamp(12px,4vw,22px)!important}
+  .mobile-timeframe-menu{order:0;flex:0 0 38px;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--fg);display:grid;place-items:center}
+  .mobile-timeframe-menu svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #mobile-timeframes .tcw-tf-group{order:1;gap:clamp(12px,4vw,22px)!important}
   #mobile-timeframes .tcw-tf-more{width:38px!important;min-width:38px!important;height:38px!important;border-radius:50%!important;background:transparent!important;border:0!important;font-size:0!important;padding:0!important;display:grid!important;place-items:center}
   #mobile-timeframes .tcw-tf-more .tcw-tf-current,
   #mobile-timeframes .tcw-tf-more svg{display:none!important}
@@ -1910,4 +1860,12 @@ html,body,button,input,select,textarea{
     color:currentColor!important;
     stroke:currentColor!important;
   }
+}
+
+
+@media(max-width:700px){
+  #chart-container .od-mobile-go-live{position:absolute!important;right:14px!important;bottom:18px!important;z-index:80!important;width:42px!important;height:42px!important;min-width:42px!important;display:grid;place-items:center;padding:0!important;border:1px solid var(--line)!important;border-radius:50%!important;background:var(--panel)!important;color:var(--fg)!important;box-shadow:0 4px 16px #0003!important;-webkit-tap-highlight-color:transparent}
+  #chart-container .od-mobile-go-live[hidden]{display:none!important}
+  #chart-container .od-mobile-go-live svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #chart-container .od-mobile-go-live:active{transform:scale(.94)}
 }
