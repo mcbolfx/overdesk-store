@@ -1883,3 +1883,36 @@ html,body,button,input,select,textarea{
   .mobile-chart-actions button{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--fg)}
   .mobile-chart-actions button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 }
+
+
+/* Mobile topbar: one compact quote row with only the six requested controls. */
+@media(max-width:700px){
+  .topbar{display:none!important}
+  .mobile-chart-header{
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:space-between!important;gap:6px!important;
+    min-height:48px!important;height:48px!important;padding:4px 8px!important;
+    border-bottom:1px solid var(--line)!important;overflow:hidden!important;
+  }
+  .mobile-quote-copy{display:block!important;flex:1 1 auto!important;min-width:0!important}
+  .mobile-quote-main{display:flex!important;align-items:center!important;gap:5px!important;white-space:nowrap!important;min-width:0!important}
+  .mobile-quote-symbol{font-size:11px!important;flex:0 0 auto!important}
+  .mobile-market-status,.mobile-quote-change{display:none!important}
+  .mobile-quote-price{font-size:13px!important;flex:0 1 auto!important;min-width:0!important}
+  .mobile-quote-percent{font-size:11px!important;flex:0 0 auto!important}
+  .mobile-chart-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;gap:3px!important}
+  .mobile-chart-actions button{
+    width:29px!important;height:32px!important;min-width:29px!important;
+    border-radius:6px!important;padding:0!important;flex:0 0 29px!important;
+  }
+  .mobile-chart-actions button svg{width:15px!important;height:15px!important}
+}
+@media(max-width:380px){
+  .mobile-chart-header{gap:4px!important;padding-inline:6px!important}
+  .mobile-quote-main{gap:4px!important}
+  .mobile-quote-symbol{font-size:10px!important}
+  .mobile-quote-price{font-size:12px!important}
+  .mobile-quote-percent{font-size:10px!important}
+  .mobile-chart-actions{gap:2px!important}
+  .mobile-chart-actions button{width:27px!important;min-width:27px!important;flex-basis:27px!important}
+}
