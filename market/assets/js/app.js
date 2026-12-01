@@ -1149,6 +1149,31 @@ function setupMobilePriceAxisLongPress() {
   else media.addListener(clear);
 }
 
+function suppressMobilePinnedTooltip() {
+  if (chartHost._odSuppressPinnedTooltip) return;
+  chartHost._odSuppressPinnedTooltip = true;
+  const media = window.matchMedia("(max-width: 700px)");
+  const hidePinned = () => {
+    if (!media.matches) return;
+    // TradeCanvas' pinned OHLC card is distinct from the live crosshair.
+    // Its first child is the small "Pinned" badge; hide only that card.
+    chartHost.querySelectorAll("div").forEach(node => {
+      if (node.dataset.odPinnedHidden === "true") return;
+      const first = node.firstElementChild;
+      if (!first || first.children.length < 1) return;
+      const badgeText = (first.textContent || "").trim();
+      if (badgeText !== "Pinned") return;
+      node.dataset.odPinnedHidden = "true";
+      node.style.setProperty("display", "none", "important");
+    });
+  };
+  const observer = new MutationObserver(hidePinned);
+  observer.observe(chartHost, {childList:true,subtree:true,characterData:true});
+  hidePinned();
+  if (media.addEventListener) media.addEventListener("change", hidePinned);
+  else media.addListener(hidePinned);
+}
+
 async function initMarketPlatform() {
   if (widget) return widget;
   try {
@@ -1224,6 +1249,7 @@ async function initMarketPlatform() {
       }
     });
     setupMobileCrosshairPress();
+    suppressMobilePinnedTooltip();
     setupMobilePriceAxisLongPress();
     setupMobileGoLive(mobileChartApi);
     const theme = dark ? "dark" : "light";
