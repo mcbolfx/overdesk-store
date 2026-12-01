@@ -741,6 +741,29 @@ function setupMobileNavigation() {
     const pairTitle = symbol + " · " + marketLabel;
     if (pairButton && pairButton.title !== pairTitle) pairButton.title = pairTitle;
   };
+  const syncMobileTopToolbar = () => {
+    const mobile = isMobile();
+    const controls = chartHost.querySelectorAll(".tcw-toolbar button, .tcw-toolbar [role='button'], .tcw-toolbar [data-role], .tcw-toolbar .tcw-tf-group");
+    controls.forEach(node => {
+      if (!mobile) {
+        if (node.dataset.odMobileToolbarHidden === "true") {
+          node.style.removeProperty("display");
+          delete node.dataset.odMobileToolbarHidden;
+        }
+        return;
+      }
+      const role = String(node.dataset.role || "").toLowerCase().replace(/[-_]/g, "");
+      const label = [node.getAttribute("aria-label"), node.getAttribute("title"), node.textContent]
+        .filter(Boolean).join(" ").replace(/\s+/g, " ").trim().toLowerCase();
+      const hide = node.classList.contains("tcw-tf-group")
+        || /^(symbol|symbolinfo|timeframe|charttype|indicators|compare|addsymbol)$/.test(role)
+        || /symbol\s*info|timeframe(?:\s*\([^)]*\))?|chart\s*style|chart\s*type|indicators|compare|add\s*symbol/.test(label);
+      if (hide) {
+        node.style.setProperty("display", "none", "important");
+        node.dataset.odMobileToolbarHidden = "true";
+      }
+    });
+  };
   const placeClock = () => {
     const clock = chartHost.querySelector(".tcw-status-clock");
     const destination = chartHost.querySelector(".tcw-status-right");
@@ -780,6 +803,7 @@ function setupMobileNavigation() {
   const menuButton = $("#mobile-timeframe-menu");
   menuButton?.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openTimeframeMenu(menuButton); });
   const sync = () => {
+    syncMobileTopToolbar();
     placeTimeframes();
     placeClock();
     updatePair();
@@ -787,6 +811,8 @@ function setupMobileNavigation() {
   // The widget creates the toolbar and clock before onReady. Sync there,
   // then only on viewport changes instead of observing the entire chart DOM.
   nav._syncMarketNavigation = sync;
+  const toolbarObserver = new MutationObserver(() => syncMobileTopToolbar());
+  toolbarObserver.observe(chartHost, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-label", "title", "data-role"] });
   window.addEventListener("resize", sync, { passive: true });
   sync();
 
