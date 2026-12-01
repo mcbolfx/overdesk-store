@@ -639,7 +639,7 @@ function setupMobileChartHeader() {
     syncBookmark();
   });
   $("#mobile-layouts")?.addEventListener("click", () => chartHost.querySelector('[data-role="layouts"]')?.click());
-  $("#mobile-fullscreen")?.addEventListener("click", () => { const shell = $("#chart-shell"); if (!shell) return; if (document.fullscreenElement === shell) { document.exitFullscreen?.(); return; } if (shell.requestFullscreen) { shell.requestFullscreen().catch(() => widget?.toggleFullscreen?.()); } else { widget?.toggleFullscreen?.(); } });
+  $("#mobile-fullscreen")?.addEventListener("click", () => { const shell = $("#chart-shell"); if (!shell) return; if (document.fullscreenElement === shell) { document.exitFullscreen?.(); return; } if (shell.requestFullscreen) { shell.requestFullscreen().catch(error => console.error("Unable to enter chart fullscreen", error)); } else { console.warn("Fullscreen is not supported by this browser"); } });
   document.addEventListener("click", event => {
     if (event.target.closest(".mobile-chart-header")) syncBookmark();
   });
@@ -970,6 +970,12 @@ document.addEventListener("fullscreenchange", () => {
     if (node.parentElement !== host) host.append(node);
   });
   window.dispatchEvent(new Event("resize"));
+  requestAnimationFrame(() => {
+    odSync();
+    odFit();
+    odClampPosition();
+    odWake();
+  });
 });
 const OD_GRIP='<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="4" r="1.25"/><circle cx="8" cy="4" r="1.25"/><circle cx="12" cy="4" r="1.25"/><circle cx="4" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12" cy="8" r="1.25"/><circle cx="4" cy="12" r="1.25"/><circle cx="8" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/></g></svg>';
 let odDock=null,odSource=null,odTools=[],odObserver=null,odPageObserver=null,odPos=null,odFrame=0;
