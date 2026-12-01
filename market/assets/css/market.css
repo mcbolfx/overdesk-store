@@ -1675,3 +1675,44 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
   }
   :root[data-theme="dark"] #chart-container .tcw-dock-panel.od-mobile-watchlist-sheet>.mobile-more-handle{background:#55565e!important}
 }
+
+
+/* Overdesk Market typography: Inter for interface, JetBrains Mono for market data.
+   Tabular numerals prevent live prices and changing quotes from shifting horizontally. */
+:root{
+  --od-font-ui:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --od-font-data:"JetBrains Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  font-family:var(--od-font-ui);
+  font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"tnum" 1,"lnum" 1;
+}
+html,body,button,input,select,textarea{
+  font-family:var(--od-font-ui);
+  font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"tnum" 1,"lnum" 1;
+}
+/* High-density labels and fast-changing numeric fields use a fixed-width face. */
+.tcw-watchlist-symbol,
+.tcw-watchlist-price,
+.tcw-watchlist-move,
+.tcw-watchlist-change,
+.tcw-root [data-role="symbol"],
+.tcw-root [class*="price"],
+.tcw-root [class*="quote"],
+.tcw-root [class*="ticker"],
+.tcw-root [class*="volume"],
+.mobile-quote-price,
+.mobile-quote-percent,
+.mobile-quote-change,
+.mobile-current-pair .pair-symbol,
+.mobile-current-pair .pair-timeframe,
+.od-timeframe-option,
+.od-favorite-timeframe,
+.od-timeframe-tile,
+.od-custom-number{
+  font-family:var(--od-font-data)!important;
+  font-variant-numeric:lining-nums tabular-nums!important;
+  font-feature-settings:"tnum" 1,"lnum" 1!important;
+}
+/* Keep prose and control labels on Inter; only numerical/data surfaces go mono. */
+.tcw-root canvas{font-synthesis:none}
