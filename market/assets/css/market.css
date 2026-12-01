@@ -1866,50 +1866,48 @@ html,body,button,input,select,textarea{
 }
 
 
-/* Toolbar collision and missing Save Layout glyph correction.
-   Keep every native action in its own flex item; allow horizontal scrolling
-   rather than letting adjacent controls collapse into each other. */
-@media(min-width:701px){
-  #chart-container .tcw-root .tcw-toolbar{
-    display:flex!important;
-    flex-wrap:nowrap!important;
-    align-items:center!important;
-    column-gap:8px!important;
-    overflow-x:auto!important;
-    overflow-y:hidden!important;
-    scrollbar-width:none!important;
-  }
-  #chart-container .tcw-root .tcw-toolbar::-webkit-scrollbar{display:none!important}
-  #chart-container .tcw-root .tcw-toolbar>*{
-    flex:0 0 auto!important;
-    min-width:max-content;
-    position:relative!important;
-    inset:auto!important;
-    transform:none;
-  }
+/* Desktop native toolbar: keep the two text actions distinct and preserve
+   the layout-save glyph. Let TradeCanvas' own fit/fold logic manage width. */
+@media (min-width:701px){
   #chart-container .tcw-root .tcw-toolbar [data-role="indicators"],
-  #chart-container .tcw-root .tcw-toolbar [data-role*="compare" i],
-  #chart-container .tcw-root .tcw-toolbar [aria-label*="compare" i],
-  #chart-container .tcw-root .tcw-toolbar [title*="compare" i]{
+  #chart-container .tcw-root .tcw-toolbar [data-role="compare"]{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
     flex:0 0 auto!important;
-    width:auto!important;
-    min-width:36px!important;
-    margin-inline:2px!important;
+    width:max-content!important;
+    min-width:max-content!important;
     white-space:nowrap!important;
+    gap:6px!important;
+    position:relative;
+    z-index:1;
   }
-  /* The layouts control can use a filled glyph; don't force its SVG empty. */
-  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg{
-    fill:currentColor!important;
-    stroke:currentColor!important;
+  #chart-container .tcw-root .tcw-toolbar [data-role="indicators"] .tcw-trigger-label,
+  #chart-container .tcw-root .tcw-toolbar [data-role="compare"] .tcw-trigger-label{
+    display:inline!important;
+    white-space:nowrap!important;
+    overflow:visible!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"]{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    flex:0 0 auto!important;
+    min-width:32px!important;
+    min-height:32px!important;
+    padding:0 8px!important;
     visibility:visible!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"]>svg{
+    display:block!important;
+    flex:0 0 14px!important;
+    width:14px!important;
+    height:14px!important;
+    min-width:14px!important;
+    min-height:14px!important;
     opacity:1!important;
-  }
-  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg [fill="none"]{
-    fill:none!important;
-  }
-  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg path:not([fill="none"]),
-  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg rect:not([fill="none"]),
-  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg circle:not([fill="none"]){
-    fill:currentColor!important;
+    visibility:visible!important;
+    color:currentColor!important;
+    stroke:currentColor!important;
   }
 }
