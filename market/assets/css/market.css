@@ -1624,3 +1624,29 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
   .mobile-more-toggle{width:72px;height:34px;padding:0 8px;font-size:10px}
   .mobile-more-toggle:after{width:12px;height:12px}
 }
+
+/* Mobile-only left-side drawing controls; the starred tools dock remains separate. */
+.od-mobile-drawing-controls{display:none}
+@media(max-width:700px){
+  .od-mobile-drawing-controls{
+    display:flex;flex-direction:column;align-items:center;gap:9px;
+    position:absolute;z-index:85;left:9px;top:50%;transform:translateY(-50%);
+    padding:8px 6px;border:1px solid var(--line);border-radius:18px;
+    background:color-mix(in srgb,var(--bg) 88%,transparent);
+    box-shadow:0 5px 20px #0002;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    transition:gap .22s ease,transform .22s ease;
+  }
+  .od-mobile-drawing-controls button{
+    display:grid;place-items:center;width:38px;height:38px;padding:0;
+    border:0;border-radius:12px;background:transparent;color:var(--fg);
+    cursor:pointer;touch-action:manipulation;
+  }
+  .od-mobile-drawing-controls button:active,.od-mobile-drawing-controls button.is-active{
+    background:color-mix(in srgb,var(--acc) 13%,var(--bg));color:var(--acc);
+  }
+  .od-mobile-drawing-controls svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .od-mobile-drawing-history{display:flex;flex-direction:column;gap:9px;overflow:hidden;max-height:96px;opacity:1;transform:translateY(0);transition:max-height .24s ease,opacity .2s ease,transform .24s ease,margin .24s ease}
+  .od-mobile-drawing-controls.is-panel-open{gap:0}
+  .od-mobile-drawing-controls.is-panel-open .od-mobile-drawing-history{max-height:0;opacity:0;transform:translateY(-5px);pointer-events:none;margin:0}
+  @media(prefers-reduced-motion:reduce){.od-mobile-drawing-controls,.od-mobile-drawing-history{transition:none}}
+}
