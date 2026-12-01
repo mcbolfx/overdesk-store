@@ -2116,3 +2116,33 @@ html,body,button,input,select,textarea{
     line-height:1!important;
   }
 }
+
+
+/* Final desktop fix: Indicators and Compare must each reserve their full label width. */
+@media (min-width:701px){
+  #chart-container .tcw-root .tcw-toolbar{
+    column-gap:10px!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar > button[data-role="indicators"],
+  #chart-container .tcw-root .tcw-toolbar > button[data-role="compare"]{
+    display:inline-flex!important;
+    flex:0 0 max-content!important;
+    width:max-content!important;
+    min-width:max-content!important;
+    max-width:none!important;
+    padding-inline:10px!important;
+    margin-inline:0!important;
+    gap:7px!important;
+    overflow:visible!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar > button[data-role="indicators"] .tcw-trigger-label,
+  #chart-container .tcw-root .tcw-toolbar > button[data-role="compare"] .tcw-trigger-label{
+    display:inline!important;
+    flex:none!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    overflow:visible!important;
+    white-space:nowrap!important;
+  }
+}
