@@ -425,7 +425,18 @@ function placeFavoriteTimeframeBar() {
   // Preserve its native buttons so they can be restored when all favourites are removed.
   if (getFavoriteTimeframes().length) {
     if (!group._odNativeTimeframeNodes) group._odNativeTimeframeNodes = [...group.childNodes];
-    group.replaceChildren(...[...bar.childNodes]);
+    const expected = getFavoriteTimeframes().map(formatTimeframe);
+    const actual = [...group.querySelectorAll(".od-favorite-timeframe")].map(button => button.textContent.trim());
+    const alreadyShowingFavorites = group.classList.contains("od-has-favorites")
+      && actual.length === expected.length
+      && actual.every((value, index) => value === expected[index]);
+    if (!alreadyShowingFavorites) group.replaceChildren(...[...bar.childNodes]);
+    else {
+      const current = widget?.getTimeframe?.();
+      group.querySelectorAll(".od-favorite-timeframe").forEach(button => {
+        button.classList.toggle("is-current", button.textContent.trim() === formatTimeframe(current));
+      });
+    }
     group.hidden = false;
     group.classList.add("od-has-favorites");
   } else if (group._odNativeTimeframeNodes) {
@@ -962,6 +973,15 @@ async function initMarketPlatform() {
         $("#mobile-chart-header")._syncBookmark?.();
         // Keep the custom starred drawing-tools toolbar available on every chart load.
         initOverdeskDock();
+        // The chart widget may repaint its native 1m/2m/10m row after a selection.
+        // Reapply the user's starred row without replacing it when it is already correct.
+        if (!chartHost._odTimeframeObserver) {
+          chartHost._odTimeframeObserver = new MutationObserver(() => {
+            if (getFavoriteTimeframes().length) placeFavoriteTimeframeBar();
+          });
+          chartHost._odTimeframeObserver.observe(chartHost, { childList: true, subtree: true });
+        }
+        placeFavoriteTimeframeBar();
       }
     });
     const theme = dark ? "dark" : "light";
