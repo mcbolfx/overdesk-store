@@ -760,8 +760,9 @@ function setupMobileNavigation() {
       const label = [node.getAttribute("aria-label"), node.getAttribute("title"), node.textContent]
         .filter(Boolean).join(" ").replace(/\s+/g, " ").trim().toLowerCase();
       const hide = node.classList.contains("tcw-tf-group")
-        || /^(symbol|symbolinfo|timeframe|charttype|indicators|compare|addsymbol)$/.test(role)
-        || /symbol\s*info|timeframe(?:\s*\([^)]*\))?|chart\s*style|chart\s*type|indicators|compare|add\s*symbol/.test(label);
+        || /^(symbol|symbolinfo|timeframe|charttype|indicators|compare|addsymbol|more|overflow|moreoptions)$/.test(role)
+        || /symbol\s*info|timeframe(?:\s*\([^)]*\))?|chart\s*style|chart\s*type|indicators|compare|add\s*symbol|^more$|more\s*options|^\.\.\.$|^…$/.test(label)
+        || (node.tagName === "BUTTON" && /^[.…]{3}$/.test((node.textContent || "").trim()))
       if (hide) {
         node.style.setProperty("display", "none", "important");
         node.dataset.odMobileToolbarHidden = "true";
