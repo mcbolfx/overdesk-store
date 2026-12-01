@@ -1227,7 +1227,8 @@ function setupMobilePriceAxisLongPress() {
     const y = touch.clientY - rect.top;
     // Price scales sit at the chart's outer edges. Ignore the top controls
     // and bottom time axis so ordinary chart gestures remain unchanged.
-    const inPriceAxis = (x <= 82 || x >= rect.width - 82) && y >= 74 && y <= rect.height - 58;
+    // Only the right-hand price scale is a valid long-press target.
+    const inPriceAxis = x >= rect.width - 82 && y >= 74 && y <= rect.height - 58;
     if (!inPriceAxis) return;
     press = {x:touch.clientX,y:touch.clientY,target:event.target};
   }, {capture:true,passive:true});
