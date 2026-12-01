@@ -301,26 +301,7 @@ body{display:flex;flex-direction:column;font:13px/1.25 "Trebuchet MS",-apple-sys
     min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;
     white-space:nowrap!important;color:var(--mut)!important;font-size:9px!important;font-weight:600!important;
   }
-  #mobile-clock-slot{border-left:0!important;background:transparent!important}
-  #mobile-clock-slot .tcw-status-clock{
-    position:relative!important;width:36px!important;height:36px!important;
-    border:1px solid var(--line)!important;border-radius:50%!important;
-    background:linear-gradient(145deg,var(--panel),var(--hover))!important;
-    box-shadow:0 2px 8px #0000000d,inset 0 1px 0 #ffffff80!important;
-    color:transparent!important;
-  }
-  #mobile-clock-slot .tcw-status-clock::before{
-    content:""!important;display:block!important;width:15px!important;height:15px!important;
-    border:2px solid var(--fg)!important;border-radius:50%!important;
-    background:transparent!important;font-size:0!important;line-height:0!important;
-  }
-  #mobile-clock-slot .tcw-status-clock::after{
-    content:""!important;position:absolute!important;left:50%!important;top:50%!important;
-    width:6px!important;height:7px!important;margin:-5px 0 0 -1px!important;
-    border-left:1.8px solid var(--fg)!important;border-bottom:1.8px solid var(--fg)!important;
-    border-radius:0 0 0 1px!important;transform:rotate(-8deg)!important;
-  }
-  #mobile-clock-slot .tcw-status-clock:hover{border-color:var(--acc)!important;transform:translateY(-1px)}
+
 }
 
 
