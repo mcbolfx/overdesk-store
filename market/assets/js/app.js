@@ -639,7 +639,7 @@ function setupMobileChartHeader() {
     syncBookmark();
   });
   $("#mobile-layouts")?.addEventListener("click", () => chartHost.querySelector('[data-role="layouts"]')?.click());
-  $("#mobile-fullscreen")?.addEventListener("click", () => widget?.toggleFullscreen?.());
+  $("#mobile-fullscreen")?.addEventListener("click", () => { const shell = $("#chart-shell"); if (!shell) return; if (document.fullscreenElement === shell) { document.exitFullscreen?.(); return; } if (shell.requestFullscreen) { shell.requestFullscreen().catch(() => widget?.toggleFullscreen?.()); } else { widget?.toggleFullscreen?.(); } });
   document.addEventListener("click", event => {
     if (event.target.closest(".mobile-chart-header")) syncBookmark();
   });
