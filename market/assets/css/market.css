@@ -2178,3 +2178,60 @@ html,body,button,input,select,textarea{
     box-shadow:none!important;
   }
 }
+
+
+/* Desktop toolbar: give Save Layout a real, balanced control width and refine action glyphs. */
+@media (min-width:701px){
+  #chart-container .tcw-root .tcw-toolbar > .tcw-layouts-btn,
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"]{
+    box-sizing:border-box!important;
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:7px!important;
+    width:auto!important;
+    min-width:78px!important;
+    max-width:190px!important;
+    height:34px!important;
+    min-height:34px!important;
+    padding:0 9px!important;
+    overflow:hidden!important;
+    white-space:nowrap!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] .tcw-layouts-label{
+    display:inline-block!important;
+    flex:1 1 auto!important;
+    min-width:18px!important;
+    max-width:118px!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+    line-height:1!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"]>svg:first-child{
+    flex:0 0 16px!important;width:16px!important;height:16px!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"]>svg:last-child{
+    flex:0 0 12px!important;width:12px!important;height:12px!important;
+    margin-left:auto!important;opacity:.72!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="replay"] svg,
+  #chart-container .tcw-root .tcw-toolbar [data-role="screenshot"] svg,
+  #chart-container .tcw-root .tcw-toolbar [data-role="settings"] svg,
+  #chart-container .tcw-root .tcw-toolbar [data-role="fullscreen"] svg{
+    width:19px!important;height:19px!important;
+    stroke-width:1.8!important;
+    stroke-linecap:round!important;
+    stroke-linejoin:round!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="replay"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="screenshot"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="settings"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="fullscreen"]{
+    flex:0 0 36px!important;
+    width:36px!important;min-width:36px!important;max-width:36px!important;
+    height:34px!important;min-height:34px!important;
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  }
+}
