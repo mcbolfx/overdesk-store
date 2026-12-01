@@ -1864,3 +1864,52 @@ html,body,button,input,select,textarea{
 ){
   display:none!important;
 }
+
+
+/* Toolbar collision and missing Save Layout glyph correction.
+   Keep every native action in its own flex item; allow horizontal scrolling
+   rather than letting adjacent controls collapse into each other. */
+@media(min-width:701px){
+  #chart-container .tcw-root .tcw-toolbar{
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    column-gap:8px!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar::-webkit-scrollbar{display:none!important}
+  #chart-container .tcw-root .tcw-toolbar>*{
+    flex:0 0 auto!important;
+    min-width:max-content;
+    position:relative!important;
+    inset:auto!important;
+    transform:none;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="indicators"],
+  #chart-container .tcw-root .tcw-toolbar [data-role*="compare" i],
+  #chart-container .tcw-root .tcw-toolbar [aria-label*="compare" i],
+  #chart-container .tcw-root .tcw-toolbar [title*="compare" i]{
+    flex:0 0 auto!important;
+    width:auto!important;
+    min-width:36px!important;
+    margin-inline:2px!important;
+    white-space:nowrap!important;
+  }
+  /* The layouts control can use a filled glyph; don't force its SVG empty. */
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg{
+    fill:currentColor!important;
+    stroke:currentColor!important;
+    visibility:visible!important;
+    opacity:1!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg [fill="none"]{
+    fill:none!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg path:not([fill="none"]),
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg rect:not([fill="none"]),
+  #chart-container .tcw-root .tcw-toolbar [data-role="layouts"] svg circle:not([fill="none"]){
+    fill:currentColor!important;
+  }
+}
