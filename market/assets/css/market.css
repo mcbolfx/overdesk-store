@@ -1850,3 +1850,36 @@ html,body,button,input,select,textarea{
   #chart-container .od-mobile-go-live svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   #chart-container .od-mobile-go-live:active{transform:scale(.94)}
 }
+
+
+/* Selected-market quote strip: mobile only. Keep its markup out of the
+   desktop chart header and present the quote as a compact, aligned row. */
+.mobile-chart-header{display:none!important}
+@media(max-width:700px){
+  .mobile-chart-header{
+    display:flex!important;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    width:100%;
+    min-height:54px;
+    padding:7px 12px;
+    border-bottom:1px solid var(--line);
+    background:var(--bg);
+    color:var(--fg);
+    flex:0 0 auto;
+    overflow:hidden;
+  }
+  .mobile-quote-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:3px}
+  .mobile-quote-main{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+  .mobile-quote-symbol{font:700 12px/1.2 var(--od-font-ui,Inter,system-ui,sans-serif);letter-spacing:.2px;color:var(--fg)}
+  .mobile-market-status{font-size:11px;color:var(--mut);line-height:1}
+  .mobile-quote-price{font:700 15px/1.2 var(--od-font-data,monospace);color:var(--fg)}
+  .mobile-quote-percent{font:600 11px/1.2 var(--od-font-data,monospace);color:#089981}
+  .mobile-quote-percent.is-negative{color:#e05260}
+  .mobile-quote-change{font:500 10px/1.2 var(--od-font-data,monospace);color:var(--mut);white-space:nowrap}
+  .mobile-quote-change.is-negative{color:#e05260}
+  .mobile-chart-actions{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex:0 0 auto}
+  .mobile-chart-actions button{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--fg)}
+  .mobile-chart-actions button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+}
