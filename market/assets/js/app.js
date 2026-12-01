@@ -419,8 +419,26 @@ function renderFavoriteTimeframeBar() {
 function normalizeNativeTimeframeLabels(group) {
   if (!group || group.classList.contains("od-has-favorites")) return;
   group.querySelectorAll("button,[role='button']").forEach(button => {
-    const raw = [button.dataset.timeframe,button.dataset.value,button.getAttribute("data-timeframe"),button.textContent].filter(Boolean).join(" ").trim();
-    const match = getAllTimeframes().find(([value]) => new RegExp("(^|\\\\s)"+value.replace(/[.*+?^$\\\\{\\\\}()|[\\\\]\\\\\\\\]/g,"\\\\function placeFavoriteTimeframeBar() {")+"($|\\\\s)","i").test(raw));
+    const raw = [
+      button.dataset.timeframe,
+      button.dataset.value,
+      button.getAttribute("data-timeframe"),
+      button.getAttribute("aria-label"),
+      button.title,
+      button.textContent
+    ].filter(Boolean).join(" ").trim().toLowerCase();
+    const match = getAllTimeframes().find(([value, label]) => {
+      const tokens = raw.split(/[^a-z0-9]+/);
+      return tokens.includes(value.toLowerCase()) || raw.includes(label.toLowerCase());
+    });
+    if (!match) return;
+    const formatted = formatTimeframe(match[0]);
+    if (button.textContent.trim() !== formatted) button.textContent = formatted;
+    button.setAttribute("aria-label", "Set timeframe " + match[1]);
+    if (!button.title) button.title = match[1];
+  });
+}
+function placeFavoriteTimeframeBar() {")+"($|\\\\s)","i").test(raw));
     if (!match) return;
     if (!button.dataset.odOriginalTimeframeLabel) button.dataset.odOriginalTimeframeLabel = button.textContent.trim();
     const formatted = formatTimeframe(match[0]);
@@ -947,22 +965,42 @@ function setupMobileDrawingControls(readyWidget = widget) {
     const parent = pencil.parentElement;
     const next = pencil.nextSibling;
     const originalStyle = pencil.getAttribute("style");
-    stack.append(pencil, history);
+    stack.append(history);
     document.body.append(stack);
-    stack._odOriginal = { parent, next, originalStyle };
+    stack._odOriginal = { parent, next, originalStyle, pencil };
+    const isMobile = () => window.matchMedia("(max-width:700px)").matches;
+    const placePencil = () => {
+      if (isMobile()) {
+        if (pencil.parentElement !== stack) stack.insertBefore(pencil, history);
+      } else if (pencil.parentElement !== parent) {
+        if (next && next.parentNode === parent) parent.insertBefore(pencil, next);
+        else parent.appendChild(pencil);
+        if (originalStyle === null) pencil.removeAttribute("style");
+        else pencil.setAttribute("style", originalStyle);
+      }
+      stack.classList.toggle("is-desktop", !isMobile());
+    };
     const panelOpen = () => {
-      const pressed = pencil.getAttribute("aria-pressed") === "true" || pencil.getAttribute("aria-expanded") === "true" || pencil.classList.contains("tcw-active");
-      const panel = [...document.querySelectorAll(".tcw-dock-panel,.tcw-sidebar,[role='dialog']")].some(node => node.getClientRects().length && /drawing tools|drawings|drawing properties/i.test([node.getAttribute("aria-label"),node.getAttribute("data-panel"),node.textContent?.slice(0,350)].join(" ")));
+      const pressed = pencil.getAttribute("aria-pressed") === "true"
+        || pencil.getAttribute("aria-expanded") === "true"
+        || pencil.classList.contains("tcw-active");
+      const panel = [...document.querySelectorAll(".tcw-dock-panel,.tcw-sidebar,[role='dialog']")]
+        .some(node => node.getClientRects().length
+          && /drawing tools|drawings|drawing properties/i.test([
+            node.getAttribute("aria-label"), node.getAttribute("data-panel"), node.textContent?.slice(0,350)
+          ].join(" ")));
       return !!(pressed || panel);
     };
     const sync = () => {
-      if (!window.matchMedia("(max-width:700px)").matches) return;
-      stack.classList.toggle("is-panel-open", panelOpen());
+      placePencil();
+      stack.classList.toggle("is-panel-open", isMobile() && panelOpen());
     };
     stack.querySelectorAll("[data-history-action]").forEach(button => button.addEventListener("click", () => {
       const action = button.dataset.historyAction;
       const re = action === "undo" ? /undo/i : /redo/i;
-      const native = [...document.querySelectorAll("button,[role='button']")].find(node => !stack.contains(node) && node.getClientRects().length && re.test([node.getAttribute("aria-label"),node.title,node.getAttribute("data-role"),node.textContent].join(" ")));
+      const native = [...document.querySelectorAll("button,[role='button']")]
+        .find(node => !stack.contains(node) && node.getClientRects().length
+          && re.test([node.getAttribute("aria-label"),node.title,node.getAttribute("data-role"),node.textContent].join(" ")));
       if (native) { native.click(); return; }
       const key = action === "undo" ? "z" : "y";
       const target = host.querySelector("canvas") || host;
@@ -1049,7 +1087,7 @@ async function initMarketPlatform() {
         // Reapply the user's starred row without replacing it when it is already correct.
         if (!chartHost._odTimeframeObserver) {
           chartHost._odTimeframeObserver = new MutationObserver(() => {
-            if (getFavoriteTimeframes().length) placeFavoriteTimeframeBar();
+            placeFavoriteTimeframeBar();
           });
           chartHost._odTimeframeObserver.observe(chartHost, { childList: true, subtree: true });
         }
