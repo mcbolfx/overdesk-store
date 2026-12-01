@@ -2049,3 +2049,17 @@ html,body,button,input,select,textarea{
   }
   #chart-shell:fullscreen .chart-meta{display:none!important}
 }
+
+
+/* Fullscreen overlays must live in the fullscreen top layer, above the chart. */
+@media(max-width:700px){
+  #chart-shell:fullscreen .od-dock,
+  #chart-shell:fullscreen .od-timeframe-menu,
+  #chart-shell:fullscreen .od-custom-timeframe{
+    position:fixed!important;
+    z-index:2147483647!important;
+    pointer-events:auto!important;
+  }
+  #chart-shell:fullscreen .od-dock{visibility:visible!important;opacity:1!important}
+  #chart-shell:fullscreen .od-timeframe-menu{max-width:calc(100vw - 24px)!important}
+}
