@@ -1529,40 +1529,6 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 
 /* Mobile More sheet refinement and matching Watchlist container surface. */
 @media(max-width:700px){
-  /* Give Watchlist the same contained glass treatment as the other mobile panels. */
-  #chart-container .tcw-dock-panel:has(.tcw-watchlist),
-  .tcw-portal .tcw-dock-panel:has(.tcw-watchlist){
-    /* Match the More sheet's mobile footprint and glass surface. */
-    box-sizing:border-box!important;
-    width:min(560px,calc(100vw - 24px))!important;
-    max-width:calc(100vw - 24px)!important;
-    height:auto!important;
-    min-height:0!important;
-    max-height:min(78dvh,720px)!important;
-    margin:0 12px calc(10px + env(safe-area-inset-bottom))!important;
-    border:1px solid var(--dk-edge)!important;
-    border-radius:24px!important;
-    background:var(--dk-panel)!important;
-    color:var(--dk-ink)!important;
-    box-shadow:inset 0 1px 0 var(--dk-hi),var(--dk-shadow)!important;
-    -webkit-backdrop-filter:blur(22px) saturate(1.45)!important;
-    backdrop-filter:blur(22px) saturate(1.45)!important;
-    overflow:hidden!important;
-  }
-  #chart-container .tcw-dock-panel:has(.tcw-watchlist) .tcw-watchlist,
-  .tcw-portal .tcw-dock-panel:has(.tcw-watchlist) .tcw-watchlist{
-    background:transparent!important;
-    color:var(--dk-ink)!important;
-    border:0!important;
-    border-radius:inherit!important;
-    box-shadow:none!important;
-  }
-  #chart-container .tcw-watchlist-header{
-    background:transparent!important;
-    color:var(--dk-ink)!important;
-    border-color:var(--dk-edge)!important;
-  }
-
   /* More is a compact, scrollable bottom sheet—not a full-screen takeover. */
   .mobile-more-overlay{
     align-items:flex-end;
@@ -1637,16 +1603,45 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
  .od-mobile-drawing-control-stack.is-panel-open .od-mobile-drawing-history{max-height:0;opacity:0;transform:translateY(-4px);pointer-events:none}
 }
 
+
+/* Mobile pair-selection popup opened from the Watchlist add/search action.
+   This is the .tcw-ss symbol-search modal, not the main Watchlist panel. */
 @media(max-width:700px){
- .tcw-portal:has(.tcw-watchlist),.tcw-dock:has(.tcw-watchlist),
- .tcw-dock-panel:has(.tcw-watchlist),.tcw-sidebar:has(.tcw-watchlist){
-   position:fixed!important;left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;top:auto!important;
-   width:auto!important;min-width:0!important;max-width:none!important;
-   height:min(78dvh,720px)!important;min-height:min(55dvh,520px)!important;max-height:min(78dvh,720px)!important;
-   margin:0!important;box-sizing:border-box!important;border-radius:24px!important;overflow:hidden!important;
- }
- .tcw-portal:has(.tcw-watchlist) .tcw-watchlist,.tcw-dock:has(.tcw-watchlist) .tcw-watchlist,
- .tcw-dock-panel:has(.tcw-watchlist) .tcw-watchlist,.tcw-sidebar:has(.tcw-watchlist) .tcw-watchlist{
-   width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;overflow:auto!important;
- }
+  .tcw-modal-backdrop:has(>.tcw-modal.tcw-ss){
+    position:fixed!important;
+    inset:0!important;
+    display:flex!important;
+    align-items:flex-end!important;
+    justify-content:center!important;
+    padding:0 12px calc(10px + env(safe-area-inset-bottom))!important;
+    box-sizing:border-box!important;
+    background:rgba(8,10,15,.42)!important;
+    -webkit-backdrop-filter:blur(5px)!important;
+    backdrop-filter:blur(5px)!important;
+    z-index:10000!important;
+  }
+  .tcw-modal-backdrop:has(>.tcw-modal.tcw-ss)>.tcw-modal.tcw-ss{
+    display:flex!important;
+    flex-direction:column!important;
+    width:min(560px,100%)!important;
+    min-width:0!important;
+    height:min(78dvh,720px)!important;
+    min-height:min(55dvh,520px)!important;
+    max-height:min(78dvh,720px)!important;
+    margin:0 auto!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    border:1px solid var(--dk-edge)!important;
+    border-radius:24px!important;
+    background:var(--dk-panel)!important;
+    color:var(--dk-ink)!important;
+    box-shadow:inset 0 1px 0 var(--dk-hi),var(--dk-shadow)!important;
+    -webkit-backdrop-filter:blur(22px) saturate(1.45)!important;
+    backdrop-filter:blur(22px) saturate(1.45)!important;
+  }
+  .tcw-modal-backdrop:has(>.tcw-modal.tcw-ss) .tcw-ss-results{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow:auto!important;
+  }
 }
