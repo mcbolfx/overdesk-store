@@ -1640,3 +1640,38 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
   }
   :root[data-theme="dark"] #chart-container .tcw-dock-panel.od-mobile-watchlist-sheet>.mobile-more-handle{background:#55565e!important}
 }
+
+
+/* Mobile Watchlist: same bottom-sheet treatment as More, initially 65% tall. */
+@media(max-width:700px){
+  #chart-container .tcw-dock-panel.od-mobile-watchlist-sheet{
+    position:fixed!important;
+    top:auto!important;right:0!important;bottom:0!important;left:0!important;
+    z-index:12001!important;
+    display:flex!important;flex-direction:column!important;
+    width:100vw!important;max-width:100vw!important;
+    height:65dvh!important;min-height:65dvh!important;max-height:65dvh!important;
+    margin:0!important;padding:0!important;
+    border:1px solid var(--line)!important;border-bottom:0!important;
+    border-radius:24px 24px 0 0!important;
+    background:#f1f2f5!important;color:#20242d!important;
+    overflow:hidden!important;
+    animation:more-rise .22s ease-out!important;
+    box-shadow:0 0 0 100vmax #0006,0 -8px 28px #0002!important;
+  }
+  #chart-container .tcw-dock-panel.od-mobile-watchlist-sheet>.mobile-more-handle{
+    position:relative!important;z-index:3!important;
+    width:58px!important;height:5px!important;min-height:5px!important;flex:0 0 5px!important;
+    margin:13px auto 17px!important;padding:0!important;
+    border:0!important;border-radius:8px!important;background:#c9cbd0!important;
+  }
+  #chart-container .tcw-dock-panel.od-mobile-watchlist-sheet .tcw-dock-page{
+    flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+    overflow:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important;
+  }
+  #chart-container .tcw-dock-panel.od-mobile-watchlist-sheet .tcw-dock-page::-webkit-scrollbar{display:none!important}
+  :root[data-theme="dark"] #chart-container .tcw-dock-panel.od-mobile-watchlist-sheet{
+    background:#18181b!important;color:#e7eaf0!important;border-color:#303036!important;
+  }
+  :root[data-theme="dark"] #chart-container .tcw-dock-panel.od-mobile-watchlist-sheet>.mobile-more-handle{background:#55565e!important}
+}
