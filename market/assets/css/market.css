@@ -1979,6 +1979,20 @@ html,body,button,input,select,textarea{
 }
 
 
+/* Mobile: collapse the provider toolbar wrapper; its controls are replaced by the compact quote/action header and timeframe rail. */
+@media(max-width:700px){
+  #chart-container .tcw-root .tcw-toolbar{
+    display:none!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+    overflow:hidden!important;
+  }
+}
+
 /* Mobile: remove the extra top-toolbar More and overflow (ellipsis) controls. */
 @media(max-width:700px){
   #chart-container .tcw-root .tcw-toolbar [data-role="more"],
