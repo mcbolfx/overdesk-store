@@ -417,6 +417,19 @@ function renderFavoriteTimeframeBar() {
 }
 function normalizeMobileNativeTimeframeLabels(group) {
   if (!group || !window.matchMedia("(max-width: 700px)").matches || group.classList.contains("od-has-favorites")) return;
+  const options = getAllTimeframes();
+  group.querySelectorAll("button,[role='button']").forEach(button => {
+    if (button.classList.contains("od-favorite-timeframe")) return;
+    const original = button.dataset.odMobileOriginalLabel || button.textContent.trim();
+    if (!button.dataset.odMobileOriginalLabel) button.dataset.odMobileOriginalLabel = original;
+    const raw = [
+      button.dataset.timeframe, button.dataset.value,
+      button.getAttribute("data-timeframe"), button.getAttribute("data-value"),
+      button.getAttribute("aria-label"), button.title, original
+    ].filter(Boolean).join(" ").toLowerCase();
+    const compact = raw.replace(/\\s+/g, "");
+    let match = options.find(([value]) => new RegExp("(^|[^a-z0-9])" + value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\function normalizeMobileNativeTimeframeLabels(group) {
+  if (!group || !window.matchMedia("(max-width: 700px)").matches || group.classList.contains("od-has-favorites")) return;
   group.querySelectorAll("button,[role='button']").forEach(button => {
     if (button.classList.contains("od-favorite-timeframe")) return;
     const original = button.dataset.odMobileOriginalLabel || button.textContent.trim();
@@ -433,6 +446,24 @@ function normalizeMobileNativeTimeframeLabels(group) {
       return tokens.includes(compact) || raw.includes(label.toLowerCase())
         || (labelParts.length > 1 && labelParts.every(part => tokens.includes(part)));
     });
+    if (!match) return;
+    const formatted = formatTimeframe(match[0]);
+    if (button.textContent.trim() !== formatted) button.textContent = formatted;
+    button.setAttribute("aria-label", "Set timeframe " + match[1]);
+    if (!button.title) button.title = match[1];
+  });
+}") + "([^a-z0-9]|$)", "i").test(raw));
+    if (!match) {
+      const unit = raw.match(/(\\d+)\\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|wk|wks|week|weeks|mn|mo|month|months)\\b/i);
+      if (unit) {
+        const suffix = /^(m|min|mins|minute|minutes)$/i.test(unit[2]) ? "m"
+          : /^(h|hr|hrs|hour|hours)$/i.test(unit[2]) ? "h"
+          : /^(d|day|days)$/i.test(unit[2]) ? "d"
+          : /^(w|wk|wks|week|weeks)$/i.test(unit[2]) ? "w" : "M";
+        match = options.find(([value]) => value === unit[1] + suffix);
+      }
+    }
+    if (!match) match = options.find(([value, label]) => compact.includes(value.toLowerCase()) || raw.includes(label.toLowerCase()));
     if (!match) return;
     const formatted = formatTimeframe(match[0]);
     if (button.textContent.trim() !== formatted) button.textContent = formatted;
@@ -713,6 +744,16 @@ function setupMobileNavigation() {
     }
     placeFavoriteTimeframeBar();
     normalizeMobileNativeTimeframeLabels(timeframeGroup);
+    // The timeframe row is moved outside chartHost on phones, so observe the
+    // row itself; the chart-wide observer cannot see later native rerenders.
+    if (isMobile() && !timeframeGroup._odMobileLabelObserver) {
+      timeframeGroup._odMobileLabelObserver = new MutationObserver(() => {
+        normalizeMobileNativeTimeframeLabels(timeframeGroup);
+      });
+      timeframeGroup._odMobileLabelObserver.observe(timeframeGroup, {
+        childList: true, subtree: true, characterData: true
+      });
+    }
   };
   const menuButton = $("#mobile-timeframe-menu");
   menuButton?.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openTimeframeMenu(menuButton); });
