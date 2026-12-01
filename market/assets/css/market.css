@@ -2019,3 +2019,33 @@ html,body,button,input,select,textarea{
   #chart-container [data-role="more"],
   #chart-container [data-role="overflow"]{display:none!important}
 }
+
+
+/* Mobile fullscreen owns the whole chart shell so the quote/action header and
+   timeframe rail stay visible around the expanded chart. The starred drawing
+   tools dock remains positioned inside the chart as a vertical rail. */
+@media(max-width:700px){
+  #chart-shell:fullscreen{
+    display:flex!important;flex-direction:column!important;
+    width:100vw!important;height:100vh!important;height:100dvh!important;
+    max-width:100vw!important;max-height:100vh!important;max-height:100dvh!important;
+    min-height:0!important;margin:0!important;padding:0!important;
+    overflow:hidden!important;background:var(--bg)!important;
+  }
+  #chart-shell:fullscreen .mobile-chart-header{
+    display:flex!important;flex:0 0 48px!important;
+    width:100%!important;height:48px!important;min-height:48px!important;
+  }
+  #chart-shell:fullscreen #chart-container{
+    display:block!important;position:relative!important;
+    flex:1 1 auto!important;width:100%!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+  }
+  #chart-shell:fullscreen #mobile-timeframes{
+    display:flex!important;flex:0 0 48px!important;
+    width:100%!important;height:48px!important;min-height:48px!important;
+    max-height:48px!important;z-index:20!important;
+    background:var(--bg)!important;border-top:1px solid var(--line)!important;
+  }
+  #chart-shell:fullscreen .chart-meta{display:none!important}
+}
