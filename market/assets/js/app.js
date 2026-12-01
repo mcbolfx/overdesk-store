@@ -25,7 +25,7 @@ const TIMEFRAMES = [
   ["1m","1 minute"],["2m","2 minutes"],["3m","3 minutes"],["5m","5 minutes"],
   ["10m","10 minutes"],["15m","15 minutes"],["20m","20 minutes"],["30m","30 minutes"],
   ["1h","1 hour"],["2h","2 hours"],["4h","4 hours"],["6h","6 hours"],
-  ["8h","8 hours"],["1d","1 day"],["1w","1 week"],["1M","1 month"]
+  ["8h","8 hours"],["1d","1 day"],["1w","1 week"],["2w","2 weeks"],["1M","1 month"]
 ];
 
 const STARTER_MARKETS = [
@@ -659,6 +659,55 @@ function syncMobileWatchlistSheet() {
   return true;
 }
 
+function renderMobileTimeframeButtons(slot) {
+  if (!slot || !window.matchMedia("(max-width: 700px)").matches) return;
+  let bar = slot.querySelector(".od-mobile-timeframe-buttons");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "od-mobile-timeframe-buttons";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "Chart timeframes");
+    const values = ["1m","2m","3m","5m","20m","30m","2h","1d","1w","2w","1M"];
+    values.forEach(value => {
+      const option = getAllTimeframes().find(item => item[0] === value);
+      if (!option) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "od-mobile-timeframe";
+      button.dataset.timeframe = value;
+      button.textContent = formatTimeframe(value);
+      button.title = option[1];
+      button.setAttribute("aria-label", "Set timeframe to " + option[1]);
+      button.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!widget) return;
+        try {
+          await widget.setTimeframe(value);
+          syncMobileTimeframeSelection();
+        } catch (error) {
+          console.error("Unable to set mobile timeframe", value, error);
+        }
+      });
+      bar.append(button);
+    });
+    slot.append(bar);
+  }
+  const nativeGroup = slot.querySelector(".tcw-tf-group");
+  if (nativeGroup) nativeGroup.hidden = true;
+  const menu = slot.querySelector("#mobile-timeframe-menu");
+  if (menu) menu.hidden = true;
+  syncMobileTimeframeSelection();
+}
+function syncMobileTimeframeSelection() {
+  const current = widget?.getTimeframe?.();
+  document.querySelectorAll("#mobile-timeframes .od-mobile-timeframe").forEach(button => {
+    const selected = button.dataset.timeframe === current;
+    button.classList.toggle("is-current", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+}
+
 function setupMobileNavigation() {
   const nav = document.querySelector(".mobile-market-nav");
   const timeframeSlot = $("#mobile-timeframes");
@@ -709,8 +758,14 @@ function setupMobileNavigation() {
         timeframeSlot.append(timeframeGroup);
       } else destination.insertBefore(timeframeGroup, destination.children[2] || null);
     }
-    placeFavoriteTimeframeBar();
-    normalizeMobileNativeTimeframeLabels(timeframeGroup);
+    if (isMobile()) {
+      renderMobileTimeframeButtons(timeframeSlot);
+    } else {
+      timeframeSlot.querySelector(".od-mobile-timeframe-buttons")?.remove();
+      if (timeframeGroup) timeframeGroup.hidden = false;
+      placeFavoriteTimeframeBar();
+      normalizeMobileNativeTimeframeLabels(timeframeGroup);
+    }
     // The timeframe row is moved outside chartHost on phones, so observe the
     // row itself; the chart-wide observer cannot see later native rerenders.
     if (isMobile() && !timeframeGroup._odMobileLabelObserver) {
@@ -1227,8 +1282,8 @@ async function initMarketPlatform() {
       },
       onTimeframeChange: timeframe => {
         updateMobilePair(undefined, timeframe);
-        placeFavoriteTimeframeBar();
-        normalizeMobileNativeTimeframeLabels(document.querySelector("#mobile-timeframes .tcw-tf-group"));
+        if (window.matchMedia("(max-width: 700px)").matches) syncMobileTimeframeSelection();
+        else placeFavoriteTimeframeBar();
       },
       onReady: (_chart, readyWidget) => {
         setupMobileGoLive(_chart);
