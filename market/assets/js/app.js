@@ -438,15 +438,6 @@ function normalizeNativeTimeframeLabels(group) {
     if (!button.title) button.title = match[1];
   });
 }
-function placeFavoriteTimeframeBar() {")+"($|\\\\s)","i").test(raw));
-    if (!match) return;
-    if (!button.dataset.odOriginalTimeframeLabel) button.dataset.odOriginalTimeframeLabel = button.textContent.trim();
-    const formatted = formatTimeframe(match[0]);
-    if (button.textContent.trim() !== formatted) button.textContent = formatted;
-    button.setAttribute("aria-label","Set timeframe "+match[1]);
-    if (!button.title) button.title = match[1];
-  });
-}
 function placeFavoriteTimeframeBar() {
   const bar = renderFavoriteTimeframeBar();
   const group = chartHost.querySelector(".tcw-tf-group") || document.querySelector("#mobile-timeframes .tcw-tf-group");
