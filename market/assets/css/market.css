@@ -1783,3 +1783,6 @@ html,body,button,input,select,textarea{
     box-shadow:inset 0 1px 0 #ffffff0d,0 2px 8px #00000024!important;
   }
 }
+
+/* Keep the chart edge clean: no empty status strip or connection copy above the plot. */
+.chart-meta{display:none!important}
