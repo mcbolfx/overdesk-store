@@ -7,7 +7,6 @@ window.dispatchEvent(new Event("overdesk-market-app-started"));
 const $ = selector => document.querySelector(selector);
 const dot = $("#connection-dot");
 const connectionLabel = $("#connection-label");
-const connectionMessage = $("#connection-message");
 const chartHost = $("#chart-container");
 const dial = $("#timeframe-dial");
 let socket = null;
@@ -1074,13 +1073,11 @@ async function initMarketPlatform() {
     setupMobileNavigation();
     hideMarketConnectionState();
     setConnection(false, "Connecting to Deriv…");
-    connectionMessage.textContent = "";
     return widget;
   } catch (error) {
     widget = null;
     setConnection(false, "Chart startup failed");
     const reason = error?.message || "Unable to initialize the chart platform.";
-    connectionMessage.textContent = reason;
     showMarketConnectionState("Chart platform could not start", reason, true);
     return null;
   }
@@ -1096,7 +1093,6 @@ async function startConnection() {
   try {
     if (!widget && !await initMarketPlatform()) return;
     setConnection(false, "Connecting to Deriv…");
-    connectionMessage.textContent = "";
     nextSocket = new DerivSocket();
     await nextSocket.connect();
     const active = await nextSocket.activeSymbols();
@@ -1131,7 +1127,6 @@ async function startConnection() {
     updateMobilePair();
     hideMarketConnectionState();
     setConnection(true, "Deriv connected");
-    connectionMessage.textContent = "";
   } catch (error) {
     nextSocket?.close();
     if (socket === nextSocket) {
@@ -1143,7 +1138,6 @@ async function startConnection() {
     const reason = error?.message || "Unable to connect to Deriv.";
     const previousStillOpen = socket?.ws?.readyState === WebSocket.OPEN;
     setConnection(previousStillOpen, previousStillOpen ? "Deriv connected" : "Deriv offline");
-    connectionMessage.textContent = reason + " The chart tools remain available; use Reconnect to try again.";
   } finally {
     connecting = false;
   }
