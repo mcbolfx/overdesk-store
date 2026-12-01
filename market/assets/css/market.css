@@ -1530,7 +1530,8 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
 /* Mobile More sheet refinement and matching Watchlist container surface. */
 @media(max-width:700px){
   /* Give Watchlist the same contained glass treatment as the other mobile panels. */
-  #chart-container .tcw-dock-panel:has(.tcw-watchlist){
+  #chart-container .tcw-dock-panel:has(.tcw-watchlist),
+  .tcw-portal .tcw-dock-panel:has(.tcw-watchlist){
     /* Match the More sheet's mobile footprint and glass surface. */
     box-sizing:border-box!important;
     width:min(560px,calc(100vw - 24px))!important;
@@ -1548,7 +1549,8 @@ html body .tcw-favorites-bar{display:none!important;visibility:hidden!important;
     backdrop-filter:blur(22px) saturate(1.45)!important;
     overflow:hidden!important;
   }
-  #chart-container .tcw-dock-panel:has(.tcw-watchlist) .tcw-watchlist{
+  #chart-container .tcw-dock-panel:has(.tcw-watchlist) .tcw-watchlist,
+  .tcw-portal .tcw-dock-panel:has(.tcw-watchlist) .tcw-watchlist{
     background:transparent!important;
     color:var(--dk-ink)!important;
     border:0!important;
