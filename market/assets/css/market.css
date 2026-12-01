@@ -1916,3 +1916,26 @@ html,body,button,input,select,textarea{
   .mobile-chart-actions{gap:2px!important}
   .mobile-chart-actions button{width:27px!important;min-width:27px!important;flex-basis:27px!important}
 }
+
+
+/* Mobile timeframe selector uses explicit values and widget.setTimeframe,
+   rather than relabelled native buttons whose text can be reset by rerenders. */
+@media(max-width:700px){
+  #mobile-timeframes{gap:0!important;padding:0 8px!important;overflow-x:auto!important}
+  #mobile-timeframes .tcw-tf-group,#mobile-timeframes #mobile-timeframe-menu{display:none!important}
+  .od-mobile-timeframe-buttons{
+    display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,2.6vw,16px);
+    flex:1 0 max-content;min-width:100%;height:48px;
+  }
+  .od-mobile-timeframe{
+    flex:0 0 auto;min-width:0;height:36px;padding:0 2px;border:0;border-radius:7px;
+    background:transparent;color:var(--mut);font:650 12px/1 var(--od-font-ui,Inter,system-ui,sans-serif);
+    letter-spacing:.1px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  }
+  .od-mobile-timeframe.is-current{color:var(--acc);font-weight:800}
+  .od-mobile-timeframe:active{background:var(--hover)}
+}
+@media(max-width:380px){
+  .od-mobile-timeframe-buttons{gap:8px}
+  .od-mobile-timeframe{font-size:11px}
+}
