@@ -2063,3 +2063,21 @@ html,body,button,input,select,textarea{
   #chart-shell:fullscreen .od-dock{visibility:visible!important;opacity:1!important}
   #chart-shell:fullscreen .od-timeframe-menu{max-width:calc(100vw - 24px)!important}
 }
+
+
+/* Desktop timeframe rail and its dropdown stay together as the rail grows. */
+@media(min-width:701px){
+  #chart-container .tcw-root .tcw-toolbar .tcw-tf-group{
+    box-sizing:border-box!important;
+    width:max-content!important;
+    min-width:0!important;
+    max-width:min(52vw,760px)!important;
+    flex:0 1 auto!important;
+    margin-right:0!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar [data-part="toolbar.timeframeMenu"]{
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    margin-left:0!important;
+  }
+}
