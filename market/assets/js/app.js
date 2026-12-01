@@ -1225,30 +1225,30 @@ function setupMobilePriceAxisLongPress() {
     const rect = chartHost.getBoundingClientRect();
     const x = touch.clientX - rect.left;
     const y = touch.clientY - rect.top;
-    // Long-press is restricted to the right-hand vertical price scale.
+    // Only the right-hand vertical price scale is eligible.
     if (x < rect.width - 82 || y < 74 || y > rect.height - 58) return;
-    press = { x: touch.clientX, y: touch.clientY, target: event.target };
-    timer = window.setTimeout(() => {
-      timer = null;
-      if (!media.matches || !press) return;
-      const saved = press;
-      const hit = document.elementFromPoint(saved.x, saved.y);
-      const target = hit && chartHost.contains(hit) ? hit : saved.target;
-      if (!target?.isConnected) return;
-      target.dispatchEvent(new MouseEvent("contextmenu", {
-        bubbles: true, cancelable: true, view: window,
-        clientX: saved.x, clientY: saved.y, button: 2, buttons: 0
-      }));
-      press.fired = true;
-    }, 650);
+    press = { x: touch.clientX, y: touch.clientY, target: event.target, startedAt: Date.now() };
   }, { capture: true, passive: true });
   chartHost.addEventListener("touchmove", event => {
     if (!press || event.touches.length !== 1) { clear(); return; }
     const touch = event.touches[0];
-    if (Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > 14) clear();
+    if (Math.hypot(touch.clientX - press.x, touch.clientY - press.y) > 12) clear();
   }, { capture: true, passive: true });
   chartHost.addEventListener("touchend", event => {
-    if (event.touches.length === 0) clear();
+    if (!press || event.touches.length !== 0) { if (event.touches.length) clear(); return; }
+    const saved = press;
+    press = null;
+    // TradeCanvas suppresses contextmenu for 800ms after touchend.
+    // Wait just beyond that guard, but only for a genuine long press.
+    if (Date.now() - saved.startedAt < 500) return;
+    timer = window.setTimeout(() => {
+      timer = null;
+      if (!media.matches || !saved.target?.isConnected) return;
+      saved.target.dispatchEvent(new MouseEvent("contextmenu", {
+        bubbles: true, cancelable: true, view: window,
+        clientX: saved.x, clientY: saved.y, button: 2, buttons: 0
+      }));
+    }, 850);
   }, { capture: true, passive: true });
   chartHost.addEventListener("touchcancel", clear, { capture: true, passive: true });
   if (media.addEventListener) media.addEventListener("change", clear);
