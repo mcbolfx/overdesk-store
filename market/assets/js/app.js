@@ -422,48 +422,16 @@ function normalizeMobileNativeTimeframeLabels(group) {
     if (button.classList.contains("od-favorite-timeframe")) return;
     const original = button.dataset.odMobileOriginalLabel || button.textContent.trim();
     if (!button.dataset.odMobileOriginalLabel) button.dataset.odMobileOriginalLabel = original;
-    const raw = [
-      button.dataset.timeframe, button.dataset.value,
-      button.getAttribute("data-timeframe"), button.getAttribute("data-value"),
-      button.getAttribute("aria-label"), button.title, original
-    ].filter(Boolean).join(" ").toLowerCase();
-    const compact = raw.replace(/\\s+/g, "");
-    let match = options.find(([value]) => new RegExp("(^|[^a-z0-9])" + value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\function normalizeMobileNativeTimeframeLabels(group) {
-  if (!group || !window.matchMedia("(max-width: 700px)").matches || group.classList.contains("od-has-favorites")) return;
-  group.querySelectorAll("button,[role='button']").forEach(button => {
-    if (button.classList.contains("od-favorite-timeframe")) return;
-    const original = button.dataset.odMobileOriginalLabel || button.textContent.trim();
-    if (!button.dataset.odMobileOriginalLabel) button.dataset.odMobileOriginalLabel = original;
-    const raw = [
-      button.dataset.timeframe, button.dataset.value,
-      button.getAttribute("data-timeframe"), button.getAttribute("aria-label"),
-      button.title, original
-    ].filter(Boolean).join(" ").toLowerCase();
-    const tokens = raw.split(/[^a-z0-9]+/).filter(Boolean);
-    const match = getAllTimeframes().find(([value, label]) => {
-      const compact = value.toLowerCase();
-      const labelParts = label.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-      return tokens.includes(compact) || raw.includes(label.toLowerCase())
-        || (labelParts.length > 1 && labelParts.every(part => tokens.includes(part)));
-    });
-    if (!match) return;
-    const formatted = formatTimeframe(match[0]);
-    if (button.textContent.trim() !== formatted) button.textContent = formatted;
-    button.setAttribute("aria-label", "Set timeframe " + match[1]);
-    if (!button.title) button.title = match[1];
-  });
-}") + "([^a-z0-9]|$)", "i").test(raw));
+    const raw = [button.dataset.timeframe, button.dataset.value, button.getAttribute("data-timeframe"), button.getAttribute("data-value"), button.getAttribute("aria-label"), button.title, original].filter(Boolean).join(" ").toLowerCase();
+    let match = options.find(([value]) => raw.split(/[^a-z0-9]+/).includes(value.toLowerCase()));
     if (!match) {
-      const unit = raw.match(/(\\d+)\\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|wk|wks|week|weeks|mn|mo|month|months)\\b/i);
+      const unit = raw.match(/(\d+)\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|wk|wks|week|weeks|mn|mo|month|months)\b/i);
       if (unit) {
-        const suffix = /^(m|min|mins|minute|minutes)$/i.test(unit[2]) ? "m"
-          : /^(h|hr|hrs|hour|hours)$/i.test(unit[2]) ? "h"
-          : /^(d|day|days)$/i.test(unit[2]) ? "d"
-          : /^(w|wk|wks|week|weeks)$/i.test(unit[2]) ? "w" : "M";
+        const suffix = /^(m|min|mins|minute|minutes)$/i.test(unit[2]) ? "m" : /^(h|hr|hrs|hour|hours)$/i.test(unit[2]) ? "h" : /^(d|day|days)$/i.test(unit[2]) ? "d" : /^(w|wk|wks|week|weeks)$/i.test(unit[2]) ? "w" : "M";
         match = options.find(([value]) => value === unit[1] + suffix);
       }
     }
-    if (!match) match = options.find(([value, label]) => compact.includes(value.toLowerCase()) || raw.includes(label.toLowerCase()));
+    if (!match) match = options.find(([value, label]) => raw.includes(label.toLowerCase()));
     if (!match) return;
     const formatted = formatTimeframe(match[0]);
     if (button.textContent.trim() !== formatted) button.textContent = formatted;
