@@ -1939,3 +1939,32 @@ html,body,button,input,select,textarea{
   .od-mobile-timeframe-buttons{gap:8px}
   .od-mobile-timeframe{font-size:11px}
 }
+
+
+/* Mobile chart header cleanup: keep quote/actions and the dedicated lower
+   timeframe strip; remove the duplicate native toolbar controls above plot. */
+@media(max-width:700px){
+  #chart-container .tcw-root .tcw-toolbar .tcw-tf-group,
+  #chart-container .tcw-root .tcw-toolbar [data-role="symbol"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="symbolInfo"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="symbol-info"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="timeframe"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="chartType"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="chart-type"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="indicators"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="compare"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="addSymbol"],
+  #chart-container .tcw-root .tcw-toolbar [data-role="add-symbol"],
+  #chart-container .tcw-root .tcw-toolbar [aria-label*="Symbol Info" i],
+  #chart-container .tcw-root .tcw-toolbar [title*="Symbol Info" i],
+  #chart-container .tcw-root .tcw-toolbar [aria-label*="Chart Style" i],
+  #chart-container .tcw-root .tcw-toolbar [title*="Chart Style" i],
+  #chart-container .tcw-root .tcw-toolbar [aria-label*="Indicators" i],
+  #chart-container .tcw-root .tcw-toolbar [title*="Indicators" i],
+  #chart-container .tcw-root .tcw-toolbar [aria-label*="Compare" i],
+  #chart-container .tcw-root .tcw-toolbar [title*="Compare" i],
+  #chart-container .tcw-root .tcw-toolbar [aria-label*="Add Symbol" i],
+  #chart-container .tcw-root .tcw-toolbar [title*="Add Symbol" i]{
+    display:none!important;
+  }
+}
