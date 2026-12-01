@@ -1113,13 +1113,23 @@ function setupMobileCrosshairPress() {
   let held = false;
   let desktopMode = "magnet";
   const chart = () => widget?.getChart?.();
+  const pointFromTouch = touch => {
+    const root = chartHost.querySelector(".tcw-root");
+    if (!root || !touch) return null;
+    const rect = root.getBoundingClientRect();
+    return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+  };
   const clear = () => {
     if (timer !== null) window.clearTimeout(timer);
     timer = null;
     start = null;
     if (held) {
       held = false;
-      if (media.matches) chart()?.setCrosshairMode("hidden");
+      const instance = chart();
+      // Explicitly clear the touch-positioned crosshair before returning to the
+      // mobile idle state. This mirrors TradingView's touch-end behaviour.
+      instance?.setCrosshairPosition?.(null);
+      if (media.matches) instance?.setCrosshairMode("hidden");
     }
   };
   const applyViewportMode = () => {
@@ -1130,6 +1140,7 @@ function setupMobileCrosshairPress() {
       desktopMode = instance.getCrosshairMode?.() || "magnet";
       instance.setCrosshairMode("hidden");
     } else {
+      instance.setCrosshairPosition?.(null);
       instance.setCrosshairMode(desktopMode === "hidden" ? "magnet" : desktopMode);
     }
   };
@@ -1145,9 +1156,14 @@ function setupMobileCrosshairPress() {
     timer = window.setTimeout(() => {
       timer = null;
       if (!media.matches || !start) return;
+      const instance = chart();
+      const point = pointFromTouch(finger);
+      if (!instance || !point) return;
       held = true;
-      chart()?.setCrosshairMode("magnet");
-    }, 550);
+      instance.setCrosshairMode("magnet");
+      // Position explicitly from the finger's real chart coordinates.
+      instance.setCrosshairPosition(point);
+    }, 500);
   }, { passive: true });
   chartHost.addEventListener("touchmove", event => {
     if (!media.matches) return;
@@ -1156,9 +1172,16 @@ function setupMobileCrosshairPress() {
       return;
     }
     const finger = event.touches[0];
-    // Once the hold activates, allow the finger to travel so the crosshair follows it.
-    // Only movement before activation cancels the long-press gesture.
-    if (!held && Math.hypot(finger.clientX - start.x, finger.clientY - start.y) > 9) clear();
+    // Before activation, movement cancels the hold. After activation, every
+    // touchmove explicitly repositions the crosshair under the finger.
+    if (!held && Math.hypot(finger.clientX - start.x, finger.clientY - start.y) > 9) {
+      clear();
+      return;
+    }
+    if (held) {
+      const point = pointFromTouch(finger);
+      if (point) chart()?.setCrosshairPosition(point);
+    }
   }, { passive: true });
   chartHost.addEventListener("touchend", event => {
     if (media.matches && event.touches.length === 0) clear();
