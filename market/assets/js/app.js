@@ -1000,6 +1000,73 @@ function initOverdeskDock(){
 }
 
 
+/* Mobile crosshair is hidden during normal touch navigation. A deliberate
+   stationary press briefly enables it; moving or adding a second finger cancels
+   the hold so pan and pinch gestures stay unobstructed. Desktop is untouched. */
+function setupMobileCrosshairPress() {
+  if (chartHost._odCrosshairPressSetup) return;
+  chartHost._odCrosshairPressSetup = true;
+  const media = window.matchMedia("(max-width: 700px)");
+  let timer = null;
+  let start = null;
+  let held = false;
+  let desktopMode = "magnet";
+  const chart = () => widget?.getChart?.();
+  const clear = () => {
+    if (timer !== null) window.clearTimeout(timer);
+    timer = null;
+    start = null;
+    if (held) {
+      held = false;
+      if (media.matches) chart()?.setCrosshairMode("hidden");
+    }
+  };
+  const applyViewportMode = () => {
+    clear();
+    const instance = chart();
+    if (!instance) return;
+    if (media.matches) {
+      desktopMode = instance.getCrosshairMode?.() || "magnet";
+      instance.setCrosshairMode("hidden");
+    } else {
+      instance.setCrosshairMode(desktopMode === "hidden" ? "magnet" : desktopMode);
+    }
+  };
+  chartHost.addEventListener("touchstart", event => {
+    if (!media.matches) return;
+    if (event.touches.length !== 1 || !(event.target instanceof HTMLCanvasElement)) {
+      clear();
+      return;
+    }
+    clear();
+    const finger = event.touches[0];
+    start = { x: finger.clientX, y: finger.clientY };
+    timer = window.setTimeout(() => {
+      timer = null;
+      if (!media.matches || !start) return;
+      held = true;
+      chart()?.setCrosshairMode("magnet");
+    }, 550);
+  }, { passive: true });
+  chartHost.addEventListener("touchmove", event => {
+    if (!media.matches) return;
+    if (event.touches.length !== 1 || !start) {
+      clear();
+      return;
+    }
+    const finger = event.touches[0];
+    if (Math.hypot(finger.clientX - start.x, finger.clientY - start.y) > 9) clear();
+  }, { passive: true });
+  chartHost.addEventListener("touchend", event => {
+    if (media.matches && event.touches.length === 0) clear();
+  }, { passive: true });
+  chartHost.addEventListener("touchcancel", clear, { passive: true });
+  if (media.addEventListener) media.addEventListener("change", applyViewportMode);
+  else media.addListener(applyViewportMode);
+  applyViewportMode();
+}
+
+
 async function initMarketPlatform() {
   if (widget) return widget;
   try {
@@ -1073,6 +1140,7 @@ async function initMarketPlatform() {
         placeFavoriteTimeframeBar();
       }
     });
+    setupMobileCrosshairPress();
     const theme = dark ? "dark" : "light";
     const root = chartHost.querySelector(".tcw-root");
     if (root) {
