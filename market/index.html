@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./assets/css/market.css?v=20261201-toolbar-text-icon-fix">
+  <link rel="stylesheet" href="./assets/css/market.css?v=20261201-mobile-live-timeframe">
 </head>
 <body>
   <header class="topbar">
@@ -41,7 +41,7 @@
       </section>
       <div id="chart-container" class="chart-container" aria-label="Market chart">
       </div>
-      <div id="mobile-timeframes" class="mobile-timeframes" aria-label="Timeframes"><div id="mobile-clock-slot" aria-label="Time zone"></div><button id="mobile-timeframe-menu" class="mobile-timeframe-menu" type="button" aria-label="Open timeframe list" title="All timeframes">⋮</button></div>
+      <div id="mobile-timeframes" class="mobile-timeframes" aria-label="Timeframes"><button id="mobile-timeframe-menu" class="mobile-timeframe-menu" type="button" aria-label="Open timeframe panel" title="Timeframes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></button></div>
       <div id="timeframe-dial" class="timeframe-dial" hidden role="dialog" aria-label="Choose timeframe"></div>
     </section>
   </main>
@@ -65,6 +65,6 @@
   <div class="mobile-ask-notice" id="mobile-ask-notice" role="status" aria-live="polite" hidden>
     <div class="mobile-ask-card"><button type="button" class="mobile-ask-close" aria-label="Close">×</button><strong>Ask</strong><p>Market questions assistant is not connected yet.</p></div>
   </div>
-  <script type="module" src="./assets/build/app.js?v=20261201-mobile-timeframe-labels"></script>
+  <script type="module" src="./assets/build/app.js?v=20261201-mobile-live-timeframe"></script>
 </body>
 </html>
