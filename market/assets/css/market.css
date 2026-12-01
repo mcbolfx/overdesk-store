@@ -2146,3 +2146,35 @@ html,body,button,input,select,textarea{
     white-space:nowrap!important;
   }
 }
+
+
+/* Desktop Undo/Redo hover stability: no scale/translate or layout-affecting motion. */
+@media (min-width:701px){
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[aria-label*="Undo" i],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[title*="Undo" i],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[aria-label*="Redo" i],
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[title*="Redo" i]{
+    position:relative!important;
+    flex:0 0 32px!important;
+    width:32px!important;
+    min-width:32px!important;
+    max-width:32px!important;
+    height:34px!important;
+    min-height:34px!important;
+    margin:0!important;
+    transform:none!important;
+    transition:background .16s ease,color .16s ease,border-color .16s ease!important;
+    box-shadow:none!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[aria-label*="Undo" i]:hover,
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[title*="Undo" i]:hover,
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[aria-label*="Redo" i]:hover,
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[title*="Redo" i]:hover,
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[aria-label*="Undo" i]:active,
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[title*="Undo" i]:active,
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[aria-label*="Redo" i]:active,
+  #chart-container .tcw-root .tcw-toolbar :is(button,[role="button"])[title*="Redo" i]:active{
+    transform:none!important;
+    box-shadow:none!important;
+  }
+}
