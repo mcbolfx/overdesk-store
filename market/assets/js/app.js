@@ -165,7 +165,7 @@ function openCustomTimeframeDialog() {
     <p class="od-custom-description">Type a number</p>
     <button type="button" class="od-custom-apply" disabled>Use timeframe</button>
   `;
-  document.body.append(panel);
+  odOverlayHost().append(panel);
   timeframeMenu = panel;
   let unit = "m";
   const input = panel.querySelector(".od-custom-number");
@@ -357,7 +357,7 @@ function openTimeframeMenu(anchor) {
     menu.append(custom);
   };
   renderMenuContents();
-  document.body.append(menu);
+  odOverlayHost().append(menu);
   timeframeMenu = menu;
   const rect = anchor.getBoundingClientRect();
   const width = Math.max(230, Math.min(300, window.innerWidth - 24));
@@ -961,6 +961,16 @@ function openMoreMenu() {
 /* Overdesk floating drawing dock.
    Motion model follows the supplied Dock component: spring magnification,
    pointer-distance falloff, and a damped ballistic hop on selection. */
+function odOverlayHost() {
+  return document.fullscreenElement?.id === "chart-shell" ? document.fullscreenElement : document.body;
+}
+document.addEventListener("fullscreenchange", () => {
+  const host = odOverlayHost();
+  document.querySelectorAll(".od-dock,.od-timeframe-menu,.od-custom-timeframe").forEach(node => {
+    if (node.parentElement !== host) host.append(node);
+  });
+  window.dispatchEvent(new Event("resize"));
+});
 const OD_GRIP='<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="4" r="1.25"/><circle cx="8" cy="4" r="1.25"/><circle cx="12" cy="4" r="1.25"/><circle cx="4" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="12" cy="8" r="1.25"/><circle cx="4" cy="12" r="1.25"/><circle cx="8" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/></g></svg>';
 let odDock=null,odSource=null,odTools=[],odObserver=null,odPageObserver=null,odPos=null,odFrame=0;
 const OD={base:44,gap:8,pad:9,hop:.4,hopTime:.38};
@@ -1069,7 +1079,7 @@ function odSync(){
 function initOverdeskDock(){
  if(odDock)return;
  document.querySelectorAll(".od-dock").forEach(node=>node.remove());
- odDock=document.createElement("div");odDock.className="od-dock";odDock.setAttribute("role","toolbar");odDock.setAttribute("aria-label","Starred drawing tools");odDock.hidden=true;document.body.append(odDock);
+ odDock=document.createElement("div");odDock.className="od-dock";odDock.setAttribute("role","toolbar");odDock.setAttribute("aria-label","Starred drawing tools");odDock.hidden=true;odOverlayHost().append(odDock);
  let drag=null;
  odDock.addEventListener("pointerdown",e=>{
   if(!e.target.closest(".od-dock-grip"))return;
