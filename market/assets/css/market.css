@@ -1992,3 +1992,16 @@ html,body,button,input,select,textarea{
     display:none!important;
   }
 }
+
+
+/* Hide redundant More/ellipsis controls in the mobile chart area. */
+@media(max-width:700px){
+  #chart-container button[aria-label="More" i],
+  #chart-container button[title="More" i],
+  #chart-container button[aria-label*="More options" i],
+  #chart-container button[title*="More options" i],
+  #chart-container button[aria-label*="Overflow" i],
+  #chart-container button[title*="Overflow" i],
+  #chart-container [data-role="more"],
+  #chart-container [data-role="overflow"]{display:none!important}
+}
