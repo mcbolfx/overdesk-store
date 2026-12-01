@@ -747,7 +747,7 @@ function setupMobileNavigation() {
   };
   const syncMobileTopToolbar = () => {
     const mobile = isMobile();
-    const controls = chartHost.querySelectorAll(".tcw-toolbar button, .tcw-toolbar [role='button'], .tcw-toolbar [data-role], .tcw-toolbar .tcw-tf-group");
+    const controls = chartHost.querySelectorAll("button, [role='button'], [data-role], .tcw-tf-group");
     controls.forEach(node => {
       if (!mobile) {
         if (node.dataset.odMobileToolbarHidden === "true") {
@@ -761,7 +761,7 @@ function setupMobileNavigation() {
         .filter(Boolean).join(" ").replace(/\s+/g, " ").trim().toLowerCase();
       const hide = node.classList.contains("tcw-tf-group")
         || /^(symbol|symbolinfo|timeframe|charttype|indicators|compare|addsymbol|more|overflow|moreoptions)$/.test(role)
-        || /symbol\s*info|timeframe(?:\s*\([^)]*\))?|chart\s*style|chart\s*type|indicators|compare|add\s*symbol|^more$|more\s*options|^\.\.\.$|^…$/.test(label)
+        || /symbol\s*info|timeframe(?:\s*\([^)]*\))?|chart\s*style|chart\s*type|indicators|compare|add\s*symbol|^more$|more\s*options|^\.\.\.$|^…$|^ellipsis$|^overflow$/.test(label)
         || (node.tagName === "BUTTON" && /^[.…]{3}$/.test((node.textContent || "").trim()))
       if (hide) {
         node.style.setProperty("display", "none", "important");
