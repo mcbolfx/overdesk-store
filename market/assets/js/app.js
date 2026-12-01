@@ -1101,9 +1101,9 @@ function initOverdeskDock(){
 }
 
 
-/* Mobile crosshair is hidden during normal touch navigation. A deliberate
-   stationary press briefly enables it; moving or adding a second finger cancels
-   the hold so pan and pinch gestures stay unobstructed. Desktop is untouched. */
+/* Mobile crosshair is hidden during normal touch navigation. Enable it at 400ms,
+   before TradeCanvas's 500ms long-press threshold, so the chart's own touch-move
+   handling can track the finger as soon as the hold is recognized. Desktop is untouched. */
 function setupMobileCrosshairPress() {
   if (chartHost._odCrosshairPressSetup) return;
   chartHost._odCrosshairPressSetup = true;
