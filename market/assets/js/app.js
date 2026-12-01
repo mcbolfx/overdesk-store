@@ -1154,7 +1154,7 @@ function setupMobileCrosshairPress() {
 
 function setupMobileGoLive(chart) {
   mobileChartApi = chart || mobileChartApi;
-  if (!mobileChartApi || !window.matchMedia("(max-width: 700px)").matches) return;
+  if (!mobileChartApi) return;
   const timeScale = mobileChartApi.timeScale?.();
   if (!timeScale || typeof timeScale.scrollToRealTime !== "function" || typeof timeScale.scrollPosition !== "function") return;
   if (!mobileGoLiveButton?.isConnected) {
@@ -1175,11 +1175,18 @@ function setupMobileGoLive(chart) {
   const sync = () => {
     const scale = mobileChartApi?.timeScale?.();
     if (!scale || !mobileGoLiveButton) return;
-    mobileGoLiveButton.hidden = !(Number(scale.scrollPosition?.()) > 1);
+    const isMobile = window.matchMedia("(max-width: 700px)").matches;
+    mobileGoLiveButton.hidden = !(isMobile && Number(scale.scrollPosition?.()) > 0.25);
   };
   if (!timeScale._odGoLiveSubscribed && typeof timeScale.subscribeVisibleLogicalRangeChange === "function") {
     timeScale._odGoLiveSubscribed = true;
     timeScale.subscribeVisibleLogicalRangeChange(sync);
+  }
+  if (!chartHost._odGoLiveSyncBound) {
+    chartHost._odGoLiveSyncBound = true;
+    window.addEventListener("resize", sync, { passive: true });
+    chartHost.addEventListener("touchend", sync, { passive: true });
+    chartHost.addEventListener("pointerup", sync, { passive: true });
   }
   sync();
 }
