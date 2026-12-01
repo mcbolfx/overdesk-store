@@ -256,7 +256,7 @@ function formatTimeframe(value) {
   const match = String(value).match(/^(\d+)(m|h|d|w|M)$/);
   if (!match) return value;
   const amount = Number(match[1]);
-  const formats = {m:"M" + amount,h:"H" + amount,d:"D" + amount,w:"W" + amount,M:amount === 1 ? "MN" : "MN" + amount};
+  const formats = {m:"M" + amount,h:"H" + amount,d:amount === 1 ? "D" : "D" + amount,w:amount === 1 ? "W" : "W" + amount,M:amount === 1 ? "MN" : "MN" + amount};
   return formats[match[2]];
 }
 function saveFavoriteTimeframes(values) {
@@ -416,28 +416,6 @@ function renderFavoriteTimeframeBar() {
   bar.hidden = favorites.length === 0;
   return bar;
 }
-function normalizeNativeTimeframeLabels(group) {
-  if (!group || group.classList.contains("od-has-favorites")) return;
-  group.querySelectorAll("button,[role='button']").forEach(button => {
-    const raw = [
-      button.dataset.timeframe,
-      button.dataset.value,
-      button.getAttribute("data-timeframe"),
-      button.getAttribute("aria-label"),
-      button.title,
-      button.textContent
-    ].filter(Boolean).join(" ").trim().toLowerCase();
-    const match = getAllTimeframes().find(([value, label]) => {
-      const tokens = raw.split(/[^a-z0-9]+/);
-      return tokens.includes(value.toLowerCase()) || raw.includes(label.toLowerCase());
-    });
-    if (!match) return;
-    const formatted = formatTimeframe(match[0]);
-    if (button.textContent.trim() !== formatted) button.textContent = formatted;
-    button.setAttribute("aria-label", "Set timeframe " + match[1]);
-    if (!button.title) button.title = match[1];
-  });
-}
 function placeFavoriteTimeframeBar() {
   const bar = renderFavoriteTimeframeBar();
   const group = chartHost.querySelector(".tcw-tf-group") || document.querySelector("#mobile-timeframes .tcw-tf-group");
@@ -467,7 +445,6 @@ function placeFavoriteTimeframeBar() {
     group.classList.remove("od-has-favorites");
     group.hidden = false;
   }
-  normalizeNativeTimeframeLabels(group);
 }
 function getStarredTimeframes() {
   const favorites = getFavoriteTimeframes();
@@ -592,6 +569,35 @@ function setupMobileChartHeader() {
   if (!header || header.dataset.ready === "true") return;
   header.dataset.ready = "true";
   const bookmark = $("#mobile-bookmark");
+  const actions = header.querySelector(".mobile-chart-actions");
+  if (actions && !actions.querySelector("[data-mobile-history='undo']")) {
+    const makeHistoryButton = (action, path) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "od-mobile-history-action";
+      button.dataset.mobileHistory = action;
+      button.setAttribute("aria-label", action === "undo" ? "Undo" : "Redo");
+      button.title = action === "undo" ? "Undo" : "Redo";
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+      button.addEventListener("click", () => {
+        const pattern = action === "undo" ? /undo/i : /redo/i;
+        const native = [...chartHost.querySelectorAll("button,[role='button']")].find(node =>
+          !node.classList.contains("od-mobile-history-action") &&
+          node.getClientRects().length &&
+          pattern.test([node.getAttribute("aria-label"), node.title, node.dataset.role, node.textContent].join(" "))
+        );
+        if (native) { native.click(); return; }
+        const key = action === "undo" ? "z" : "y";
+        const event = new KeyboardEvent("keydown", {key, code:"Key" + key.toUpperCase(), ctrlKey:true, bubbles:true, cancelable:true});
+        chartHost.dispatchEvent(event);
+        document.dispatchEvent(new KeyboardEvent("keydown", {key, code:"Key" + key.toUpperCase(), ctrlKey:true, bubbles:true, cancelable:true}));
+      });
+      return button;
+    };
+    const undo = makeHistoryButton("undo", "M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-2");
+    const redo = makeHistoryButton("redo", "m15 14 5-5-5-5m5 5h-9a7 7 0 0 0 0 14h2");
+    bookmark?.after(undo, redo);
+  }
   const syncBookmark = () => {
     const saved = widget?.getWatchlists?.().some(list => list.symbols?.some(entry => (typeof entry === "string" ? entry : entry.symbol) === widget.getSymbol()));
     bookmark.classList.toggle("is-saved", !!saved);
@@ -613,6 +619,20 @@ function setupMobileChartHeader() {
   });
   header._syncBookmark = syncBookmark;
 }
+function syncMobileWatchlistSheet() {
+  if (!window.matchMedia("(max-width: 700px)").matches) return false;
+  const panel = chartHost.querySelector(".tcw-dock-panel:has(.tcw-watchlist)");
+  if (!panel) return false;
+  panel.classList.add("mobile-more-sheet", "od-mobile-watchlist-sheet");
+  if (!panel.querySelector(":scope > .mobile-more-handle")) {
+    const handle = document.createElement("div");
+    handle.className = "mobile-more-handle";
+    handle.setAttribute("aria-hidden", "true");
+    panel.prepend(handle);
+  }
+  return true;
+}
+
 function setupMobileNavigation() {
   const nav = document.querySelector(".mobile-market-nav");
   const timeframeSlot = $("#mobile-timeframes");
@@ -690,9 +710,17 @@ function setupMobileNavigation() {
     }
     if (!widget) return;
     switch (button.dataset.mobileNav) {
-      case "watchlist":
+      case "watchlist": {
         widget.openPanel("watchlist");
+        if (!syncMobileWatchlistSheet()) {
+          const observer = new MutationObserver(() => {
+            if (syncMobileWatchlistSheet()) observer.disconnect();
+          });
+          observer.observe(chartHost, {childList:true, subtree:true});
+          window.setTimeout(() => observer.disconnect(), 4000);
+        }
         break;
+      }
       case "chart":
         openPairList();
         break;
@@ -937,80 +965,6 @@ function initOverdeskDock(){
 }
 
 
-function setupMobileDrawingControls(readyWidget = widget) {
-  const host = chartHost || document.querySelector("#chart-container");
-  if (!host || document.querySelector(".od-mobile-drawing-control-stack")) return;
-  const findPencil = () => host.querySelector('[data-role="drawingTools"],[data-role="drawings"]');
-  const install = () => {
-    const pencil = findPencil();
-    if (!pencil || !pencil.isConnected) return false;
-    const stack = document.createElement("div");
-    stack.className = "od-mobile-drawing-control-stack";
-    stack.setAttribute("role", "toolbar");
-    stack.setAttribute("aria-label", "Drawing and history controls");
-    const history = document.createElement("div");
-    history.className = "od-mobile-drawing-history";
-    history.innerHTML = `
-      <button type="button" data-history-action="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14h-2"/></svg></button>
-      <button type="button" data-history-action="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5m5 5h-9a7 7 0 0 0 0 14h2"/></svg></button>`;
-    const parent = pencil.parentElement;
-    const next = pencil.nextSibling;
-    const originalStyle = pencil.getAttribute("style");
-    stack.append(history);
-    document.body.append(stack);
-    stack._odOriginal = { parent, next, originalStyle, pencil };
-    const isMobile = () => window.matchMedia("(max-width:700px)").matches;
-    const placePencil = () => {
-      if (isMobile()) {
-        if (pencil.parentElement !== stack) stack.insertBefore(pencil, history);
-      } else if (pencil.parentElement !== parent) {
-        if (next && next.parentNode === parent) parent.insertBefore(pencil, next);
-        else parent.appendChild(pencil);
-        if (originalStyle === null) pencil.removeAttribute("style");
-        else pencil.setAttribute("style", originalStyle);
-      }
-      stack.classList.toggle("is-desktop", !isMobile());
-    };
-    const panelOpen = () => {
-      const pressed = pencil.getAttribute("aria-pressed") === "true"
-        || pencil.getAttribute("aria-expanded") === "true"
-        || pencil.classList.contains("tcw-active");
-      const panel = [...document.querySelectorAll(".tcw-dock-panel,.tcw-sidebar,[role='dialog']")]
-        .some(node => node.getClientRects().length
-          && /drawing tools|drawings|drawing properties/i.test([
-            node.getAttribute("aria-label"), node.getAttribute("data-panel"), node.textContent?.slice(0,350)
-          ].join(" ")));
-      return !!(pressed || panel);
-    };
-    const sync = () => {
-      placePencil();
-      stack.classList.toggle("is-panel-open", isMobile() && panelOpen());
-    };
-    stack.querySelectorAll("[data-history-action]").forEach(button => button.addEventListener("click", () => {
-      const action = button.dataset.historyAction;
-      const re = action === "undo" ? /undo/i : /redo/i;
-      const native = [...document.querySelectorAll("button,[role='button']")]
-        .find(node => !stack.contains(node) && node.getClientRects().length
-          && re.test([node.getAttribute("aria-label"),node.title,node.getAttribute("data-role"),node.textContent].join(" ")));
-      if (native) { native.click(); return; }
-      const key = action === "undo" ? "z" : "y";
-      const target = host.querySelector("canvas") || host;
-      target.dispatchEvent(new KeyboardEvent("keydown",{key,code:"Key"+key.toUpperCase(),ctrlKey:true,bubbles:true,cancelable:true}));
-      document.dispatchEvent(new KeyboardEvent("keydown",{key,code:"Key"+key.toUpperCase(),ctrlKey:true,bubbles:true,cancelable:true}));
-    }));
-    const observer = new MutationObserver(sync);
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed","aria-expanded","class","hidden"]});
-    window.addEventListener("resize",sync,{passive:true});
-    sync();
-    return true;
-  };
-  if (!install()) {
-    const observer = new MutationObserver(() => { if (install()) observer.disconnect(); });
-    observer.observe(host,{childList:true,subtree:true});
-    window.setTimeout(() => observer.disconnect(),15000);
-  }
-}
-
 async function initMarketPlatform() {
   if (widget) return widget;
   try {
@@ -1073,9 +1027,7 @@ async function initMarketPlatform() {
         $("#mobile-chart-header")._syncBookmark?.();
         // Keep the custom starred drawing-tools toolbar available on every chart load.
         initOverdeskDock();
-        setupMobileDrawingControls(readyWidget);
-        // The chart widget may repaint its native 1m/2m/10m row after a selection.
-        // Reapply the user's starred row without replacing it when it is already correct.
+        // Keep the native timeframe labels owned by TradeCanvas. Only replace the row when favourites are explicitly enabled.
         if (!chartHost._odTimeframeObserver) {
           chartHost._odTimeframeObserver = new MutationObserver(() => {
             placeFavoriteTimeframeBar();
