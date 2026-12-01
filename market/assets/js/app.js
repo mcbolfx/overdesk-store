@@ -965,7 +965,10 @@ async function initMarketPlatform() {
         watchMobileQuote(symbol);
         $("#mobile-chart-header")._syncBookmark?.();
       },
-      onTimeframeChange: timeframe => updateMobilePair(undefined, timeframe),
+      onTimeframeChange: timeframe => {
+        updateMobilePair(undefined, timeframe);
+        if (getFavoriteTimeframes().length) placeFavoriteTimeframeBar();
+      },
       onReady: (_chart, readyWidget) => {
         setupMobileChartHeader();
         setupMobileNavigation();
