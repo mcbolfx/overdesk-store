@@ -1222,12 +1222,16 @@ function setupMobilePriceAxisLongPress() {
     clear();
     if (!media.matches || event.touches.length !== 1) return;
     const touch = event.touches[0];
-    const rect = chartHost.getBoundingClientRect();
+    // TradeCanvas attaches its context-menu handler to .tcw-root, not
+    // necessarily to the canvas element that receives the touch.
+    const inputRoot = chartHost.querySelector(".tcw-root");
+    if (!inputRoot) return;
+    const rect = inputRoot.getBoundingClientRect();
     const x = touch.clientX - rect.left;
     const y = touch.clientY - rect.top;
     // Only the right-hand vertical price scale is eligible.
     if (x < rect.width - 82 || y < 74 || y > rect.height - 58) return;
-    press = { x: touch.clientX, y: touch.clientY, target: event.target, startedAt: Date.now() };
+    press = { x: touch.clientX, y: touch.clientY, target: inputRoot, startedAt: Date.now() };
   }, { capture: true, passive: true });
   chartHost.addEventListener("touchmove", event => {
     if (!press || event.touches.length !== 1) { clear(); return; }
