@@ -938,9 +938,11 @@ async function initMarketPlatform() {
       layouts: true,
       indicatorTemplates: true,
       drawingTools: true,
-      // No pre-pinned drawing tools: users can star individual tools in their
-      // native tool-group menus without creating a separate favourites dock.
-      drawingFavorites: [],
+      // Preserve the starred drawing-tools toolbar and its starter favourites.
+      drawingFavorites: [
+        "trendLine","horizontalLine","horizontalRay","verticalLine",
+        "fibRetracement","rectangle","brush","text","arrow","measure"
+      ],
       settings: true,
       statusBar: true,
       fullscreen: true,
@@ -958,7 +960,8 @@ async function initMarketPlatform() {
         setupMobileNavigation();
         watchMobileQuote(readyWidget.getSymbol());
         $("#mobile-chart-header")._syncBookmark?.();
-        // Keep favourites inline in the native tool menus; do not create a separate dock.
+        // Keep the custom starred drawing-tools toolbar available on every chart load.
+        initOverdeskDock();
       }
     });
     const theme = dark ? "dark" : "light";
