@@ -696,7 +696,11 @@ function renderMobileTimeframeButtons(slot) {
   const nativeGroup = slot.querySelector(".tcw-tf-group");
   if (nativeGroup) nativeGroup.hidden = true;
   const menu = slot.querySelector("#mobile-timeframe-menu");
-  if (menu) menu.hidden = true;
+  if (menu) {
+    menu.hidden = false;
+    menu.style.removeProperty("display");
+    if (menu.parentElement !== slot || menu.nextElementSibling !== bar) slot.insertBefore(menu, bar);
+  }
   syncMobileTimeframeSelection();
 }
 function syncMobileTimeframeSelection() {
