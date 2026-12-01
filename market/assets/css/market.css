@@ -2081,3 +2081,38 @@ html,body,button,input,select,textarea{
     margin-left:0!important;
   }
 }
+
+
+/* Desktop Indicators and Compare are separate, self-sized toolbar controls. */
+@media (min-width:701px){
+  #chart-container .tcw-root .tcw-toolbar > button[data-role="indicators"],
+  #chart-container .tcw-root .tcw-toolbar > button[data-role="compare"]{
+    position:relative!important;
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    justify-content:center!important;
+    box-sizing:border-box!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    height:34px!important;
+    min-height:34px!important;
+    padding:0 11px!important;
+    margin:0 2px!important;
+    gap:7px!important;
+    white-space:nowrap!important;
+    vertical-align:middle!important;
+    overflow:visible!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar > button[data-role="indicators"] .tcw-trigger-label,
+  #chart-container .tcw-root .tcw-toolbar > button[data-role="compare"] .tcw-trigger-label{
+    display:inline-block!important;
+    flex:0 0 auto!important;
+    position:static!important;
+    width:auto!important;
+    min-width:max-content!important;
+    white-space:nowrap!important;
+    line-height:1!important;
+  }
+}
