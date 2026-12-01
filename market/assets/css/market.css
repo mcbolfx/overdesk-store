@@ -1921,8 +1921,14 @@ html,body,button,input,select,textarea{
 /* Mobile timeframe selector uses explicit values and widget.setTimeframe,
    rather than relabelled native buttons whose text can be reset by rerenders. */
 @media(max-width:700px){
-  #mobile-timeframes{gap:0!important;padding:0 8px!important;overflow-x:auto!important}
-  #mobile-timeframes .tcw-tf-group,#mobile-timeframes #mobile-timeframe-menu{display:none!important}
+  #mobile-timeframes{display:flex!important;align-items:center;gap:8px!important;padding:0 8px!important;overflow-x:auto!important}
+  #mobile-timeframes .tcw-tf-group{display:none!important}
+  #mobile-timeframes #mobile-timeframe-menu{
+    display:grid!important;flex:0 0 36px;width:36px;height:36px;place-items:center;
+    padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);
+    color:var(--fg);cursor:pointer;position:sticky;left:0;z-index:2;
+  }
+  #mobile-timeframes #mobile-timeframe-menu svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .od-mobile-timeframe-buttons{
     display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,2.6vw,16px);
     flex:1 0 max-content;min-width:100%;height:48px;
@@ -1932,7 +1938,10 @@ html,body,button,input,select,textarea{
     background:transparent;color:var(--mut);font:650 12px/1 var(--od-font-ui,Inter,system-ui,sans-serif);
     letter-spacing:.1px;cursor:pointer;-webkit-tap-highlight-color:transparent;
   }
-  .od-mobile-timeframe.is-current{color:var(--acc);font-weight:800}
+  .od-mobile-timeframe.is-current{
+    color:#ff6a00;font-weight:850;background:rgba(255,106,0,.13);
+    box-shadow:inset 0 -2px 0 #ff6a00;
+  }
   .od-mobile-timeframe:active{background:var(--hover)}
 }
 @media(max-width:380px){
