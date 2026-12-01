@@ -967,8 +967,12 @@ function setupMobileDrawingControls(readyWidget = widget) {
     else if (panelOpen) readyWidget?.closePanel?.("drawings");
     else readyWidget?.openPanel?.("drawings");
     panelOpen = !panelOpen;
-    sync();
-    requestAnimationFrame(sync);
+    group.classList.toggle("is-panel-open", panelOpen);
+    history.setAttribute("aria-hidden", String(panelOpen));
+    pencil.setAttribute("aria-label", panelOpen ? "Close drawing tools" : "Open drawing tools");
+    pencil.title = panelOpen ? "Close drawing tools" : "Drawing tools";
+    pencil.classList.toggle("is-active", panelOpen);
+    window.setTimeout(sync, 180);
   });
   group.querySelectorAll("[data-history-action]").forEach(button => {
     button.addEventListener("click", () => {
