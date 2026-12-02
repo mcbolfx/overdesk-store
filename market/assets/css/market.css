@@ -2270,3 +2270,29 @@ html,body,button,input,select,textarea{
   #chart-container .tcw-dock-rail .od-dock-theme-spacer,
   #chart-container .tcw-dock-rail .od-dock-theme-button{display:none!important;}
 }
+
+
+/* Reliable placement for the theme control at the foot of the actual dock rail. */
+#chart-container .tcw-dock-rail{
+  align-self:stretch!important;
+  min-height:100%!important;
+  box-sizing:border-box!important;
+}
+#chart-container .tcw-dock-rail .od-dock-theme-spacer{display:none!important;}
+#chart-container .tcw-dock-rail .od-dock-theme-button{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 36px!important;
+  width:36px!important;height:36px!important;
+  margin:auto 0 5px!important;
+  padding:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:var(--tcw-text-muted,currentColor)!important;
+}
+#chart-container .tcw-dock-rail .od-dock-theme-button svg{
+  display:block!important;width:19px!important;height:19px!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+@media(max-width:700px){#chart-container .tcw-dock-rail .od-dock-theme-button{display:none!important;}}
