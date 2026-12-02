@@ -130,18 +130,22 @@ function setTheme() {
 }
 
 function installDockThemeButton() {
-  const rail = chartHost.querySelector(".tcw-dock-rail");
-  if (!rail || rail.querySelector("#dock-theme-button")) return;
-  const spacer = document.createElement("div");
-  spacer.className = "od-dock-theme-spacer";
-  spacer.setAttribute("aria-hidden", "true");
-  const button = document.createElement("button");
-  button.type = "button";
-  button.id = "dock-theme-button";
-  button.className = "od-dock-theme-button";
-  button.addEventListener("click", () => { dark = !dark; setTheme(); });
-  rail.append(spacer, button);
-  setTheme();
+  const install = () => {
+    const rail = chartHost.querySelector(".tcw-dock-rail");
+    if (!rail || rail.querySelector("#dock-theme-button")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "dock-theme-button";
+    button.className = "od-dock-theme-button";
+    button.addEventListener("click", () => { dark = !dark; setTheme(); });
+    rail.append(button);
+    setTheme();
+  };
+  install();
+  if (!chartHost._odThemeRailObserver) {
+    chartHost._odThemeRailObserver = new MutationObserver(install);
+    chartHost._odThemeRailObserver.observe(chartHost, { childList: true, subtree: true });
+  }
 }
 
 function closeDial() {
