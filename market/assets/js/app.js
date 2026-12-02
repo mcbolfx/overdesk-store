@@ -1342,8 +1342,13 @@ async function initMarketPlatform() {
   } catch (error) {
     widget = null;
     setConnection(false, "Chart startup failed");
-    const reason = error?.message || "Unable to initialize the chart platform.";
-    showMarketConnectionState("Chart platform could not start", reason, true);
+    // Never expose raw module URLs, chunk filenames, or browser import errors
+    // in the chart UI. Those details are useful for diagnostics, not customers.
+    showMarketConnectionState(
+      "Chart temporarily unavailable",
+      "Please check your connection and try again.",
+      true
+    );
     return null;
   }
 }
