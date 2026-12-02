@@ -660,7 +660,17 @@ function setupMobileChartHeader() {
     else widget.addToWatchlist(symbol);
     syncBookmark();
   });
-  $("#mobile-layouts")?.addEventListener("click", () => chartHost.querySelector('[data-role="screenshot"]')?.click());
+  $("#mobile-layouts")?.addEventListener("click", () => {
+    const button = $("#mobile-layouts");
+    if (button) {
+      button.classList.remove("tcw-switch-camera-animate");
+      void button.offsetWidth;
+      button.classList.add("tcw-switch-camera-animate");
+      window.clearTimeout(button._cameraAnimationTimer);
+      button._cameraAnimationTimer = window.setTimeout(() => button.classList.remove("tcw-switch-camera-animate"), 450);
+    }
+    chartHost.querySelector('[data-role="screenshot"]')?.click();
+  });
   $("#mobile-fullscreen")?.addEventListener("click", () => { const shell = $("#chart-shell"); if (!shell) return; if (document.fullscreenElement === shell) { document.exitFullscreen?.(); return; } if (shell.requestFullscreen) { shell.requestFullscreen().catch(error => console.error("Unable to enter chart fullscreen", error)); } else { console.warn("Fullscreen is not supported by this browser"); } });
   document.addEventListener("click", event => {
     if (event.target.closest(".mobile-chart-header")) syncBookmark();
