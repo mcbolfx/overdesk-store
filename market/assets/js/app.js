@@ -337,6 +337,7 @@ function openTimeframeMenu(anchor) {
       toggleFavoriteTimeframe(value);
       renderMenuContents();
       placeFavoriteTimeframeBar();
+      renderMobileTimeframeButtons(document.querySelector("#mobile-timeframes"));
     });
     tile.append(item, star);
     return tile;
@@ -659,7 +660,7 @@ function setupMobileChartHeader() {
     else widget.addToWatchlist(symbol);
     syncBookmark();
   });
-  $("#mobile-layouts")?.addEventListener("click", () => chartHost.querySelector('[data-role="layouts"]')?.click());
+  $("#mobile-layouts")?.addEventListener("click", () => chartHost.querySelector('[data-role="screenshot"]')?.click());
   $("#mobile-fullscreen")?.addEventListener("click", () => { const shell = $("#chart-shell"); if (!shell) return; if (document.fullscreenElement === shell) { document.exitFullscreen?.(); return; } if (shell.requestFullscreen) { shell.requestFullscreen().catch(error => console.error("Unable to enter chart fullscreen", error)); } else { console.warn("Fullscreen is not supported by this browser"); } });
   document.addEventListener("click", event => {
     if (event.target.closest(".mobile-chart-header")) syncBookmark();
@@ -687,33 +688,34 @@ function renderMobileTimeframeButtons(slot) {
     bar = document.createElement("div");
     bar.className = "od-mobile-timeframe-buttons";
     bar.setAttribute("role", "group");
-    bar.setAttribute("aria-label", "Chart timeframes");
-    const values = ["1m","2m","3m","5m","20m","30m","2h","1d","1w","2w","1M"];
-    values.forEach(value => {
-      const option = getAllTimeframes().find(item => item[0] === value);
-      if (!option) return;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "od-mobile-timeframe";
-      button.dataset.timeframe = value;
-      button.textContent = formatTimeframe(value);
-      button.title = option[1];
-      button.setAttribute("aria-label", "Set timeframe to " + option[1]);
-      button.addEventListener("click", async event => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!widget) return;
-        try {
-          await widget.setTimeframe(value);
-          syncMobileTimeframeSelection();
-        } catch (error) {
-          console.error("Unable to set mobile timeframe", value, error);
-        }
-      });
-      bar.append(button);
-    });
+    bar.setAttribute("aria-label", "Starred chart timeframes");
     slot.append(bar);
   }
+  // The mobile strip must reflect the user's actual favourites, never a hardcoded list.
+  bar.replaceChildren();
+  getFavoriteTimeframes().forEach(value => {
+    const option = getAllTimeframes().find(item => item[0] === value);
+    if (!option) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "od-mobile-timeframe";
+    button.dataset.timeframe = value;
+    button.textContent = formatTimeframe(value);
+    button.title = option[1];
+    button.setAttribute("aria-label", "Set timeframe to " + option[1]);
+    button.addEventListener("click", async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!widget) return;
+      try {
+        await widget.setTimeframe(value);
+        syncMobileTimeframeSelection();
+      } catch (error) {
+        console.error("Unable to set mobile timeframe", value, error);
+      }
+    });
+    bar.append(button);
+  });
   const nativeGroup = slot.querySelector(".tcw-tf-group");
   if (nativeGroup) nativeGroup.hidden = true;
   const menu = slot.querySelector("#mobile-timeframe-menu");
