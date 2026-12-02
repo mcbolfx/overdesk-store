@@ -2321,6 +2321,6 @@ html,body,button,input,select,textarea{
 @media(max-width:700px){
   #mobile-timeframes .od-mobile-timeframe-buttons{
     justify-content:flex-start!important;
-    gap:8px!important;
+    gap:12px!important;
   }
 }
