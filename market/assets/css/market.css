@@ -2315,3 +2315,12 @@ html,body,button,input,select,textarea{
 #mobile-layouts.tcw-switch-camera.tcw-switch-camera-animate .tcw-switch-camera-draw{animation:tcw-switch-camera-draw .4s linear both}
 @keyframes tcw-switch-camera-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){#mobile-layouts.tcw-switch-camera.tcw-switch-camera-animate .tcw-switch-camera-draw{animation:none}}
+
+/* Mobile starred timeframes: keep the controls grouped instead of spreading
+   them across the full available width. Preserve the existing button sizes. */
+@media(max-width:700px){
+  #mobile-timeframes .od-mobile-timeframe-buttons{
+    justify-content:flex-start!important;
+    gap:8px!important;
+  }
+}
