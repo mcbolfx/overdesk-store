@@ -105,13 +105,15 @@ function hideMarketConnectionState() {
 function setTheme() {
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   localStorage.setItem("overdesk-market-theme", dark ? "dark" : "light");
-  const themeButton = $("#theme-button");
-  themeButton.innerHTML = dark
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
-    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.7 8.7 0 1 0 20.2 15.2Z"/></svg>';
-  themeButton.title = dark ? "Switch to light theme" : "Switch to dark theme";
-  themeButton.setAttribute("aria-label", themeButton.title);
-  themeButton.setAttribute("aria-pressed", String(dark));
+  const themeButton = $("#dock-theme-button");
+  if (themeButton) {
+    themeButton.innerHTML = dark
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.7 8.7 0 1 0 20.2 15.2Z"/></svg>';
+    themeButton.title = dark ? "Switch to light theme" : "Switch to dark theme";
+    themeButton.setAttribute("aria-label", themeButton.title);
+    themeButton.setAttribute("aria-pressed", String(dark));
+  }
   const theme = dark ? "dark" : "light";
   chartHost.dataset.theme = theme;
   chartHost.style.colorScheme = theme;
@@ -125,6 +127,21 @@ function setTheme() {
       root.style.colorScheme = theme;
     }
   }
+}
+
+function installDockThemeButton() {
+  const rail = chartHost.querySelector(".tcw-dock-rail");
+  if (!rail || rail.querySelector("#dock-theme-button")) return;
+  const spacer = document.createElement("div");
+  spacer.className = "od-dock-theme-spacer";
+  spacer.setAttribute("aria-hidden", "true");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "dock-theme-button";
+  button.className = "od-dock-theme-button";
+  button.addEventListener("click", () => { dark = !dark; setTheme(); });
+  rail.append(spacer, button);
+  setTheme();
 }
 
 function closeDial() {
@@ -1281,6 +1298,7 @@ async function initMarketPlatform() {
         $("#mobile-chart-header")._syncBookmark?.();
         // Keep the custom starred drawing-tools toolbar available on every chart load.
         initOverdeskDock();
+        installDockThemeButton();
         // Keep the native timeframe labels owned by TradeCanvas. Only replace the row when favourites are explicitly enabled.
         if (!chartHost._odTimeframeObserver) {
           chartHost._odTimeframeObserver = new MutationObserver(() => {
@@ -1291,6 +1309,7 @@ async function initMarketPlatform() {
         placeFavoriteTimeframeBar();
       }
     });
+    installDockThemeButton();
     suppressMobilePinnedTooltip();
     setupMobilePriceAxisLongPress();
     setupMobileGoLive(mobileChartApi);
