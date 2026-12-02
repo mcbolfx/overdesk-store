@@ -147,10 +147,16 @@ footer{background:#fff;border-top:1px solid var(--line);padding:3.5rem 0 2.5rem}
 .whoband .wh img{width:48px;height:48px;filter:grayscale(1) brightness(1.15);drop-shadow:none}
 .whoband .wh h3{color:#fff;font-size:16.5px;font-weight:700}
 .whoband .wc p{color:rgba(255,255,255,.52);line-height:1.65}
-.cta{position:relative;overflow:hidden}
-.cta .fg-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0}
+.cta{position:relative;overflow:visible}
+.cta .fg-canvas{position:absolute;left:-90px;top:-90px;width:calc(100% + 180px);height:calc(100% + 180px);display:block;pointer-events:none;z-index:0}
 .cta h2,.cta .row{position:relative;z-index:2}
 .cta.fg-on h2{color:transparent}
+#pricing>div:first-child{justify-content:flex-start!important}
+.currency-toggle-btn{background:#fff!important;border:1px solid var(--line)!important;color:var(--ink)!important;box-shadow:0 1px 2px rgba(11,13,18,.06)!important}
+#pricing [role=listbox]{background:#fff!important;border:1px solid var(--line)!important;box-shadow:0 14px 34px rgba(11,13,18,.12)!important;left:0!important;transform:none!important}
+.currency-item{color:var(--ink)!important}.currency-item:hover{background:rgba(11,13,18,.06)!important}
+.currency-icon-muted{color:#8a909c}
+.ctaw{overflow-x:clip}
 @media(max-width:860px){.whoband .wc,.whoband .wc:nth-child(n+4){grid-column:auto;min-height:0}.whoband .who-g{grid-template-columns:1fr}.whoband{padding:4.5rem 0 4rem}.wc,.wc:nth-child(n+4){grid-column:1/-1}.who-g{grid-template-columns:1fr}.trust{flex-direction:column;align-items:flex-start;gap:1rem}.trust p{max-width:none}.mq{width:100%;flex:none}.n2{grid-template-columns:1fr;min-height:0}.lvis{height:300px}.dark .wrap{grid-template-columns:1fr}.tabs{margin-top:2.5rem}.who-g,.pg,.ng{grid-template-columns:1fr}.qg{grid-template-columns:1fr}.fg{grid-template-columns:1fr 1fr}.hd nav{display:none}.hero{padding-top:7.5rem}}
 @media(max-width:480px){.fg{grid-template-columns:1fr}.hd .r button{display:none}.tabs{gap:1.1rem;overflow-x:auto}}
 @media(prefers-reduced-motion:reduce){.mqt{animation:none}.lrow{animation:none}html{scroll-behavior:auto}*{transition:none!important}}
@@ -297,19 +303,19 @@ body.light-mode .bw-close{background:rgba(0,0,0,.07);color:#333}
   <h2 style="font-weight:400;font-size:clamp(1.9rem,4vw,2.7rem);letter-spacing:-.03em">Simple, one-time pricing.</h2>
   <p style="margin-top:.9rem;color:var(--mute);font-size:15px">Own it outright, subscribe annually, or try it free for a week.</p>
   <div class="pg">
-    <div class="pc hot"><span class="badge">Most popular</span><h3>Single purchase</h3><div class="amt">$10</div>
+    <div class="pc hot"><span class="badge">Most popular</span><h3>Single purchase</h3><div class="amt"><span class="price-current" data-usd="10">$10</span></div>
       <ul><li>2-in-1 checklist &amp; FX calendar overlay</li><li>Live economic event announcements</li><li>5-min &amp; 30-min pre-event alerts</li><li>Impact and currency pair filters</li><li>Multiple checklist modes</li><li>Countdown timer with alarm</li><li>Lifetime access &amp; updates</li></ul>
-      <a class="pb" href="https://overdesk.gumroad.com/l/app2?option=Z7fDvIm6isjECLjZYPUBqw%3D%3D" target="_blank" rel="noopener noreferrer">Get Nexus</a><em>Secure payment via Gumroad</em></div>
-    <div class="pc"><h3>Annual</h3><div class="amt">$5<small> /year</small></div>
+      <a class="pb js-purchase-btn" href="https://overdesk.gumroad.com/l/app2?option=Z7fDvIm6isjECLjZYPUBqw%3D%3D" target="_blank" rel="noopener noreferrer" data-product="app2" data-usd="10" data-gumroad="https://overdesk.gumroad.com/l/app2?option=Z7fDvIm6isjECLjZYPUBqw%3D%3D">Get Nexus</a><em class="js-secure-text">Secure Payment via Gumroad</em></div>
+    <div class="pc"><h3>Annual</h3><div class="amt"><span class="price-current" data-usd="5">$5</span><small> /year</small></div>
       <ul><li>2-in-1 checklist &amp; FX calendar overlay</li><li>Live economic event announcements</li><li>5-min &amp; 30-min pre-event alerts</li><li>Impact and currency pair filters</li><li>Multiple checklist modes</li><li>Countdown timer with alarm</li><li>Billed annually, cancel anytime</li></ul>
-      <a class="pb" href="https://overdesk.gumroad.com/l/app2?option=diH5cg0o3nVUoef7XRHtyw%3D%3D" target="_blank" rel="noopener noreferrer">Subscribe annually</a><em>Secure payment via Gumroad</em></div>
-    <div class="pc"><h3>Free trial</h3><div class="amt">$0<small> /5 days</small></div>
+      <a class="pb js-purchase-btn" href="https://overdesk.gumroad.com/l/app2?option=diH5cg0o3nVUoef7XRHtyw%3D%3D" target="_blank" rel="noopener noreferrer" data-product="app2-annual" data-usd="5" data-gumroad="https://overdesk.gumroad.com/l/app2?option=diH5cg0o3nVUoef7XRHtyw%3D%3D">Subscribe annually</a><em class="js-secure-text">Secure Payment via Gumroad</em></div>
+    <div class="pc"><h3>Free trial</h3><div class="amt"><span class="price-current" data-usd="0">$0</span><small> /5 days</small></div>
       <ul><li>2-in-1 checklist &amp; FX calendar overlay</li><li>Live economic event announcements</li><li>5-min &amp; 30-min pre-event alerts</li><li>Impact and currency pair filters</li><li>Multiple checklist modes</li><li>Countdown timer with alarm</li><li>No card required</li></ul>
       <a class="pb" href="mailto:support@overdesk.store?subject=Free%20trial%20request">Request my free trial</a><em>Trial download links coming soon</em></div>
   </div>
 </section>
 
-<div class="wrap"><section class="cta" id="contact">
+<div class="wrap ctaw"><section class="cta" id="contact">
   <canvas class="fg-canvas" aria-hidden="true"></canvas>
   <h2>Ready to focus?<span>Let&rsquo;s talk.</span></h2>
   <div class="row"><a class="w" href="https://calendly.com/overdesk-app/new-meeting" target="_blank" rel="noopener noreferrer">Book a demo</a><button type="button" class="g" data-build-open>Build your website</button><a class="g" href="mailto:support@overdesk.store">Email us</a></div>
@@ -565,9 +571,9 @@ body.light-mode .bw-close{background:rgba(0,0,0,.07);color:#333}
 var host=document.getElementById('contact');if(!host)return;
 var canvas=host.querySelector('.fg-canvas'),h2=host.querySelector('h2');if(!canvas||!h2)return;
 var gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});if(!gl)return;
-var P={size:210,ior:1.5,disp:0.35,refl:1,frost:0,color:[1,1,1],tint:0,shadow:0.5,elev:0.4,smooth:0.5,wobble:0.5,spin:0.3,idle:true};
+var P={size:300,ior:1.5,disp:0.35,refl:1,frost:0,color:[1,1,1],tint:0,shadow:0.4,elev:0.12,smooth:0.5,wobble:0.5,spin:0.3,idle:true};
 var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-var SHADOW=160,BUDGET=4e6;
+var SHADOW=160,BUDGET=5e6,M=90;
 var clamp=function(v,a,b){return Math.min(b,Math.max(a,v))};
 var VERT='#version 300 es\nconst vec2 corners[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));\nvoid main() {\n  gl_Position = vec4(corners[gl_VertexID], 0.0, 1.0);\n}';
 var SUPER=`
@@ -858,11 +864,14 @@ var tc=document.createElement('canvas'),texKey='';
 function drawTex(){
   var W=canvas.width,H=canvas.height,r=view.r,cs=getComputedStyle(h2),hr=host.getBoundingClientRect(),tr=h2.getBoundingClientRect();
   var key=[W,H,cs.fontFamily,cs.fontSize,Math.round(tr.left-hr.left),Math.round(tr.top-hr.top)].join('|');if(key===texKey)return;texKey=key;
-  tc.width=W;tc.height=H;var c=tc.getContext('2d');
-  var len=(W+H)*0.7071,cx=W/2,cy=H/2,dx=0.7071*len/2,g=c.createLinearGradient(cx-dx,cy-dx,cx+dx,cy+dx);
-  g.addColorStop(0,'#0c2fc2');g.addColorStop(0.6,'#1d4bff');g.addColorStop(1,'#3d6bff');c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.save();c.translate(W*0.85,H*0.1);c.scale(W*1.0,H*1.0);var rg=c.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(0,'rgba(95,140,255,1)');rg.addColorStop(0.55,'rgba(95,140,255,0)');c.fillStyle=rg;c.fillRect(-2,-2,4,4);c.restore();
-  var fs=parseFloat(cs.fontSize)*r,lh=(parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.12)*r,x=(tr.left-hr.left)*r,top=(tr.top-hr.top)*r;
+  tc.width=W;tc.height=H;var c=tc.getContext('2d');c.clearRect(0,0,W,H);
+  var X=M*r,Y=M*r,CW=view.cw*r,CH=view.ch*r;
+  c.save();c.beginPath();if(c.roundRect)c.roundRect(X,Y,CW,CH,24*r);else c.rect(X,Y,CW,CH);c.clip();
+  var len=(CW+CH)*0.7071,cx=X+CW/2,cy=Y+CH/2,dx=0.7071*len/2,g=c.createLinearGradient(cx-dx,cy-dx,cx+dx,cy+dx);
+  g.addColorStop(0,'#0c2fc2');g.addColorStop(0.6,'#1d4bff');g.addColorStop(1,'#3d6bff');c.fillStyle=g;c.fillRect(X,Y,CW,CH);
+  c.translate(X+CW*0.85,Y+CH*0.1);c.scale(CW,CH);var rg=c.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(0,'rgba(95,140,255,1)');rg.addColorStop(0.55,'rgba(95,140,255,0)');c.fillStyle=rg;c.fillRect(-2,-2,4,4);
+  c.restore();
+  var fs=parseFloat(cs.fontSize)*r,lh=(parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.12)*r,x=(tr.left-hr.left+M)*r,top=(tr.top-hr.top+M)*r;
   c.font=cs.fontWeight+' '+fs+'px '+cs.fontFamily;if('letterSpacing' in c)c.letterSpacing=(-0.03*fs)+'px';c.textAlign='left';c.textBaseline='alphabetic';
   var m=c.measureText('Hg'),fa=m.fontBoundingBoxAscent||fs*0.95,fd=m.fontBoundingBoxDescent||fs*0.25;
   var lines=[[h2.childNodes[0].textContent.trim(),'#ffffff'],[(h2.querySelector('span')||{textContent:''}).textContent.trim(),'rgba(255,255,255,0.75)']];
@@ -872,17 +881,18 @@ function drawTex(){
 }
 
 function resize(){
-  var rect=host.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+  var rect=host.getBoundingClientRect(),cw0=Math.max(1,rect.width),ch0=Math.max(1,rect.height),w=cw0+2*M,h=ch0+2*M;
   var ratio=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(BUDGET/(w*h)));
   var cw=Math.max(1,Math.round(w*ratio)),ch=Math.max(1,Math.round(h*ratio));
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
-  view.w=w;view.h=h;view.r=cw/w;
-  if(!placed){body.x=pos()[0]*w;body.y=pos()[1]*h;placed=true}
+  view.w=w;view.h=h;view.r=cw/w;view.cw=cw0;view.ch=ch0;
+  if(!placed){var an0=anchor();body.x=an0[0];body.y=an0[1];placed=true}
   if(prog)drawTex();
 }
-var narrow=function(){return view.w<640};
-function pos(){return narrow()?[0.8,0.24]:[0.8,0.5]}
-function radius(){var s=narrow()?130:P.size;return Math.min(s/2,Math.min(view.w,view.h)*0.36)}
+var narrow=function(){return view.cw<640};
+function pos(){return narrow()?[0.78,0.3]:[0.8,0.5]}
+function anchor(){var q=pos();return [M+q[0]*view.cw,M+q[1]*view.ch]}
+function radius(){var s=narrow()?190:P.size;return Math.min(s/2,view.ch*0.56)}
 
 /* quaternion helpers */
 function quat(x,y,z){var cx=Math.cos(x/2),sx=Math.sin(x/2),cy=Math.cos(y/2),sy=Math.sin(y/2),cz=Math.cos(z/2),sz=Math.sin(z/2);return [sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz]}
@@ -900,7 +910,7 @@ function frame(now){
   raf=0;if(!visible||!pageVis||!prog)return;
   var dt=clamp((now-last)/1000||0,0,0.05);last=now;time+=dt;var busy=false;
   var size=radius(),dr=(P.idle&&!reduced)?drift(idle+=dt,size):[0,0];if(P.idle&&!reduced)busy=true;
-  var gx=pos()[0]*view.w+dr[0],gy=pos()[1]*view.h+dr[1];if(pointer.inside){gx=pointer.x;gy=pointer.y}
+  var an=anchor(),gx=an[0]+dr[0],gy=an[1]+dr[1];if(pointer.inside){gx=clamp(pointer.x,M-size*0.3,M+view.cw+size*0.3);gy=clamp(pointer.y,M-size*0.3,M+view.ch+size*0.3)}
   var om=24*Math.pow(0.18,P.smooth)*(reduced?1.6:1),n=Math.max(1,Math.ceil(dt*240)),h=dt/n;
   for(var i=0;i<n;i++){body.vx+=(om*om*(gx-body.x)-2*0.86*om*body.vx)*h;body.vy+=(om*om*(gy-body.y)-2*0.86*om*body.vy)*h;body.x+=body.vx*h;body.y+=body.vy*h}
   if(Math.abs(gx-body.x)+Math.abs(gy-body.y)>0.05||Math.hypot(body.vx,body.vy)>0.5)busy=true;
@@ -939,7 +949,7 @@ function frame(now){
 }
 function wake(){if(raf||!visible||!pageVis||!prog)return;last=performance.now();raf=requestAnimationFrame(frame)}
 
-addEventListener('pointermove',function(e){var r=host.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;wake()},{passive:true});
+addEventListener('pointermove',function(e){var r=host.getBoundingClientRect();pointer.x=e.clientX-r.left+M;pointer.y=e.clientY-r.top+M;pointer.inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;wake()},{passive:true});
 addEventListener('pointerup',function(e){if(e.pointerType!=='mouse')pointer.inside=false;wake()},{passive:true});
 document.documentElement.addEventListener('pointerleave',function(){pointer.inside=false;wake()});
 new ResizeObserver(function(){resize();wake()}).observe(host);
@@ -952,5 +962,6 @@ drawTex();wake();
 })();
 </script>
 
+<script src="currency-paystack.js" defer></script>
 </body>
 </html>
