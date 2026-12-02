@@ -2308,3 +2308,10 @@ html,body,button,input,select,textarea{
     place-items:center;
   }
 }
+
+/* Mobile capture button uses the same camera-frame draw animation as the desktop chart control. */
+#mobile-layouts.tcw-switch-camera .tcw-switch-camera-svg{display:block;width:20px;height:20px;overflow:visible}
+#mobile-layouts.tcw-switch-camera .tcw-switch-camera-draw{stroke-dasharray:1;stroke-dashoffset:0;vector-effect:non-scaling-stroke}
+#mobile-layouts.tcw-switch-camera.tcw-switch-camera-animate .tcw-switch-camera-draw{animation:tcw-switch-camera-draw .4s linear both}
+@keyframes tcw-switch-camera-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){#mobile-layouts.tcw-switch-camera.tcw-switch-camera-animate .tcw-switch-camera-draw{animation:none}}
