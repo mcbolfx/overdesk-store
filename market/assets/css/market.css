@@ -2296,3 +2296,15 @@ html,body,button,input,select,textarea{
   stroke-linecap:round!important;stroke-linejoin:round!important;
 }
 @media(max-width:700px){#chart-container .tcw-dock-rail .od-dock-theme-button{display:none!important;}}
+
+
+/* The mobile header owns screenshot capture; hide the duplicate toolbar camera only on phones. */
+@media(max-width:700px){
+  #chart-container .tcw-root .tcw-toolbar [data-role="screenshot"]{
+    display:none!important;
+  }
+  #mobile-layouts{
+    display:grid;
+    place-items:center;
+  }
+}
