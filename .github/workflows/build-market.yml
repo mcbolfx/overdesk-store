@@ -66,4 +66,4 @@ jobs:
             git push origin HEAD:${{ github.ref_name }}
           fi
 
-# Rebuild the chart bundle on main merges.
+# Rebuild the chart bundle on main merges and when its pinned TradeCanvas source changes.
