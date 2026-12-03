@@ -13,6 +13,7 @@ on:
       - feature/mobile-chart-market-header
       - feature/remove-market-brand-header
       - feature/market-history-management
+      - feature/market-roadmap-completion
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
@@ -22,7 +23,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: overdesk-market-build-${{ github.ref_name }}
+  group: overdesk-market-build-${{ github.ref_name }}-v2
   cancel-in-progress: true
 
 jobs:

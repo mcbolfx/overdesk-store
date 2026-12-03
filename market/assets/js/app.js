@@ -14,6 +14,12 @@ let widget = null;
 let mobileChartApi = null;
 let mobileGoLiveButton = null;
 let feed = null;
+const pendingQuoteSubscriptions = new Set();
+let defaultLayoutInitialized = false;
+let favoritePreloadTimer = null;
+let favoritePreloadGeneration = 0;
+let marketScheduleTimer = null;
+let pendingTimeframeViewport = null;
 let connecting = false;
 let initialRetryTimer = null;
 let initialRetryAttempt = 0;
@@ -37,6 +43,13 @@ const TIMEFRAMES = [
   ["1h","1 hour"],["2h","2 hours"],["4h","4 hours"],["6h","6 hours"],
   ["8h","8 hours"],["1d","1 day"],["1w","1 week"],["2w","2 weeks"],["1M","1 month"]
 ];
+
+function timeframeSecondsForHistory(value) {
+  const match = String(value || "").match(/^(\d+)(s|m|h|d|w|M)$/);
+  if (!match) return 0;
+  const unit = { s:1, m:60, h:3600, d:86400, w:604800, M:2592000 }[match[2]];
+  return Number(match[1]) * unit;
+}
 
 const STARTER_MARKETS = [
   { symbol: "1HZ100V", description: "Volatility 100 (1s) Index", exchange: "Deriv", type: "index" },
@@ -77,7 +90,17 @@ const platformFeed = {
     return () => {};
   },
   subscribeQuotes(symbols, onQuotes) {
-    return feed?.subscribeQuotes ? feed.subscribeQuotes(symbols, onQuotes) : () => {};
+    const entry = { symbols: [...symbols], onQuotes, stop: null };
+    const bind = () => {
+      if (!entry.stop && feed?.subscribeQuotes) entry.stop = feed.subscribeQuotes(entry.symbols, entry.onQuotes);
+    };
+    pendingQuoteSubscriptions.add(entry);
+    bind();
+    return () => {
+      pendingQuoteSubscriptions.delete(entry);
+      entry.stop?.();
+      entry.stop = null;
+    };
   }
 };
 
@@ -301,12 +324,14 @@ function saveFavoriteTimeframes(values) {
 function toggleFavoriteTimeframe(value) {
   const favorites = getFavoriteTimeframes();
   saveFavoriteTimeframes(favorites.includes(value) ? favorites.filter(item => item !== value) : [...favorites, value]);
+  scheduleFavoriteHistoryPreload();
 }
 function rememberCustomTimeframe(value) {
   const custom = getCustomTimeframes();
   if (!custom.includes(value)) {
     try { localStorage.setItem(CUSTOM_TIMEFRAMES_KEY, JSON.stringify([...custom, value].slice(-32))); } catch {}
   }
+  scheduleFavoriteHistoryPreload();
 }
 function openTimeframeMenu(anchor) {
   if (!widget || !anchor) return;
@@ -522,6 +547,31 @@ function getStarredTimeframes() {
     if (match && !found.some(item => item[0] === match[0])) found.push(match);
   }
   return found.slice(0, 9);
+}
+
+function scheduleFavoriteHistoryPreload() {
+  if (favoritePreloadTimer !== null) window.clearTimeout(favoritePreloadTimer);
+  const generation = ++favoritePreloadGeneration;
+  const owner = feed;
+  const symbol = widget?.getSymbol?.();
+  if (!owner || !symbol) return;
+  const current = widget?.getTimeframe?.();
+  const timeframes = [...new Set(getStarredTimeframes().map(item => item[0]))]
+    .filter(timeframe => timeframe !== current)
+    .slice(0, 8);
+  if (!timeframes.length) return;
+
+  favoritePreloadTimer = window.setTimeout(async () => {
+    favoritePreloadTimer = null;
+    for (const timeframe of timeframes) {
+      if (generation !== favoritePreloadGeneration || feed !== owner || widget?.getSymbol?.() !== symbol) return;
+      try {
+        await owner.getBars({ symbol, timeframe, countBack: 30 });
+      } catch {
+        // Preloading is opportunistic; the active chart remains in control of errors.
+      }
+    }
+  }, 1800);
 }
 function openDial(x, y) {
   closeDial();
@@ -1309,6 +1359,8 @@ async function initMarketPlatform() {
       customTimeframes: true,
       historyLimit: 5000,
       historyPageSize: 5000,
+      persistLayouts: { keyPrefix: "overdesk-market:layouts:" },
+      persistSettings: { key: "overdesk-market:chart-settings" },
       watchlist: {
         persist: true,
         sparkline: false,
@@ -1331,14 +1383,41 @@ async function initMarketPlatform() {
       onSymbolChange: symbol => {
         updateMobilePair(symbol);
         watchMobileQuote(symbol);
+        scheduleFavoriteHistoryPreload();
         $("#mobile-chart-header")._syncBookmark?.();
       },
       onTimeframeChange: timeframe => {
         updateMobilePair(undefined, timeframe);
         if (window.matchMedia("(max-width: 700px)").matches) syncMobileTimeframeSelection();
         else placeFavoriteTimeframeBar();
+
+        // TradeCanvas replaces the series on a timeframe switch. Capture the
+        // visible time window first and request enough bars to cover it, so
+        // the chart can restore the same position and zoom after the snapshot.
+        const chart = widget?.getChart?.();
+        const visible = chart?.getVisibleTimeRange?.();
+        pendingTimeframeViewport = visible ? { from: visible.from, to: visible.to } : null;
+        const seconds = timeframeSecondsForHistory(timeframe);
+        if (visible && seconds > 0 && widget?.options) {
+          const needed = Math.ceil(Math.max(0, visible.to - visible.from) / (seconds * 1000)) + 80;
+          widget.options.historyLimit = Math.min(400000, Math.max(5000, needed));
+        }
+        scheduleFavoriteHistoryPreload();
       },
       onReady: (_chart, readyWidget) => {
+        if (_chart && !_chart._odTimeframeViewportRestore) {
+          _chart._odTimeframeViewportRestore = true;
+          _chart.on("dataUpdate", () => {
+            if (!pendingTimeframeViewport) return;
+            const range = pendingTimeframeViewport;
+            pendingTimeframeViewport = null;
+            window.requestAnimationFrame(() => {
+              if (widget?.getChart?.() === _chart) {
+                _chart.setVisibleRange(range.from, range.to);
+              }
+            });
+          });
+        }
         setupMobileGoLive(_chart);
         setupMobileChartHeader();
         setupMobileNavigation();
@@ -1423,6 +1502,10 @@ async function startConnection() {
     socket = nextSocket;
     feed = nextFeed;
     activeSymbols = active;
+    for (const subscription of pendingQuoteSubscriptions) {
+      subscription.stop?.();
+      subscription.stop = nextFeed.subscribeQuotes(subscription.symbols, subscription.onQuotes);
+    }
     const catalog = active.map(item => ({
       symbol: item.symbol,
       description: item.display_name || item.symbol,
@@ -1440,6 +1523,44 @@ async function startConnection() {
     // Calling setSymbol even when the symbol is unchanged asks the widget's
     // own adapter pipeline to load data now that platformFeed has a delegate.
     await widget.setSymbol(preferred.symbol);
+    if (!defaultLayoutInitialized) {
+      defaultLayoutInitialized = true;
+      try {
+        const layoutSession = widget.getLayoutSession?.();
+        if (layoutSession) {
+          const savedLayouts = await layoutSession.list();
+          const defaultLayout = savedLayouts.find(layout => layout.name === "Default");
+          const restored = defaultLayout ? await layoutSession.open(defaultLayout.id) : false;
+          if (!restored) await layoutSession.saveAs("Default");
+        }
+      } catch (layoutError) {
+        defaultLayoutInitialized = false;
+        console.warn("Unable to restore the saved market chart layout", layoutError);
+      }
+    }
+    scheduleFavoriteHistoryPreload();
+    const refreshMarketSchedule = async () => {
+      try {
+        await nextFeed.loadTradingTimes();
+        if (feed === nextFeed && widget) {
+          widget.getChart()?.setSymbolInfo(nextFeed.symbolInfo(widget.getSymbol()));
+        }
+      } catch (scheduleError) {
+        console.warn("Unable to refresh Deriv market trading times", scheduleError);
+      }
+    };
+    void refreshMarketSchedule();
+    if (marketScheduleTimer === null) {
+      marketScheduleTimer = window.setInterval(() => {
+        const currentFeed = feed;
+        if (!currentFeed) return;
+        void currentFeed.loadTradingTimes().then(() => {
+          if (feed === currentFeed && widget) {
+            widget.getChart()?.setSymbolInfo(currentFeed.symbolInfo(widget.getSymbol()));
+          }
+        }).catch(scheduleError => console.warn("Unable to refresh Deriv market trading times", scheduleError));
+      }, 6 * 60 * 60 * 1000);
+    }
     if (previousFeed && previousFeed !== nextFeed) previousFeed.destroy();
     if (previousSocket && previousSocket !== nextSocket) previousSocket.close();
 
