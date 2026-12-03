@@ -14,6 +14,10 @@ let widget = null;
 let mobileChartApi = null;
 let mobileGoLiveButton = null;
 let feed = null;
+const pendingQuoteSubscriptions = new Set();
+let defaultLayoutInitialized = false;
+let favoritePreloadTimer = null;
+let favoritePreloadGeneration = 0;
 let connecting = false;
 let initialRetryTimer = null;
 let initialRetryAttempt = 0;
@@ -77,7 +81,17 @@ const platformFeed = {
     return () => {};
   },
   subscribeQuotes(symbols, onQuotes) {
-    return feed?.subscribeQuotes ? feed.subscribeQuotes(symbols, onQuotes) : () => {};
+    const entry = { symbols: [...symbols], onQuotes, stop: null };
+    const bind = () => {
+      if (!entry.stop && feed?.subscribeQuotes) entry.stop = feed.subscribeQuotes(entry.symbols, entry.onQuotes);
+    };
+    pendingQuoteSubscriptions.add(entry);
+    bind();
+    return () => {
+      pendingQuoteSubscriptions.delete(entry);
+      entry.stop?.();
+      entry.stop = null;
+    };
   }
 };
 
@@ -301,12 +315,14 @@ function saveFavoriteTimeframes(values) {
 function toggleFavoriteTimeframe(value) {
   const favorites = getFavoriteTimeframes();
   saveFavoriteTimeframes(favorites.includes(value) ? favorites.filter(item => item !== value) : [...favorites, value]);
+  scheduleFavoriteHistoryPreload();
 }
 function rememberCustomTimeframe(value) {
   const custom = getCustomTimeframes();
   if (!custom.includes(value)) {
     try { localStorage.setItem(CUSTOM_TIMEFRAMES_KEY, JSON.stringify([...custom, value].slice(-32))); } catch {}
   }
+  scheduleFavoriteHistoryPreload();
 }
 function openTimeframeMenu(anchor) {
   if (!widget || !anchor) return;
@@ -522,6 +538,31 @@ function getStarredTimeframes() {
     if (match && !found.some(item => item[0] === match[0])) found.push(match);
   }
   return found.slice(0, 9);
+}
+
+function scheduleFavoriteHistoryPreload() {
+  if (favoritePreloadTimer !== null) window.clearTimeout(favoritePreloadTimer);
+  const generation = ++favoritePreloadGeneration;
+  const owner = feed;
+  const symbol = widget?.getSymbol?.();
+  if (!owner || !symbol) return;
+  const current = widget?.getTimeframe?.();
+  const timeframes = [...new Set(getStarredTimeframes().map(item => item[0]))]
+    .filter(timeframe => timeframe !== current)
+    .slice(0, 8);
+  if (!timeframes.length) return;
+
+  favoritePreloadTimer = window.setTimeout(async () => {
+    favoritePreloadTimer = null;
+    for (const timeframe of timeframes) {
+      if (generation !== favoritePreloadGeneration || feed !== owner || widget?.getSymbol?.() !== symbol) return;
+      try {
+        await owner.getBars({ symbol, timeframe, countBack: 30 });
+      } catch {
+        // Preloading is opportunistic; the active chart remains in control of errors.
+      }
+    }
+  }, 1800);
 }
 function openDial(x, y) {
   closeDial();
@@ -1309,6 +1350,8 @@ async function initMarketPlatform() {
       customTimeframes: true,
       historyLimit: 5000,
       historyPageSize: 5000,
+      persistLayouts: { keyPrefix: "overdesk-market:layouts:" },
+      persistSettings: { key: "overdesk-market:chart-settings" },
       watchlist: {
         persist: true,
         sparkline: false,
@@ -1331,12 +1374,14 @@ async function initMarketPlatform() {
       onSymbolChange: symbol => {
         updateMobilePair(symbol);
         watchMobileQuote(symbol);
+        scheduleFavoriteHistoryPreload();
         $("#mobile-chart-header")._syncBookmark?.();
       },
       onTimeframeChange: timeframe => {
         updateMobilePair(undefined, timeframe);
         if (window.matchMedia("(max-width: 700px)").matches) syncMobileTimeframeSelection();
         else placeFavoriteTimeframeBar();
+        scheduleFavoriteHistoryPreload();
       },
       onReady: (_chart, readyWidget) => {
         setupMobileGoLive(_chart);
@@ -1423,6 +1468,10 @@ async function startConnection() {
     socket = nextSocket;
     feed = nextFeed;
     activeSymbols = active;
+    for (const subscription of pendingQuoteSubscriptions) {
+      subscription.stop?.();
+      subscription.stop = nextFeed.subscribeQuotes(subscription.symbols, subscription.onQuotes);
+    }
     const catalog = active.map(item => ({
       symbol: item.symbol,
       description: item.display_name || item.symbol,
@@ -1440,6 +1489,22 @@ async function startConnection() {
     // Calling setSymbol even when the symbol is unchanged asks the widget's
     // own adapter pipeline to load data now that platformFeed has a delegate.
     await widget.setSymbol(preferred.symbol);
+    if (!defaultLayoutInitialized) {
+      defaultLayoutInitialized = true;
+      try {
+        const layoutSession = widget.getLayoutSession?.();
+        if (layoutSession) {
+          const savedLayouts = await layoutSession.list();
+          const defaultLayout = savedLayouts.find(layout => layout.name === "Default");
+          if (defaultLayout) await layoutSession.open(defaultLayout.id);
+          else await layoutSession.saveAs("Default");
+        }
+      } catch (layoutError) {
+        defaultLayoutInitialized = false;
+        console.warn("Unable to restore the saved market chart layout", layoutError);
+      }
+    }
+    scheduleFavoriteHistoryPreload();
     if (previousFeed && previousFeed !== nextFeed) previousFeed.destroy();
     if (previousSocket && previousSocket !== nextSocket) previousSocket.close();
 
