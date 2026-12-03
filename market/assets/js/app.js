@@ -18,6 +18,7 @@ const pendingQuoteSubscriptions = new Set();
 let defaultLayoutInitialized = false;
 let favoritePreloadTimer = null;
 let favoritePreloadGeneration = 0;
+let marketScheduleTimer = null;
 let pendingTimeframeViewport = null;
 let connecting = false;
 let initialRetryTimer = null;
@@ -1538,6 +1539,28 @@ async function startConnection() {
       }
     }
     scheduleFavoriteHistoryPreload();
+    const refreshMarketSchedule = async () => {
+      try {
+        await nextFeed.loadTradingTimes();
+        if (feed === nextFeed && widget) {
+          widget.getChart()?.setSymbolInfo(nextFeed.symbolInfo(widget.getSymbol()));
+        }
+      } catch (scheduleError) {
+        console.warn("Unable to refresh Deriv market trading times", scheduleError);
+      }
+    };
+    void refreshMarketSchedule();
+    if (marketScheduleTimer === null) {
+      marketScheduleTimer = window.setInterval(() => {
+        const currentFeed = feed;
+        if (!currentFeed) return;
+        void currentFeed.loadTradingTimes().then(() => {
+          if (feed === currentFeed && widget) {
+            widget.getChart()?.setSymbolInfo(currentFeed.symbolInfo(widget.getSymbol()));
+          }
+        }).catch(scheduleError => console.warn("Unable to refresh Deriv market trading times", scheduleError));
+      }, 6 * 60 * 60 * 1000);
+    }
     if (previousFeed && previousFeed !== nextFeed) previousFeed.destroy();
     if (previousSocket && previousSocket !== nextSocket) previousSocket.close();
 
