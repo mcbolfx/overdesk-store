@@ -457,12 +457,12 @@ export class DerivFeed {
   }
 
   async getBars(request) {
+    const seconds = timeframeSeconds(request.timeframe);
+    if (!seconds) throw new Error("Enter a valid timeframe such as 20m, 45m or 3h.");
     // The chart's StreamManager owns retries. Reopen the one shared socket
     // here before requesting history so its retry can complete end-to-end.
     await this.socket.connect();
     if (request.signal?.aborted) return [];
-    const seconds = timeframeSeconds(request.timeframe);
-    if (!seconds) throw new Error("Enter a valid timeframe such as 20m, 45m or 3h.");
     if (request.signal?.aborted) return [];
     const calendarFrame = request.timeframe === "1w" || request.timeframe === "1M";
     const sourceSeconds = calendarFrame ? 86400 : sourceGranularity(seconds);

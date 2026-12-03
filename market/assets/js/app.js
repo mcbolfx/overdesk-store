@@ -15,6 +15,8 @@ let mobileChartApi = null;
 let mobileGoLiveButton = null;
 let feed = null;
 let connecting = false;
+let initialRetryTimer = null;
+let initialRetryAttempt = 0;
 let activeSymbols = [];
 let mobileQuoteStop = null;
 let mobileQuoteSymbol = null;
@@ -1374,6 +1376,10 @@ async function initMarketPlatform() {
 
 async function startConnection() {
   if (connecting) return;
+  if (initialRetryTimer) {
+    clearTimeout(initialRetryTimer);
+    initialRetryTimer = null;
+  }
   connecting = true;
   const previousSocket = socket;
   const previousFeed = feed;
@@ -1427,6 +1433,11 @@ async function startConnection() {
     if (previousSocket && previousSocket !== nextSocket) previousSocket.close();
 
     updateMobilePair();
+    initialRetryAttempt = 0;
+    if (initialRetryTimer) {
+      clearTimeout(initialRetryTimer);
+      initialRetryTimer = null;
+    }
     hideMarketConnectionState();
     setConnection(true, "Deriv connected");
   } catch (error) {
@@ -1440,6 +1451,17 @@ async function startConnection() {
     const reason = error?.message || "Unable to connect to Deriv.";
     const previousStillOpen = socket?.ws?.readyState === WebSocket.OPEN;
     setConnection(previousStillOpen, previousStillOpen ? "Deriv connected" : "Deriv offline");
+    // Before the chart stream is established, there is no StreamManager yet
+    // to own reconnects. Retry startup here with capped backoff; once connected,
+    // the chart's existing ReconnectManager takes over all further recovery.
+    if (!previousStillOpen && !initialRetryTimer) {
+      const delay = Math.min(30000, 2000 * (2 ** Math.min(initialRetryAttempt, 4)));
+      initialRetryAttempt += 1;
+      initialRetryTimer = setTimeout(() => {
+        initialRetryTimer = null;
+        void startConnection();
+      }, delay);
+    }
   } finally {
     connecting = false;
   }
