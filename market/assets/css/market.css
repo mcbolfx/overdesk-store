@@ -2324,3 +2324,8 @@ html,body,button,input,select,textarea{
     gap:12px!important;
   }
 }
+
+/* Keep chart history requests silent in Market; retain the brief error state if a page fails. */
+#chart-container .tcw-history-pill:not(.tcw-history-pill--error){
+  display:none!important;
+}
