@@ -105,6 +105,75 @@ test("a dropped socket notifies an active tick subscriber exactly once", async (
   socket.close();
 });
 
+test("browser network loss closes a half-open socket and notifies its subscribers", async () => {
+  const socket = new DerivSocket();
+  const connected = socket.connect();
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await connected;
+  const updates = [];
+  const stop = socket.subscribeTicks("R_100", (...args) => updates.push(args));
+
+  await waitFor(() => ws.sent.some(item => item.ticks === "R_100"));
+  const request = ws.sent.find(item => item.ticks === "R_100");
+  ws.message({ req_id: request.req_id, subscription: { id: "offline-sub-1" } });
+
+  socket.disconnectForNetworkLoss();
+  assert.equal(socket.ws, null);
+  assert.equal(socket.connectionState, "disconnected");
+  assert.equal(ws.readyState, MockWebSocket.CLOSED);
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0][0], null);
+  assert.equal(updates[0][2], true);
+
+  const reconnecting = socket.connect();
+  assert.equal(MockWebSocket.instances.length, 2);
+  MockWebSocket.instances[1].open();
+  await reconnecting;
+
+  stop();
+  socket.close();
+});
+
+test("a chart feed stays connecting until Deriv sends its first live tick", async () => {
+  const socket = new DerivSocket();
+  const connected = socket.connect();
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await connected;
+
+  const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+  const states = [];
+  const bars = [];
+  const stop = feed.subscribeBars(
+    { symbol: "R_100", timeframe: "1m" },
+    {
+      connection: state => states.push(state),
+      bar: (bar, closed) => bars.push({ bar, closed }),
+      error: () => {},
+      tick: () => {},
+      symbolInfo: () => {}
+    }
+  );
+
+  assert.deepEqual(states, ["connecting"]);
+  await waitFor(() => ws.sent.some(item => item.ticks === "R_100"));
+  const request = ws.sent.find(item => item.ticks === "R_100");
+  ws.message({
+    req_id: request.req_id,
+    subscription: { id: "live-state-sub" },
+    tick: { epoch: 60, quote: 123.45 }
+  });
+
+  assert.deepEqual(states, ["connecting", "connected"]);
+  assert.equal(bars.length, 1);
+  assert.equal(bars[0].bar.close, 123.45);
+
+  stop();
+  feed.destroy();
+  socket.close();
+});
+
 test("getBars reopens the shared socket before fetching history after a drop", async () => {
   const socket = new DerivSocket();
   const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
