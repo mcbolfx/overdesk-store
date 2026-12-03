@@ -463,6 +463,8 @@ const digitsFor = value => {
 };
 
 export class DerivFeed {
+  static historyCache = SHARED_HISTORY_CACHE;
+
   constructor(socket, symbols) {
     this.name = "Deriv public market data";
     this.socket = socket;
@@ -474,7 +476,7 @@ export class DerivFeed {
     // Keep the most recent 30 candles for each recently used symbol/timeframe.
     // The outer map is also bounded so browsing many symbols cannot grow memory
     // without limit. Map insertion order provides a small LRU.
-    this.historyCache = SHARED_HISTORY_CACHE;
+    this.historyCache = DerivFeed.historyCache;
     this.liveStops = new Set();
   }
 
