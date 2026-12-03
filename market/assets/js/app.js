@@ -24,6 +24,13 @@ let mobileQuoteGeneration = 0;
 let mobileDayBaseline = null;
 let dark = localStorage.getItem("overdesk-market-theme") !== "light";
 
+// Force-close a half-open market socket as soon as the browser reports that
+// the network is offline. Chart.ts already handles the matching "online"
+// event and wakes its single StreamManager reconnect path.
+window.addEventListener("offline", () => {
+  socket?.disconnectForNetworkLoss();
+});
+
 const TIMEFRAMES = [
   ["1m","1 minute"],["2m","2 minutes"],["3m","3 minutes"],["5m","5 minutes"],
   ["10m","10 minutes"],["15m","15 minutes"],["20m","20 minutes"],["30m","30 minutes"],
@@ -63,7 +70,11 @@ const platformFeed = {
     return feed ? feed.getBars(request) : [];
   },
   subscribeBars(request, subscriber) {
-    return feed ? feed.subscribeBars(request, subscriber) : () => {};
+    if (feed) return feed.subscribeBars(request, subscriber);
+    // This placeholder feed is only used while the Deriv connection starts.
+    // Do not let FeedAdapter interpret the no-op subscription as a live feed.
+    subscriber.connection("connecting");
+    return () => {};
   },
   subscribeQuotes(symbols, onQuotes) {
     return feed?.subscribeQuotes ? feed.subscribeQuotes(symbols, onQuotes) : () => {};
