@@ -494,3 +494,55 @@ test("history paging stops at the 400,000-candle retention limit", async () => {
   feed.destroy();
   socket.close();
 });
+
+
+test("watchlist quote subscriptions stream multiple symbols and restore after reconnect", async () => {
+  const socket = new DerivSocket();
+  const connected = socket.connect();
+  const firstSocket = MockWebSocket.instances[0];
+  firstSocket.open();
+  await connected;
+
+  const feed = new DerivFeed(socket, [
+    { symbol: "R_100", display_name: "Volatility 100" },
+    { symbol: "R_75", display_name: "Volatility 75" }
+  ]);
+  const quotes = [];
+  const stop = feed.subscribeQuotes(["R_100", "R_75", "R_100"], updates => quotes.push(...updates));
+
+  await waitFor(() => firstSocket.sent.filter(item => item.ticks).length === 2);
+  for (const request of firstSocket.sent.filter(item => item.ticks)) {
+    const symbol = request.ticks;
+    firstSocket.message({
+      req_id: request.req_id,
+      subscription: { id: "quote-" + symbol },
+      tick: { epoch: 100, quote: symbol === "R_100" ? 100 : 75 }
+    });
+  }
+  assert.equal(quotes.length, 2);
+  assert.deepEqual(quotes.map(quote => quote.symbol).sort(), ["R_100", "R_75"]);
+  assert.equal(quotes.find(quote => quote.symbol === "R_100").last, 100);
+
+  firstSocket.remoteClose();
+  const reconnecting = socket.connect();
+  await waitFor(() => MockWebSocket.instances.length === 2);
+  const secondSocket = MockWebSocket.instances[1];
+  secondSocket.open();
+  await reconnecting;
+  await waitFor(() => secondSocket.sent.filter(item => item.ticks).length === 2);
+
+  for (const request of secondSocket.sent.filter(item => item.ticks)) {
+    const symbol = request.ticks;
+    secondSocket.message({
+      req_id: request.req_id,
+      subscription: { id: "restored-" + symbol },
+      tick: { epoch: 160, quote: symbol === "R_100" ? 101 : 76 }
+    });
+  }
+  assert.equal(quotes.length, 4);
+  assert.equal(quotes.find(quote => quote.symbol === "R_100" && quote.last === 101).time, 160000);
+
+  stop();
+  feed.destroy();
+  socket.close();
+});
