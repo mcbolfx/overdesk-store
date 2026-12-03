@@ -13,6 +13,7 @@ on:
       - feature/mobile-chart-market-header
       - feature/remove-market-brand-header
       - feature/market-history-management
+      - feature/market-roadmap-completion
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
