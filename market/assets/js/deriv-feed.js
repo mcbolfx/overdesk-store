@@ -494,6 +494,58 @@ export class DerivFeed {
     this.historyCache = DerivFeed.historyCache;
     this.historyState = DerivFeed.historyState;
     this.liveStops = new Set();
+    this.sessionsBySymbol = new Map();
+  }
+
+  async loadTradingTimes(days = 7, now = Date.now()) {
+    const count = Math.max(1, Math.min(7, Math.floor(Number(days) || 7)));
+    const firstDay = new Date(now);
+    firstDay.setUTCHours(0, 0, 0, 0);
+    const dates = Array.from({ length: count }, (_, index) =>
+      new Date(firstDay.getTime() + index * 86400000).toISOString().slice(0, 10)
+    );
+    const responses = await Promise.all(dates.map(date => this.socket.request({ trading_times: date })));
+    const sessionsBySymbol = new Map();
+
+    const clock = value => {
+      if (typeof value !== "string" || value === "--") return null;
+      const match = value.match(/^(\\d{2}):(\\d{2})(?::\\d{2})?$/);
+      return match ? match[1] + ":" + match[2] : null;
+    };
+
+    responses.forEach((response, index) => {
+      const weekday = new Date(dates[index] + "T00:00:00Z").getUTCDay();
+      const markets = response.trading_times?.markets || [];
+      for (const market of markets) {
+        for (const submarket of market.submarkets || []) {
+          for (const item of submarket.symbols || []) {
+            const symbol = item.underlying_symbol;
+            const opens = item.times?.open;
+            const closes = item.times?.close;
+            if (!symbol || !Array.isArray(opens) || !Array.isArray(closes)) continue;
+            for (let i = 0; i < Math.min(opens.length, closes.length); i++) {
+              const start = clock(opens[i]);
+              const end = clock(closes[i]);
+              if (!start || !end) continue;
+              const entries = sessionsBySymbol.get(symbol) || [];
+              entries.push({ start, end, days: [weekday] });
+              sessionsBySymbol.set(symbol, entries);
+            }
+          }
+        }
+      }
+    });
+
+    // A continuous seven-day market is 24/7: leaving sessions empty lets the
+    // widget represent it as always open instead of closing for a minute at midnight.
+    for (const [symbol, sessions] of sessionsBySymbol) {
+      const fullWeek = sessions.length === 7
+        && new Set(sessions.map(session => session.days[0])).size === 7
+        && sessions.every(session => session.start === "00:00" && session.end === "23:59");
+      if (fullWeek) sessionsBySymbol.delete(symbol);
+    }
+    this.sessionsBySymbol = sessionsBySymbol;
+    return sessionsBySymbol.size;
   }
 
   symbolInfo(symbol) {
@@ -512,7 +564,8 @@ export class DerivFeed {
       type,
       pricePrecision: digitsFor(pip),
       minTick: Number.isFinite(pip) && pip > 0 ? pip : undefined,
-      timeZone: WAT
+      timeZone: this.sessionsBySymbol.has(symbol) ? "UTC" : WAT,
+      ...(this.sessionsBySymbol.has(symbol) ? { sessions: this.sessionsBySymbol.get(symbol) } : {})
     };
   }
 
