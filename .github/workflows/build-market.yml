@@ -46,7 +46,7 @@ jobs:
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
           git -C .tradecanvas fetch --depth 1 origin main
-          git -C .tradecanvas checkout --detach 0a17004acbb0f5aaacd33afc5d87b45bf49e4ce0
+          git -C .tradecanvas checkout --detach 1b5460f2bfe8233704f23aa32f36a68b6f409cd1
 
       - name: Install bundler
         run: npm install --no-save vite@6.4.1
