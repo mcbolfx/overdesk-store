@@ -386,3 +386,57 @@ test("older-history pagination bypasses the recent cache window", async () => {
   feed.destroy();
   socket.close();
 });
+
+test("recent candle cache survives creating a replacement feed instance", async () => {
+  const socket = new DerivSocket();
+  const firstFeed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+
+  const firstLoad = firstFeed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 40 });
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await waitFor(() => ws.sent.some(item => item.ticks_history));
+  const firstRequest = ws.sent.find(item => item.ticks_history);
+  const candles = Array.from({ length: 40 }, (_, index) => ({
+    epoch: (index + 1) * 60, open: 100, high: 101, low: 99, close: 100 + index, volume: 1
+  }));
+  ws.message({ req_id: firstRequest.req_id, candles });
+  await firstLoad;
+
+  // startConnection creates a new DerivFeed on reconnect; its cache must
+  // still contain the prior feed's recent window in this page session.
+  const replacementFeed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+  const replacementLoad = replacementFeed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 30 });
+  await waitFor(() => ws.sent.some(item => item.ticks_history && item.start !== undefined));
+  const incremental = ws.sent.find(item => item.ticks_history && item.start !== undefined);
+  assert.equal(incremental.start, 40 * 60);
+  ws.message({
+    req_id: incremental.req_id,
+    candles: [
+      { epoch: 40 * 60, open: 138, high: 141, low: 137, close: 140, volume: 1 },
+      { epoch: 41 * 60, open: 140, high: 142, low: 139, close: 141, volume: 1 }
+    ]
+  });
+  const result = await replacementLoad;
+  assert.equal(result.length, 30);
+  assert.equal(result.at(-1).time, 41 * 60 * 1000);
+  assert.equal(result.at(-1).close, 141);
+
+  firstFeed.destroy();
+  replacementFeed.destroy();
+  socket.close();
+});
+
+test("the cache evicts old series after 30 symbol-timeframe keys", () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, []);
+  for (let index = 0; index < 31; index++) {
+    feed.rememberBars("SERIES_" + index + "|1m", [{
+      time: index * 60000, open: 1, high: 1, low: 1, close: 1, volume: 0
+    }]);
+  }
+  assert.equal(feed.historyCache.size, 30);
+  assert.equal(feed.historyCache.has("SERIES_0|1m"), false);
+  assert.equal(feed.historyCache.has("SERIES_30|1m"), true);
+  feed.destroy();
+  socket.close();
+});
