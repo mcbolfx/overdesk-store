@@ -9,8 +9,12 @@ const WAT = "Africa/Lagos";
 const MAX_HISTORY_PER_REQUEST = 5000;
 const HISTORY_CACHE_LIMIT = 30;
 const HISTORY_CACHE_SERIES_LIMIT = 30;
-// Shared by feed instances so reconnecting the socket does not discard recent candles.
+const HISTORY_BATCH_SIZE = 5000;
+const MAX_RETAINED_CANDLES = 400000;
+// Shared by feed instances so reconnecting the socket does not discard recent candles
+// or reset the active series' historical retention accounting.
 const SHARED_HISTORY_CACHE = new Map();
+const SHARED_HISTORY_STATE = new Map();
 
 function normalizeSymbol(raw) {
   const symbol = raw.underlying_symbol || raw.symbol;
@@ -464,6 +468,7 @@ const digitsFor = value => {
 
 export class DerivFeed {
   static historyCache = SHARED_HISTORY_CACHE;
+  static historyState = SHARED_HISTORY_STATE;
 
   constructor(socket, symbols) {
     this.name = "Deriv public market data";
@@ -477,6 +482,7 @@ export class DerivFeed {
     // The outer map is also bounded so browsing many symbols cannot grow memory
     // without limit. Map insertion order provides a small LRU.
     this.historyCache = DerivFeed.historyCache;
+    this.historyState = DerivFeed.historyState;
     this.liveStops = new Set();
   }
 
@@ -540,40 +546,171 @@ export class DerivFeed {
     return cached;
   }
 
+  getHistoryInfo(symbol, timeframe) {
+    const key = symbol + "|" + timeframe;
+    const state = this.historyState.get(key);
+    if (!state) {
+      return {
+        symbol, timeframe, loadedCandles: 0,
+        maximumCandles: MAX_RETAINED_CANDLES,
+        earliestTime: null, earliestDate: null,
+        exhausted: false, capped: false, batches: 0
+      };
+    }
+    return {
+      symbol, timeframe,
+      ...state,
+      maximumCandles: MAX_RETAINED_CANDLES,
+      earliestDate: state.earliestTime === null ? null : new Date(state.earliestTime).toISOString()
+    };
+  }
+
+  publishHistoryInfo(symbol, timeframe, state) {
+    const key = symbol + "|" + timeframe;
+    this.historyState.delete(key);
+    this.historyState.set(key, state);
+    // This event is intentionally informational: the chart remains responsible
+    // for its own history UI, while the host can display earliest-date metadata.
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new CustomEvent("overdesk:history-status", {
+        detail: this.getHistoryInfo(symbol, timeframe)
+      }));
+    }
+  }
+
+  async fetchSourceHistory(symbol, granularity, sourceCount, before, signal) {
+    const unique = new Map();
+    let cursor = before;
+    let exhausted = false;
+    let batches = 0;
+
+    while (unique.size < sourceCount) {
+      if (signal?.aborted) return { candles: [], exhausted: false, batches };
+      const limit = Math.min(HISTORY_BATCH_SIZE, sourceCount - unique.size);
+      const response = await this.socket.history(symbol, granularity, limit, cursor, signal);
+      batches += 1;
+      const received = (response.candles || [])
+        .filter(candle => Number.isFinite(Number(candle.epoch)))
+        .sort((a, b) => Number(a.epoch) - Number(b.epoch));
+
+      if (!received.length) {
+        exhausted = true;
+        break;
+      }
+
+      let added = 0;
+      for (const candle of received) {
+        const epoch = Number(candle.epoch);
+        const time = epoch * 1000;
+        if (Number.isFinite(cursor) && time >= cursor) continue;
+        if (!unique.has(epoch)) added += 1;
+        unique.set(epoch, candle);
+      }
+
+      if (!added) {
+        exhausted = true;
+        break;
+      }
+
+      const oldestEpoch = Number(received[0].epoch);
+      const nextCursor = oldestEpoch * 1000;
+      if (Number.isFinite(cursor) && nextCursor >= cursor) {
+        exhausted = true;
+        break;
+      }
+      if (received.length < limit) {
+        exhausted = true;
+        break;
+      }
+      cursor = nextCursor;
+    }
+
+    return {
+      candles: [...unique.values()].sort((a, b) => Number(a.epoch) - Number(b.epoch)),
+      exhausted,
+      batches
+    };
+  }
+
   async getBars(request) {
     const seconds = timeframeSeconds(request.timeframe);
     if (!seconds) throw new Error("Enter a valid timeframe such as 20m, 45m or 3h.");
-    // The chart's StreamManager owns retries. Reopen the one shared socket
-    // here before requesting history so its retry can complete end-to-end.
+
+    const cacheKey = request.symbol + "|" + request.timeframe;
+    const previousState = this.historyState.get(cacheKey) || {
+      loadedCandles: 0, earliestTime: null, exhausted: false, capped: false, batches: 0
+    };
+
+    // Older-history paging is bounded independently for each symbol/timeframe.
+    // Once the source is exhausted or 400,000 chart candles are retained, no
+    // further Deriv requests are made for that series.
+    if (request.before && (previousState.exhausted || previousState.capped
+      || previousState.loadedCandles >= MAX_RETAINED_CANDLES)) {
+      const cappedState = {
+        ...previousState,
+        capped: previousState.capped || previousState.loadedCandles >= MAX_RETAINED_CANDLES
+      };
+      this.publishHistoryInfo(request.symbol, request.timeframe, cappedState);
+      return [];
+    }
+
     await this.socket.connect();
     if (request.signal?.aborted) return [];
 
-    const cacheKey = request.symbol + "|" + request.timeframe;
     const cached = request.before ? [] : this.getCachedBars(cacheKey);
-    const requestedCount = Math.max(1, Number(request.countBack) || 500);
-    // A cache hit is useful only when it can satisfy the whole recent window.
-    // Older-history pagination and larger first loads always use Deriv history.
+    const rawRequestedCount = Math.max(1, Number(request.countBack) || 500);
+    const remainingCapacity = request.before
+      ? Math.max(0, MAX_RETAINED_CANDLES - previousState.loadedCandles)
+      : MAX_RETAINED_CANDLES;
+    const requestedCount = Math.min(rawRequestedCount, remainingCapacity);
+    if (requestedCount <= 0) {
+      this.publishHistoryInfo(request.symbol, request.timeframe, {
+        ...previousState, capped: true
+      });
+      return [];
+    }
+
+    // The 30-candle cache only serves small recent-window refreshes. All
+    // initial loads and older-history pages are fetched from Deriv.
     const useIncremental = cached.length >= Math.min(requestedCount, HISTORY_CACHE_LIMIT)
       && requestedCount <= HISTORY_CACHE_LIMIT
       && !request.before;
 
     const calendarFrame = request.timeframe === "1w" || request.timeframe === "1M";
     const sourceSeconds = calendarFrame ? 86400 : sourceGranularity(seconds);
-    const multiplier = calendarFrame ? (request.timeframe === "1w" ? 7 : 31) : Math.max(1, Math.ceil(seconds / sourceSeconds));
+    const multiplier = calendarFrame
+      ? (request.timeframe === "1w" ? 7 : 31)
+      : Math.max(1, Math.ceil(seconds / sourceSeconds));
     const incrementalStart = useIncremental
       ? Math.floor(cached[cached.length - 1].time / 1000)
       : undefined;
-    const historyCount = useIncremental
-      ? MAX_HISTORY_PER_REQUEST
-      : Math.min(5000, requestedCount * multiplier + 2);
 
-    const response = await this.socket.history(
-      request.symbol, sourceSeconds, historyCount,
-      request.before, request.signal, incrementalStart
-    );
+    let candles = [];
+    let exhausted = false;
+    let batches = 0;
+    if (useIncremental) {
+      // Preserve the existing incremental refresh behaviour: one bounded
+      // request updates the cached tail without reloading the series.
+      const response = await this.socket.history(
+        request.symbol, sourceSeconds, MAX_HISTORY_PER_REQUEST,
+        undefined, request.signal, incrementalStart
+      );
+      candles = response.candles || [];
+      batches = 1;
+    } else {
+      // Deriv caps a single ticks_history request at 5,000 source candles.
+      // Aggregate larger chart windows by walking backwards in sequential,
+      // non-overlapping batches until enough target candles are available.
+      const sourceCount = requestedCount * multiplier;
+      const result = await this.fetchSourceHistory(
+        request.symbol, sourceSeconds, sourceCount, request.before, request.signal
+      );
+      candles = result.candles;
+      exhausted = result.exhausted;
+      batches = result.batches;
+    }
     if (request.signal?.aborted) return [];
 
-    const candles = response.candles || [];
     let bars = candles.map(candle => ({
       time: Number(candle.epoch) * 1000,
       open: Number(candle.open),
@@ -607,16 +744,47 @@ export class DerivFeed {
           existing.volume += bar.volume;
         }
       }
-      bars = [...buckets.values()];
+      bars = [...buckets.values()].sort((a, b) => a.time - b.time);
     } else if (sourceSeconds !== seconds) {
       bars = aggregateCandles(bars, seconds);
     }
 
-    if (request.before) return bars;
+    if (request.before) bars = bars.filter(bar => bar.time < request.before);
+    bars = bars.slice(-requestedCount);
+
+    if (request.before) {
+      const loadedCandles = Math.min(
+        MAX_RETAINED_CANDLES,
+        previousState.loadedCandles + bars.length
+      );
+      const earliestTime = bars.length
+        ? bars[0].time
+        : previousState.earliestTime;
+      this.publishHistoryInfo(request.symbol, request.timeframe, {
+        loadedCandles,
+        earliestTime,
+        exhausted: previousState.exhausted || exhausted || bars.length === 0,
+        capped: loadedCandles >= MAX_RETAINED_CANDLES,
+        batches: previousState.batches + batches
+      });
+      return bars;
+    }
 
     const stored = this.rememberBars(cacheKey, bars);
-    // If incremental history returned nothing (for example, a quiet market),
-    // the recent cache is still a valid response for the requested window.
+    const loadedCandles = Math.max(previousState.loadedCandles, bars.length);
+    const earliestTime = previousState.earliestTime === null
+      ? (bars[0]?.time ?? null)
+      : Math.min(previousState.earliestTime, bars[0]?.time ?? previousState.earliestTime);
+    this.publishHistoryInfo(request.symbol, request.timeframe, {
+      loadedCandles,
+      earliestTime,
+      exhausted: previousState.exhausted || exhausted,
+      capped: loadedCandles >= MAX_RETAINED_CANDLES,
+      batches: previousState.batches + batches
+    });
+
+    // When incremental history returns no new candles, the recent cache is
+    // still the correct response for the requested recent window.
     return useIncremental ? stored.slice(-requestedCount) : bars;
   }
 

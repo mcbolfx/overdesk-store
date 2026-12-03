@@ -1307,8 +1307,8 @@ async function initMarketPlatform() {
       symbols: STARTER_MARKETS,
       timeframes: TIMEFRAMES.map(item => item[0]),
       customTimeframes: true,
-      historyLimit: 500,
-      historyPageSize: 1000,
+      historyLimit: 5000,
+      historyPageSize: 5000,
       watchlist: {
         persist: true,
         sparkline: false,
