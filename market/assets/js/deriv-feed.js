@@ -701,7 +701,7 @@ export class DerivFeed {
       // Deriv caps a single ticks_history request at 5,000 source candles.
       // Aggregate larger chart windows by walking backwards in sequential,
       // non-overlapping batches until enough target candles are available.
-      const sourceCount = requestedCount * multiplier + 2;
+      const sourceCount = requestedCount * multiplier;
       const result = await this.fetchSourceHistory(
         request.symbol, sourceSeconds, sourceCount, request.before, request.signal
       );
