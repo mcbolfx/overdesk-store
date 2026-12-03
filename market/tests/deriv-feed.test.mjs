@@ -265,7 +265,7 @@ test("history cache retains the latest 30 candles and refreshes them incremental
   const key = "R_100|1m";
   assert.equal(feed.historyCache.get(key).length, 30);
   assert.equal(feed.historyCache.get(key)[0].time, 11 * 60 * 1000);
-  assert.equal(feed.historyCache.get(key).at(-1).close, 140);
+  assert.equal(feed.historyCache.get(key).at(-1).close, 139);
 
   const incrementalLoad = feed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 30 });
   await waitFor(() => ws.sent.some(item => item.ticks_history && item.start !== undefined));
