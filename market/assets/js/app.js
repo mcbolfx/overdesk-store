@@ -1156,7 +1156,10 @@ function setupMobileGoLive(chart) {
       event.preventDefault();
       event.stopPropagation();
       const scale = mobileChartApi?.timeScale?.();
-      if (typeof scale?.scrollToRealTime === "function") scale.scrollToRealTime();
+      // Returning to the live edge explicitly re-enables follow mode after a manual pan.
+      mobileChartApi?.setAutoScroll?.(true);
+      if (typeof mobileChartApi?.scrollToEnd === "function") mobileChartApi.scrollToEnd();
+      else if (typeof scale?.scrollToRealTime === "function") scale.scrollToRealTime();
     });
     chartHost.append(mobileGoLiveButton);
   }
