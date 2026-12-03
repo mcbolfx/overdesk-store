@@ -441,3 +441,56 @@ test("the cache evicts old series after 30 symbol-timeframe keys", () => {
   feed.destroy();
   socket.close();
 });
+
+
+test("monthly history loads sequential 5,000-candle batches and records its earliest loaded date", async () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+  const startEpoch = Date.UTC(2000, 0, 1) / 1000;
+  const daily = Array.from({ length: 6200 }, (_, index) => ({
+    epoch: startEpoch + index * 86400,
+    open: 100, high: 102, low: 99, close: 101, volume: 1
+  }));
+
+  const loading = feed.getBars({ symbol: "R_100", timeframe: "1M", countBack: 200 });
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await waitFor(() => ws.sent.filter(item => item.ticks_history).length === 1);
+  const first = ws.sent.find(item => item.ticks_history);
+  assert.equal(first.count, 5000);
+  ws.message({ req_id: first.req_id, candles: daily.slice(1200) });
+
+  await waitFor(() => ws.sent.filter(item => item.ticks_history).length === 2);
+  const second = ws.sent.filter(item => item.ticks_history)[1];
+  assert.equal(second.count, 1200);
+  assert.equal(second.end, String(daily[1200].epoch - 1));
+  ws.message({ req_id: second.req_id, candles: daily.slice(0, 1200) });
+
+  const bars = await loading;
+  assert.equal(bars.length, 200);
+  const info = feed.getHistoryInfo("R_100", "1M");
+  assert.equal(info.loadedCandles, 200);
+  assert.equal(info.batches, 2);
+  assert.equal(info.earliestTime, bars[0].time);
+  assert.equal(info.earliestDate, new Date(bars[0].time).toISOString());
+  feed.destroy();
+  socket.close();
+});
+
+test("history paging stops at the 400,000-candle retention limit", async () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+  feed.historyState.set("R_100|1m", {
+    loadedCandles: 400000, earliestTime: 60000,
+    exhausted: false, capped: true, batches: 80
+  });
+  const bars = await feed.getBars({
+    symbol: "R_100", timeframe: "1m", countBack: 5000, before: 60000
+  });
+  assert.deepEqual(bars, []);
+  assert.equal(MockWebSocket.instances.length, 0);
+  assert.equal(feed.getHistoryInfo("R_100", "1m").capped, true);
+  assert.equal(feed.getHistoryInfo("R_100", "1m").loadedCandles, 400000);
+  feed.destroy();
+  socket.close();
+});
