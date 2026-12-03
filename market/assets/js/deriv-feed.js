@@ -509,7 +509,7 @@ export class DerivFeed {
 
     const clock = value => {
       if (typeof value !== "string" || value === "--") return null;
-      const match = value.match(/^(\\d{2}):(\\d{2})(?::\\d{2})?$/);
+      const match = value.match(/^(\d{2}):(\d{2})(?::\d{2})?$/);
       return match ? match[1] + ":" + match[2] : null;
     };
 
