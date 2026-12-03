@@ -78,10 +78,12 @@ test("concurrent connect calls share one WebSocket handshake", async () => {
 
 test("a dropped socket notifies an active tick subscriber exactly once", async () => {
   const socket = new DerivSocket();
-  const updates = [];
-  const stop = socket.subscribeTicks("R_100", (...args) => updates.push(args));
+  const connected = socket.connect();
   const ws = MockWebSocket.instances[0];
   ws.open();
+  await connected;
+  const updates = [];
+  const stop = socket.subscribeTicks("R_100", (...args) => updates.push(args));
 
   await waitFor(() => ws.sent.some(item => item.ticks === "R_100"));
   const request = ws.sent.find(item => item.ticks === "R_100");
@@ -160,8 +162,14 @@ test("requests are paced and capped at eight in flight", async () => {
   await waitFor(() => ws.sent.length === 9);
   assert.equal(ws.sent.length, 9);
 
+  const ninthId = ws.sent[8].req_id;
+  ws.message({ req_id: ninthId, msg_type: "ping" });
+  await waitFor(() => ws.sent.length === 10);
+
   for (const item of [...ws.sent]) {
-    if (item.req_id !== firstId) ws.message({ req_id: item.req_id, msg_type: "ping" });
+    if (item.req_id !== firstId && item.req_id !== ninthId) {
+      ws.message({ req_id: item.req_id, msg_type: "ping" });
+    }
   }
   await Promise.all(requests);
   socket.close();
