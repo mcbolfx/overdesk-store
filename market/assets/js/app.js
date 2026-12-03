@@ -18,6 +18,7 @@ let connecting = false;
 let activeSymbols = [];
 let mobileQuoteStop = null;
 let mobileQuoteSymbol = null;
+let mobileQuoteGeneration = 0;
 let mobileDayBaseline = null;
 let dark = localStorage.getItem("overdesk-market-theme") !== "light";
 
@@ -591,6 +592,8 @@ function renderMobileQuote(symbol, price) {
 }
 async function watchMobileQuote(symbol) {
   if (!socket || !symbol) return;
+  const owner = socket;
+  const generation = ++mobileQuoteGeneration;
   if (mobileQuoteStop) mobileQuoteStop();
   mobileQuoteStop = null;
   mobileQuoteSymbol = symbol;
@@ -599,15 +602,22 @@ async function watchMobileQuote(symbol) {
   $("#mobile-quote-price").textContent = "—";
   $("#mobile-quote-percent").textContent = "—";
   $("#mobile-quote-change").textContent = "24h —";
+
   try {
-    const response = await socket.request({ ticks_history: symbol, style: "candles", granularity: 86400, count: 2, end: "latest" });
-    if (mobileQuoteSymbol !== symbol) return;
+    await owner.connect();
+    if (socket !== owner || mobileQuoteSymbol !== symbol || generation !== mobileQuoteGeneration) return;
+    const response = await owner.request({ ticks_history: symbol, style: "candles", granularity: 86400, count: 2, end: "latest" });
+    if (socket !== owner || mobileQuoteSymbol !== symbol || generation !== mobileQuoteGeneration) return;
     const candles = response.candles || [];
     if (candles.length >= 2) mobileDayBaseline = Number(candles[candles.length - 2].close);
-  } catch { /* live quote remains useful if the daily baseline is unavailable */ }
-  if (mobileQuoteSymbol !== symbol) return;
-  mobileQuoteStop = socket.subscribeTicks(symbol, tick => {
-    if (!tick || mobileQuoteSymbol !== symbol) return;
+  } catch {
+    // A reconnect will call this again; do not create a second connection loop here.
+  }
+
+  if (socket !== owner || mobileQuoteSymbol !== symbol || generation !== mobileQuoteGeneration) return;
+  if (owner.ws?.readyState !== WebSocket.OPEN) return;
+  mobileQuoteStop = owner.subscribeTicks(symbol, tick => {
+    if (!tick || socket !== owner || mobileQuoteSymbol !== symbol || generation !== mobileQuoteGeneration) return;
     const price = Number(tick.quote);
     if (Number.isFinite(price)) renderMobileQuote(symbol, price);
   });
@@ -1373,6 +1383,19 @@ async function startConnection() {
     if (!widget && !await initMarketPlatform()) return;
     setConnection(false, "Connecting to Deriv…");
     nextSocket = new DerivSocket();
+    nextSocket.onState = state => {
+      // Only the active shared socket may update the page-level connection UI.
+      if (socket !== nextSocket) return;
+      if (state === "connecting") {
+        setConnection(false, "Reconnecting to Deriv…");
+      } else if (state === "disconnected") {
+        if (mobileQuoteStop) { mobileQuoteStop(); mobileQuoteStop = null; }
+        setConnection(false, "Reconnecting to Deriv…");
+      } else if (state === "connected") {
+        setConnection(true, "Deriv connected");
+        if (mobileQuoteSymbol) void watchMobileQuote(mobileQuoteSymbol);
+      }
+    };
     await nextSocket.connect();
     const active = await nextSocket.activeSymbols();
     if (!active.length) throw new Error("Deriv returned no active markets.");
