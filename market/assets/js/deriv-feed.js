@@ -732,12 +732,16 @@ export class DerivFeed {
     });
     start();
 
-    return () => {
+    const cleanup = () => {
+      if (stopped) return;
       stopped = true;
       unlisten();
       for (const stop of stops.values()) stop();
       stops.clear();
+      this.liveStops.delete(cleanup);
     };
+    this.liveStops.add(cleanup);
+    return cleanup;
   }
 
   async getBars(request) {
