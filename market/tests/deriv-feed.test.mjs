@@ -546,3 +546,51 @@ test("watchlist quote subscriptions stream multiple symbols and restore after re
   feed.destroy();
   socket.close();
 });
+
+
+test("Deriv trading times become weekly symbol sessions for closed-market status", async () => {
+  const socket = new DerivSocket();
+  const connected = socket.connect();
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await connected;
+
+  const feed = new DerivFeed(socket, [
+    { symbol: "frxEURUSD", display_name: "EUR/USD", market: "forex", pip: 0.00001 }
+  ]);
+  const loading = feed.loadTradingTimes(7, Date.UTC(2026, 11, 7));
+  await waitFor(() => ws.sent.filter(item => item.trading_times).length === 7);
+  const requests = ws.sent.filter(item => item.trading_times);
+  requests.forEach(request => {
+    const date = request.trading_times;
+    const weekday = new Date(date + "T00:00:00Z").getUTCDay();
+    const open = weekday >= 1 && weekday <= 5;
+    ws.message({
+      req_id: request.req_id,
+      trading_times: {
+        markets: [{
+          name: "Forex",
+          submarkets: [{
+            name: "Major Pairs",
+            symbols: [{
+              underlying_symbol: "frxEURUSD",
+              times: {
+                open: [open ? "00:00:00" : "--"],
+                close: [open ? "23:59:59" : "--"]
+              },
+              trading_days: ["Mon", "Tue", "Wed", "Thu", "Fri"]
+            }]
+          }]
+        }]
+      }
+    });
+  });
+  assert.equal(await loading, 1);
+  const info = feed.symbolInfo("frxEURUSD");
+  assert.equal(info.timeZone, "UTC");
+  assert.equal(info.sessions.length, 5);
+  assert.deepEqual(info.sessions.map(session => session.days[0]).sort(), [1, 2, 3, 4, 5]);
+
+  feed.destroy();
+  socket.close();
+});
