@@ -243,3 +243,145 @@ test("requests are paced and capped at eight in flight", async () => {
   await Promise.all(requests);
   socket.close();
 });
+
+test("history cache retains the latest 30 candles and refreshes them incrementally", async () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+
+  const firstLoad = feed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 40 });
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await waitFor(() => ws.sent.some(item => item.ticks_history));
+  const firstRequest = ws.sent.find(item => item.ticks_history);
+  const firstCandles = Array.from({ length: 40 }, (_, index) => {
+    const close = 100 + index;
+    return { epoch: (index + 1) * 60, open: close - 1, high: close + 1, low: close - 2, close, volume: 1 };
+  });
+  ws.message({ req_id: firstRequest.req_id, candles: firstCandles });
+
+  const firstBars = await firstLoad;
+  assert.equal(firstBars.length, 40);
+  const key = "R_100|1m";
+  assert.equal(feed.historyCache.get(key).length, 30);
+  assert.equal(feed.historyCache.get(key)[0].time, 11 * 60 * 1000);
+  assert.equal(feed.historyCache.get(key).at(-1).close, 140);
+
+  const incrementalLoad = feed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 30 });
+  await waitFor(() => ws.sent.some(item => item.ticks_history && item.start !== undefined));
+  const incrementalRequest = ws.sent.find(item => item.ticks_history && item.start !== undefined);
+  assert.equal(incrementalRequest.start, 40 * 60);
+  assert.equal(incrementalRequest.count, 5000);
+
+  ws.message({
+    req_id: incrementalRequest.req_id,
+    candles: [
+      { epoch: 40 * 60, open: 139, high: 150, low: 138, close: 149, volume: 1 },
+      { epoch: 41 * 60, open: 149, high: 151, low: 148, close: 150, volume: 1 },
+      { epoch: 42 * 60, open: 150, high: 152, low: 149, close: 151, volume: 1 }
+    ]
+  });
+
+  const updatedBars = await incrementalLoad;
+  assert.equal(updatedBars.length, 30);
+  assert.equal(feed.historyCache.get(key).length, 30);
+  assert.equal(updatedBars.at(-3).time, 40 * 60 * 1000);
+  assert.equal(updatedBars.at(-3).close, 149);
+  assert.equal(updatedBars.at(-1).time, 42 * 60 * 1000);
+  assert.equal(updatedBars.at(-1).close, 151);
+
+  feed.destroy();
+  socket.close();
+});
+
+test("live ticks update the 30-candle cache without growing it", async () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+
+  const firstLoad = feed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 40 });
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await waitFor(() => ws.sent.some(item => item.ticks_history));
+  const historyRequest = ws.sent.find(item => item.ticks_history);
+  const candles = Array.from({ length: 40 }, (_, index) => {
+    const close = 200 + index;
+    return { epoch: (index + 1) * 60, open: close - 1, high: close + 1, low: close - 2, close, volume: 1 };
+  });
+  ws.message({ req_id: historyRequest.req_id, candles });
+  await firstLoad;
+
+  const states = [];
+  const stop = feed.subscribeBars(
+    { symbol: "R_100", timeframe: "1m" },
+    {
+      connection: state => states.push(state),
+      bar: () => {},
+      error: () => {},
+      tick: () => {},
+      symbolInfo: () => {}
+    }
+  );
+  await waitFor(() => ws.sent.some(item => item.ticks === "R_100"));
+  const tickRequest = ws.sent.find(item => item.ticks === "R_100");
+  ws.message({
+    req_id: tickRequest.req_id,
+    subscription: { id: "cache-live-sub" },
+    tick: { epoch: 41 * 60, quote: 250 }
+  });
+  ws.message({
+    subscription: { id: "cache-live-sub" },
+    tick: { epoch: 41 * 60 + 10, quote: 255 }
+  });
+  ws.message({
+    subscription: { id: "cache-live-sub" },
+    tick: { epoch: 42 * 60, quote: 260 }
+  });
+
+  const cached = feed.historyCache.get("R_100|1m");
+  assert.equal(cached.length, 30);
+  assert.equal(cached.at(-2).time, 41 * 60 * 1000);
+  assert.equal(cached.at(-2).high, 255);
+  assert.equal(cached.at(-2).close, 255);
+  assert.equal(cached.at(-1).time, 42 * 60 * 1000);
+  assert.equal(cached.at(-1).close, 260);
+  assert.ok(cached[0].time > 11 * 60 * 1000);
+
+  stop();
+  feed.destroy();
+  socket.close();
+});
+
+test("older-history pagination bypasses the recent cache window", async () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+
+  const firstLoad = feed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 40 });
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await waitFor(() => ws.sent.some(item => item.ticks_history));
+  const firstRequest = ws.sent.find(item => item.ticks_history);
+  const candles = Array.from({ length: 40 }, (_, index) => ({
+    epoch: (index + 1) * 60, open: 100, high: 101, low: 99, close: 100, volume: 1
+  }));
+  ws.message({ req_id: firstRequest.req_id, candles });
+  await firstLoad;
+
+  const cachedBefore = feed.historyCache.get("R_100|1m").map(bar => bar.time);
+  const olderLoad = feed.getBars({
+    symbol: "R_100", timeframe: "1m", countBack: 5, before: 10 * 60 * 1000
+  });
+  await waitFor(() => ws.sent.filter(item => item.ticks_history).length === 2);
+  const olderRequest = ws.sent.filter(item => item.ticks_history)[1];
+  assert.equal(olderRequest.end, "599");
+  assert.equal(olderRequest.start, undefined);
+  ws.message({
+    req_id: olderRequest.req_id,
+    candles: [{ epoch: 300, open: 99, high: 100, low: 98, close: 99, volume: 1 }]
+  });
+  const olderBars = await olderLoad;
+
+  assert.equal(olderBars.length, 1);
+  assert.deepEqual(feed.historyCache.get("R_100|1m").map(bar => bar.time), cachedBefore);
+
+  feed.destroy();
+  socket.close();
+});
