@@ -7,6 +7,8 @@ const TIMEFRAMES = {
 };
 const WAT = "Africa/Lagos";
 const MAX_HISTORY_PER_REQUEST = 5000;
+const HISTORY_CACHE_LIMIT = 30;
+const HISTORY_CACHE_SERIES_LIMIT = 30;
 
 function normalizeSymbol(raw) {
   const symbol = raw.underlying_symbol || raw.symbol;
@@ -334,15 +336,19 @@ export class DerivSocket {
     return (response.active_symbols || []).map(normalizeSymbol).filter(Boolean);
   }
 
-  async history(symbol, granularity, count, before, signal) {
+  async history(symbol, granularity, count, before, signal, start) {
     const end = before ? String(Math.max(1, Math.floor(before / 1000) - 1)) : "latest";
-    const response = await this.request({
+    const payload = {
       ticks_history: symbol,
       style: "candles",
       granularity,
       count: Math.min(Math.max(Number(count) || 1, 1), MAX_HISTORY_PER_REQUEST),
       end
-    }, { signal });
+    };
+    // Deriv accepts start + end for a bounded candle window. This lets a
+    // recent cache refresh only the candles from its last known bar onward.
+    if (Number.isFinite(Number(start))) payload.start = Math.max(0, Math.floor(Number(start)));
+    const response = await this.request(payload, { signal });
     if (response.error) throw new Error(response.error.message);
     return response;
   }
@@ -463,6 +469,10 @@ export class DerivFeed {
     // served by aggregating native Deriv candles, not rejected by the widget.
     this.pagesBack = true;
     this.latestBars = new Map();
+    // Keep the most recent 30 candles for each recently used symbol/timeframe.
+    // The outer map is also bounded so browsing many symbols cannot grow memory
+    // without limit. Map insertion order provides a small LRU.
+    this.historyCache = new Map();
     this.liveStops = new Set();
   }
 
@@ -497,6 +507,35 @@ export class DerivFeed {
     return found.slice(0, options.limit || 50).map(item => this.symbolInfo(item.symbol));
   }
 
+  getCachedBars(key) {
+    const cached = this.historyCache.get(key);
+    if (!cached) return [];
+    // Touch the key to keep recently viewed series in the cache.
+    this.historyCache.delete(key);
+    this.historyCache.set(key, cached);
+    return cached;
+  }
+
+  rememberBars(key, bars) {
+    if (!Array.isArray(bars) || !bars.length) return this.getCachedBars(key);
+    const merged = new Map(this.getCachedBars(key).map(bar => [bar.time, { ...bar }]));
+    for (const bar of bars) merged.set(bar.time, { ...bar });
+    const cached = [...merged.values()]
+      .sort((a, b) => a.time - b.time)
+      .slice(-HISTORY_CACHE_LIMIT);
+
+    this.historyCache.delete(key);
+    this.historyCache.set(key, cached);
+    while (this.historyCache.size > HISTORY_CACHE_SERIES_LIMIT) {
+      const oldestKey = this.historyCache.keys().next().value;
+      this.historyCache.delete(oldestKey);
+    }
+
+    const latest = cached[cached.length - 1];
+    if (latest) this.latestBars.set(key, { ...latest });
+    return cached;
+  }
+
   async getBars(request) {
     const seconds = timeframeSeconds(request.timeframe);
     if (!seconds) throw new Error("Enter a valid timeframe such as 20m, 45m or 3h.");
@@ -504,15 +543,32 @@ export class DerivFeed {
     // here before requesting history so its retry can complete end-to-end.
     await this.socket.connect();
     if (request.signal?.aborted) return [];
-    if (request.signal?.aborted) return [];
+
+    const cacheKey = request.symbol + "|" + request.timeframe;
+    const cached = request.before ? [] : this.getCachedBars(cacheKey);
+    const requestedCount = Math.max(1, Number(request.countBack) || 500);
+    // A cache hit is useful only when it can satisfy the whole recent window.
+    // Older-history pagination and larger first loads always use Deriv history.
+    const useIncremental = cached.length >= Math.min(requestedCount, HISTORY_CACHE_LIMIT)
+      && requestedCount <= HISTORY_CACHE_LIMIT
+      && !request.before;
+
     const calendarFrame = request.timeframe === "1w" || request.timeframe === "1M";
     const sourceSeconds = calendarFrame ? 86400 : sourceGranularity(seconds);
     const multiplier = calendarFrame ? (request.timeframe === "1w" ? 7 : 31) : Math.max(1, Math.ceil(seconds / sourceSeconds));
+    const incrementalStart = useIncremental
+      ? Math.floor(cached[cached.length - 1].time / 1000)
+      : undefined;
+    const historyCount = useIncremental
+      ? MAX_HISTORY_PER_REQUEST
+      : Math.min(5000, requestedCount * multiplier + 2);
+
     const response = await this.socket.history(
-      request.symbol, sourceSeconds,
-      Math.min(5000, (request.countBack || 500) * multiplier + 2),
-      request.before, request.signal
+      request.symbol, sourceSeconds, historyCount,
+      request.before, request.signal, incrementalStart
     );
+    if (request.signal?.aborted) return [];
+
     const candles = response.candles || [];
     let bars = candles.map(candle => ({
       time: Number(candle.epoch) * 1000,
@@ -552,8 +608,12 @@ export class DerivFeed {
       bars = aggregateCandles(bars, seconds);
     }
 
-    if (bars.length) this.latestBars.set(request.symbol + "|" + request.timeframe, bars[bars.length - 1]);
-    return bars;
+    if (request.before) return bars;
+
+    const stored = this.rememberBars(cacheKey, bars);
+    // If incremental history returned nothing (for example, a quiet market),
+    // the recent cache is still a valid response for the requested window.
+    return useIncremental ? stored.slice(-requestedCount) : bars;
   }
 
   subscribeBars(request, subscriber) {
@@ -613,6 +673,7 @@ export class DerivFeed {
         return;
       }
       this.latestBars.set(key, current);
+      this.rememberBars(key, [current]);
       subscriber.bar(current, false);
       subscriber.connection("connected");
     });
