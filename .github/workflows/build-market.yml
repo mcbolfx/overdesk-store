@@ -57,7 +57,7 @@ jobs:
           # npm can omit platform-specific optional dependencies; install the
           # exact Rollup native binary matching the version Vite resolved.
           ROLLUP_VERSION="$(node -p "require('rollup/package.json').version")"
-          npm install --no-save "@rollup/rollup-linux-x64-gnu@$ROLLUP_VERSION"
+          npm install --no-save vite@6.4.1 "@rollup/rollup-linux-x64-gnu@$ROLLUP_VERSION"
 
       - name: Build chart workspace from the fork
         run: npx vite build --config market/vite.config.js
