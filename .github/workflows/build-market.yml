@@ -41,6 +41,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Test Deriv connection recovery
+        run: node --experimental-default-type=module --test market/tests/deriv-feed.test.mjs
+
       - name: Fetch reviewed TradeCanvas commit
         run: |
           git init .tradecanvas
