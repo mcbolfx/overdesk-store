@@ -44,11 +44,21 @@ export class DerivSocket {
     this.intentionalClose = false;
     this.connectionState = "disconnected";
     this.onState = null;
+    this.stateListeners = new Set();
   }
 
   notifyState(state) {
     this.connectionState = state;
     try { this.onState?.(state); } catch {}
+    for (const listener of this.stateListeners) {
+      try { listener(state); } catch {}
+    }
+  }
+
+  addStateListener(listener) {
+    if (typeof listener !== "function") return () => {};
+    this.stateListeners.add(listener);
+    return () => this.stateListeners.delete(listener);
   }
 
   // Browser offline events can leave a WebSocket apparently OPEN but unusable.
@@ -629,6 +639,51 @@ export class DerivFeed {
       candles: [...unique.values()].sort((a, b) => Number(a.epoch) - Number(b.epoch)),
       exhausted,
       batches
+    };
+  }
+
+  subscribeQuotes(symbols, onQuotes) {
+    const uniqueSymbols = [...new Set((symbols || []).filter(symbol => typeof symbol === "string" && symbol.trim()))];
+    let stopped = false;
+    const stops = new Map();
+
+    const start = () => {
+      if (stopped || this.socket.connectionState !== "connected") return;
+      for (const symbol of uniqueSymbols) {
+        if (stops.has(symbol)) continue;
+        const stop = this.socket.subscribeTicks(symbol, (tick, error, disconnected = false) => {
+          if (stopped) return;
+          if (disconnected) {
+            stops.delete(symbol);
+            return;
+          }
+          if (error || !tick) return;
+          const last = Number(tick.quote);
+          const epoch = Number(tick.epoch);
+          if (!Number.isFinite(last)) return;
+          const quote = { symbol, last };
+          if (Number.isFinite(epoch)) quote.time = epoch * 1000;
+          try { onQuotes([quote]); } catch {}
+        });
+        stops.set(symbol, stop);
+      }
+    };
+
+    const unlisten = this.socket.addStateListener(state => {
+      if (state === "disconnected") {
+        for (const stop of stops.values()) stop();
+        stops.clear();
+      } else if (state === "connected") {
+        start();
+      }
+    });
+    start();
+
+    return () => {
+      stopped = true;
+      unlisten();
+      for (const stop of stops.values()) stop();
+      stops.clear();
     };
   }
 
