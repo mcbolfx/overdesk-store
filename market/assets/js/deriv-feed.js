@@ -25,125 +25,266 @@ export class DerivSocket {
   constructor() {
     this.ws = null;
     this.pending = new Map();
+    // Deriv subscription IDs map to the callbacks that own their streams.
     this.subscriptions = new Map();
+    this.requestQueue = [];
     this.nextId = 1;
     this.keepalive = null;
+    this.queueTimer = null;
+    this.lastRequestAt = 0;
+    this.connectPromise = null;
+    this.intentionalClose = false;
+    this.connectionState = "disconnected";
+    this.onState = null;
+  }
+
+  notifyState(state) {
+    this.connectionState = state;
+    try { this.onState?.(state); } catch {}
   }
 
   connect() {
     if (this.ws?.readyState === WebSocket.OPEN) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const ws = new WebSocket(WS_URL);
-      this.ws = ws;
-      let settled = false;
-      const timeout = setTimeout(() => {
+    if (this.connectPromise) return this.connectPromise;
+
+    this.intentionalClose = false;
+    let ws;
+    try {
+      ws = new WebSocket(WS_URL);
+    } catch (error) {
+      this.notifyState("disconnected");
+      return Promise.reject(error instanceof Error ? error : new Error("Could not create Deriv connection."));
+    }
+
+    this.ws = ws;
+    this.notifyState("connecting");
+    let settled = false;
+    let timeout = null;
+    const connection = new Promise((resolve, reject) => {
+      const settle = error => {
         if (settled) return;
         settled = true;
-        ws.close();
-        reject(new Error("Deriv connection timed out. Please try again."));
+        if (timeout) clearTimeout(timeout);
+        timeout = null;
+        if (error) reject(error);
+        else resolve();
+      };
+
+      timeout = setTimeout(() => {
+        settle(new Error("Deriv connection timed out. Please try again."));
+        try { ws.close(); } catch {}
       }, 12000);
+
       ws.onopen = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeout);
-        this.keepalive = setInterval(() => {
-          if (ws.readyState === WebSocket.OPEN) this.sendRaw({ ping: 1 });
-        }, 45000);
-        resolve();
-      };
-      ws.onerror = () => {
-        clearTimeout(timeout);
-        if (!settled) {
-          settled = true;
-          reject(new Error("Could not connect to Deriv. Check your internet connection."));
+        if (this.ws !== ws || settled) {
+          try { ws.close(); } catch {}
+          return;
         }
+        settle();
+        this.notifyState("connected");
+        this.keepalive = setInterval(() => {
+          if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
+          // A ping with a request ID detects half-open connections as well as
+          // keeping the public feed alive. A timeout closes the socket so the
+          // chart's single reconnect manager can recover it.
+          this.request({ ping: 1 }, { timeoutMs: 10000 }).catch(() => {
+            if (this.ws === ws && ws.readyState === WebSocket.OPEN) {
+              try { ws.close(4000, "Deriv heartbeat timed out"); } catch {}
+            }
+          });
+        }, 30000);
       };
+
+      ws.onerror = () => {
+        if (!settled) settle(new Error("Could not connect to Deriv. Check your internet connection."));
+        try {
+          if (ws.readyState < WebSocket.CLOSING) ws.close();
+        } catch {}
+      };
+
       ws.onmessage = event => {
+        if (this.ws !== ws) return;
         let data;
         try { data = JSON.parse(event.data); } catch { return; }
         this.handleMessage(data);
       };
+
       ws.onclose = event => {
-        clearTimeout(timeout);
-        // A close can arrive without an earlier error event during the opening
-        // handshake. Reject here or the caller waits forever after the timer
-        // has already been cleared.
+        if (timeout) clearTimeout(timeout);
+        timeout = null;
         if (!settled) {
-          settled = true;
           const reason = event?.reason ? ": " + event.reason : "";
-          reject(new Error("Deriv WebSocket closed before connecting (code " + (event?.code ?? "unknown") + ")" + reason));
+          settle(new Error("Deriv WebSocket closed before connecting (code " + (event?.code ?? "unknown") + ")" + reason));
         }
+        if (this.ws !== ws) return;
+
         clearInterval(this.keepalive);
         this.keepalive = null;
+        this.ws = null;
+
+        const closedError = new Error("Deriv connection closed.");
         for (const item of this.pending.values()) {
           clearTimeout(item.timer);
           item.signal?.removeEventListener("abort", item.abort);
-          item.reject(new Error("Deriv connection closed."));
+          item.reject(closedError);
         }
         this.pending.clear();
-        for (const item of this.subscriptions.values()) item.onDisconnect?.();
+        for (const item of this.requestQueue.splice(0)) {
+          item.signal?.removeEventListener("abort", item.abort);
+          item.reject(closedError);
+        }
+        if (this.queueTimer) clearTimeout(this.queueTimer);
+        this.queueTimer = null;
+
+        if (!this.intentionalClose) {
+          // Notify the TradeCanvas feed. Its ReconnectManager owns recovery:
+          // it reloads history, then creates exactly one fresh subscription.
+          for (const subscription of this.subscriptions.values()) {
+            try { subscription.onDisconnect?.(closedError); } catch {}
+          }
+        }
         this.subscriptions.clear();
+        this.notifyState("disconnected");
       };
     });
+
+    this.connectPromise = connection;
+    const clearConnectPromise = () => {
+      if (this.connectPromise === connection) this.connectPromise = null;
+    };
+    connection.then(clearConnectPromise, clearConnectPromise);
+    return connection;
   }
 
   sendRaw(payload) {
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(payload));
+    if (this.ws?.readyState !== WebSocket.OPEN) return false;
+    try {
+      this.ws.send(JSON.stringify(payload));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  finishRequest(item, error, data) {
+    if (item.reqId !== null) this.pending.delete(item.reqId);
+    clearTimeout(item.timer);
+    item.signal?.removeEventListener("abort", item.abort);
+    if (error) item.reject(error);
+    else item.resolve(data);
+    this.pumpRequests();
+  }
+
+  pumpRequests() {
+    if (this.queueTimer || this.ws?.readyState !== WebSocket.OPEN || !this.requestQueue.length) return;
+    if (this.pending.size >= 8) return;
+
+    const delay = Math.max(0, 25 - (Date.now() - this.lastRequestAt));
+    if (delay > 0) {
+      this.queueTimer = setTimeout(() => {
+        this.queueTimer = null;
+        this.pumpRequests();
+      }, delay);
+      return;
+    }
+
+    const item = this.requestQueue.shift();
+    if (!item) return;
+    if (item.signal?.aborted) {
+      item.signal.removeEventListener("abort", item.abort);
+      item.reject(new DOMException("Request aborted", "AbortError"));
+      this.pumpRequests();
+      return;
+    }
+
+    const req_id = this.nextId++;
+    item.reqId = req_id;
+    item.timer = setTimeout(() => {
+      if (!this.pending.has(req_id)) return;
+      this.finishRequest(item, new Error("Deriv request timed out."));
+    }, item.timeoutMs);
+    this.pending.set(req_id, item);
+    this.lastRequestAt = Date.now();
+
+    try {
+      this.ws.send(JSON.stringify({ ...item.payload, req_id }));
+    } catch (error) {
+      this.finishRequest(item, error instanceof Error ? error : new Error("Could not send Deriv request."));
+      return;
+    }
+
+    if (this.requestQueue.length && this.pending.size < 8) {
+      this.queueTimer = setTimeout(() => {
+        this.queueTimer = null;
+        this.pumpRequests();
+      }, 25);
+    }
   }
 
   handleMessage(data) {
     const reqId = data.req_id;
     if (data.error) {
       const pending = reqId ? this.pending.get(reqId) : null;
-      if (pending) {
-        clearTimeout(pending.timer);
-        pending.signal?.removeEventListener("abort", pending.abort);
-        this.pending.delete(reqId);
-        pending.reject(new Error(data.error.message || "Deriv API error"));
-      }
+      if (pending) this.finishRequest(pending, new Error(data.error.message || "Deriv API error"));
       return;
     }
 
     const pending = reqId ? this.pending.get(reqId) : null;
     if (pending) {
-      clearTimeout(pending.timer);
-      pending.signal?.removeEventListener("abort", pending.abort);
-      this.pending.delete(reqId);
-      pending.resolve(data);
+      this.finishRequest(pending, null, data);
       const subId = data.subscription?.id;
       if (subId && pending.onSubscription) {
-        this.subscriptions.set(subId, pending.onSubscription);
-        pending.onSubscription(data);
+        this.subscriptions.set(subId, {
+          onMessage: pending.onSubscription,
+          onDisconnect: pending.onDisconnect
+        });
+        try { pending.onSubscription(data); } catch {}
       }
       return;
     }
 
     const subId = data.subscription?.id;
-    if (subId && this.subscriptions.has(subId)) this.subscriptions.get(subId)(data);
+    const subscription = subId ? this.subscriptions.get(subId) : null;
+    if (subscription) {
+      try { subscription.onMessage(data); } catch {}
+    }
   }
 
   request(payload, options = {}) {
-    const { onSubscription, signal } = options;
+    const { onSubscription, onDisconnect, signal } = options;
     if (signal?.aborted) return Promise.reject(new DOMException("Request aborted", "AbortError"));
     if (this.ws?.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Deriv is not connected."));
-    const req_id = this.nextId++;
+
     return new Promise((resolve, reject) => {
-      const abort = () => {
-        const pending = this.pending.get(req_id);
-        if (!pending) return;
-        clearTimeout(pending.timer);
-        this.pending.delete(req_id);
-        reject(new DOMException("Request aborted", "AbortError"));
+      const item = {
+        payload,
+        onSubscription,
+        onDisconnect,
+        signal,
+        resolve,
+        reject,
+        timeoutMs: Math.max(1, Number(options.timeoutMs) || 20000),
+        timer: null,
+        reqId: null,
+        abort: null
       };
-      const timer = setTimeout(() => {
-        if (!this.pending.has(req_id)) return;
-        this.pending.delete(req_id);
-        signal?.removeEventListener("abort", abort);
-        reject(new Error("Deriv request timed out."));
-      }, 20000);
-      this.pending.set(req_id, { resolve, reject, onSubscription, signal, abort, timer });
-      signal?.addEventListener("abort", abort, { once: true });
-      this.sendRaw({ ...payload, req_id });
+      item.abort = () => {
+        if (item.reqId !== null) {
+          if (!this.pending.has(item.reqId)) return;
+          this.pending.delete(item.reqId);
+        } else {
+          const index = this.requestQueue.indexOf(item);
+          if (index < 0) return;
+          this.requestQueue.splice(index, 1);
+        }
+        clearTimeout(item.timer);
+        signal?.removeEventListener("abort", item.abort);
+        reject(new DOMException("Request aborted", "AbortError"));
+        this.pumpRequests();
+      };
+      signal?.addEventListener("abort", item.abort, { once: true });
+      this.requestQueue.push(item);
+      this.pumpRequests();
     });
   }
 
@@ -168,30 +309,69 @@ export class DerivSocket {
   subscribeTicks(symbol, callback) {
     let subId = null;
     let cancelled = false;
+    let disconnectReported = false;
+
+    const onDisconnect = error => {
+      if (cancelled || disconnectReported) return;
+      disconnectReported = true;
+      callback(null, error || new Error("Deriv connection closed."), true);
+    };
+
+    const forget = () => {
+      if (!subId) return;
+      const current = this.subscriptions.get(subId);
+      if (!current) return; // The socket already closed; never forget an ID on a new connection.
+      this.subscriptions.delete(subId);
+      if (this.ws?.readyState === WebSocket.OPEN) this.sendRaw({ forget: subId, req_id: this.nextId++ });
+    };
+
     this.request({ ticks: symbol, subscribe: 1 }, {
       onSubscription: data => {
         subId = data.subscription?.id || subId;
         if (cancelled) {
-          if (subId) this.request({ forget: subId }).catch(() => {});
+          forget();
           return;
         }
+        disconnectReported = false;
         if (data.tick) callback(data.tick);
-      }
-    }).catch(error => { if (!cancelled) callback(null, error); });
+      },
+      onDisconnect
+    }).catch(error => {
+      if (cancelled) return;
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) onDisconnect(error);
+      else callback(null, error, false);
+    });
 
     return () => {
       cancelled = true;
-      if (subId && this.ws?.readyState === WebSocket.OPEN) {
-        this.sendRaw({ forget: subId, req_id: this.nextId++ });
-        this.subscriptions.delete(subId);
-      }
+      forget();
     };
   }
 
   close() {
+    this.intentionalClose = true;
     clearInterval(this.keepalive);
     this.keepalive = null;
-    if (this.ws && this.ws.readyState < WebSocket.CLOSING) this.ws.close();
+    const closedError = new Error("Deriv connection closed.");
+    for (const item of this.pending.values()) {
+      clearTimeout(item.timer);
+      item.signal?.removeEventListener("abort", item.abort);
+      item.reject(closedError);
+    }
+    this.pending.clear();
+    for (const item of this.requestQueue.splice(0)) {
+      item.signal?.removeEventListener("abort", item.abort);
+      item.reject(closedError);
+    }
+    if (this.queueTimer) clearTimeout(this.queueTimer);
+    this.queueTimer = null;
+    this.subscriptions.clear();
+
+    if (this.ws && this.ws.readyState < WebSocket.CLOSING) {
+      this.ws.close();
+    } else if (!this.ws) {
+      this.notifyState("disconnected");
+    }
   }
 }
 
@@ -277,6 +457,10 @@ export class DerivFeed {
   }
 
   async getBars(request) {
+    // The chart's StreamManager owns retries. Reopen the one shared socket
+    // here before requesting history so its retry can complete end-to-end.
+    await this.socket.connect();
+    if (request.signal?.aborted) return [];
     const seconds = timeframeSeconds(request.timeframe);
     if (!seconds) throw new Error("Enter a valid timeframe such as 20m, 45m or 3h.");
     if (request.signal?.aborted) return [];
@@ -340,11 +524,15 @@ export class DerivFeed {
     const key = request.symbol + "|" + request.timeframe;
     let current = this.latestBars.get(key) || null;
     let stopped = false;
-    const stop = this.socket.subscribeTicks(request.symbol, (tick, error) => {
+    const stop = this.socket.subscribeTicks(request.symbol, (tick, error, disconnected = false) => {
       if (stopped) return;
       if (error) {
-        subscriber.connection("error");
-        subscriber.error(error.message);
+        if (disconnected) {
+          subscriber.connection("disconnected");
+        } else {
+          subscriber.connection("error");
+          subscriber.error(error.message);
+        }
         return;
       }
       if (!tick) return;
