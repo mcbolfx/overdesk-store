@@ -43,6 +43,47 @@ export class DerivSocket {
     try { this.onState?.(state); } catch {}
   }
 
+  // Browser offline events can leave a WebSocket apparently OPEN but unusable.
+  // Tear it down synchronously so the chart's existing online wake/reconnector
+  // starts a genuinely fresh socket instead of waiting for the next ping timeout.
+  disconnectForNetworkLoss() {
+    const ws = this.ws;
+    const error = new Error("Browser network connection was lost.");
+
+    clearInterval(this.keepalive);
+    this.keepalive = null;
+
+    for (const item of this.pending.values()) {
+      clearTimeout(item.timer);
+      item.signal?.removeEventListener("abort", item.abort);
+      item.reject(error);
+    }
+    this.pending.clear();
+
+    for (const item of this.requestQueue.splice(0)) {
+      item.signal?.removeEventListener("abort", item.abort);
+      item.reject(error);
+    }
+    if (this.queueTimer) clearTimeout(this.queueTimer);
+    this.queueTimer = null;
+
+    for (const subscription of this.subscriptions.values()) {
+      try { subscription.onDisconnect?.(error); } catch {}
+    }
+    this.subscriptions.clear();
+
+    // Detach before closing. A late close event from this socket must not
+    // overwrite a replacement socket or clear its requests/subscriptions.
+    this.ws = null;
+    this.connectPromise = null;
+    this.intentionalClose = false;
+    this.notifyState("disconnected");
+
+    if (ws && ws.readyState < WebSocket.CLOSING) {
+      try { ws.close(4001, "Browser offline"); } catch {}
+    }
+  }
+
   connect() {
     if (this.ws?.readyState === WebSocket.OPEN) return Promise.resolve();
     if (this.connectPromise) return this.connectPromise;
@@ -524,6 +565,10 @@ export class DerivFeed {
     const key = request.symbol + "|" + request.timeframe;
     let current = this.latestBars.get(key) || null;
     let stopped = false;
+    // The TradeCanvas feed adapter otherwise assumes a feed is connected as
+    // soon as subscribeBars returns. Stay in Connecting until Deriv sends a
+    // real tick, so the status bar cannot claim Live on an empty subscription.
+    subscriber.connection("connecting");
     const stop = this.socket.subscribeTicks(request.symbol, (tick, error, disconnected = false) => {
       if (stopped) return;
       if (error) {
