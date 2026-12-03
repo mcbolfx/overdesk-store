@@ -9,6 +9,8 @@ const WAT = "Africa/Lagos";
 const MAX_HISTORY_PER_REQUEST = 5000;
 const HISTORY_CACHE_LIMIT = 30;
 const HISTORY_CACHE_SERIES_LIMIT = 30;
+// Shared by feed instances so reconnecting the socket does not discard recent candles.
+const SHARED_HISTORY_CACHE = new Map();
 
 function normalizeSymbol(raw) {
   const symbol = raw.underlying_symbol || raw.symbol;
@@ -472,7 +474,7 @@ export class DerivFeed {
     // Keep the most recent 30 candles for each recently used symbol/timeframe.
     // The outer map is also bounded so browsing many symbols cannot grow memory
     // without limit. Map insertion order provides a small LRU.
-    this.historyCache = new Map();
+    this.historyCache = SHARED_HISTORY_CACHE;
     this.liveStops = new Set();
   }
 
