@@ -18,6 +18,7 @@ const pendingQuoteSubscriptions = new Set();
 let defaultLayoutInitialized = false;
 let favoritePreloadTimer = null;
 let favoritePreloadGeneration = 0;
+let pendingTimeframeViewport = null;
 let connecting = false;
 let initialRetryTimer = null;
 let initialRetryAttempt = 0;
@@ -41,6 +42,13 @@ const TIMEFRAMES = [
   ["1h","1 hour"],["2h","2 hours"],["4h","4 hours"],["6h","6 hours"],
   ["8h","8 hours"],["1d","1 day"],["1w","1 week"],["2w","2 weeks"],["1M","1 month"]
 ];
+
+function timeframeSecondsForHistory(value) {
+  const match = String(value || "").match(/^(\d+)(s|m|h|d|w|M)$/);
+  if (!match) return 0;
+  const unit = { s:1, m:60, h:3600, d:86400, w:604800, M:2592000 }[match[2]];
+  return Number(match[1]) * unit;
+}
 
 const STARTER_MARKETS = [
   { symbol: "1HZ100V", description: "Volatility 100 (1s) Index", exchange: "Deriv", type: "index" },
@@ -1381,9 +1389,34 @@ async function initMarketPlatform() {
         updateMobilePair(undefined, timeframe);
         if (window.matchMedia("(max-width: 700px)").matches) syncMobileTimeframeSelection();
         else placeFavoriteTimeframeBar();
+
+        // TradeCanvas replaces the series on a timeframe switch. Capture the
+        // visible time window first and request enough bars to cover it, so
+        // the chart can restore the same position and zoom after the snapshot.
+        const chart = widget?.getChart?.();
+        const visible = chart?.getVisibleTimeRange?.();
+        pendingTimeframeViewport = visible ? { from: visible.from, to: visible.to } : null;
+        const seconds = timeframeSecondsForHistory(timeframe);
+        if (visible && seconds > 0 && widget?.options) {
+          const needed = Math.ceil(Math.max(0, visible.to - visible.from) / (seconds * 1000)) + 80;
+          widget.options.historyLimit = Math.min(400000, Math.max(5000, needed));
+        }
         scheduleFavoriteHistoryPreload();
       },
       onReady: (_chart, readyWidget) => {
+        if (_chart && !_chart._odTimeframeViewportRestore) {
+          _chart._odTimeframeViewportRestore = true;
+          _chart.on("dataUpdate", () => {
+            if (!pendingTimeframeViewport) return;
+            const range = pendingTimeframeViewport;
+            pendingTimeframeViewport = null;
+            window.requestAnimationFrame(() => {
+              if (widget?.getChart?.() === _chart) {
+                _chart.setVisibleRange(range.from, range.to);
+              }
+            });
+          });
+        }
         setupMobileGoLive(_chart);
         setupMobileChartHeader();
         setupMobileNavigation();
@@ -1496,8 +1529,8 @@ async function startConnection() {
         if (layoutSession) {
           const savedLayouts = await layoutSession.list();
           const defaultLayout = savedLayouts.find(layout => layout.name === "Default");
-          if (defaultLayout) await layoutSession.open(defaultLayout.id);
-          else await layoutSession.saveAs("Default");
+          const restored = defaultLayout ? await layoutSession.open(defaultLayout.id) : false;
+          if (!restored) await layoutSession.saveAs("Default");
         }
       } catch (layoutError) {
         defaultLayoutInitialized = false;
