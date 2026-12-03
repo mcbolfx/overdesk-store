@@ -57,6 +57,7 @@ beforeEach(() => {
   originalWebSocket = globalThis.WebSocket;
   MockWebSocket.instances = [];
   DerivFeed.historyCache.clear();
+  DerivFeed.historyState.clear();
   globalThis.WebSocket = MockWebSocket;
 });
 
