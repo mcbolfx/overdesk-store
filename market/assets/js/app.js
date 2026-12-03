@@ -923,10 +923,15 @@ function openPairList() {
   closeButton.addEventListener("click", close);
   overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
   overlay.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-  const starred = symbol => widget.getWatchlists().some(group => (group.symbols || []).some(entry => (typeof entry === "string" ? entry : entry.symbol) === symbol));
+  const getStarredPairs = () => new Set(widget.getWatchlists().flatMap(group =>
+    (group.symbols || []).map(entry => typeof entry === "string" ? entry : entry.symbol)
+  ));
   const render = () => {
     const query = input.value.trim().toLowerCase();
-    const rows = activeSymbols.filter(item => [item.symbol,item.display_name,item.market_display_name].join(" ").toLowerCase().includes(query));
+    const starredPairs = getStarredPairs();
+    const rows = activeSymbols
+      .filter(item => [item.symbol,item.display_name,item.market_display_name].join(" ").toLowerCase().includes(query))
+      .sort((a,b) => Number(starredPairs.has(b.symbol)) - Number(starredPairs.has(a.symbol)));
     list.replaceChildren();
     if (!rows.length) { const empty = document.createElement("p"); empty.className = "market-pair-empty"; empty.textContent = "No matching markets"; list.append(empty); return; }
     rows.forEach((item,index) => {
@@ -948,10 +953,10 @@ function openPairList() {
       choose.append(lead,textWrap,meta);
       choose.addEventListener("click", async () => { await widget.setSymbol(item.symbol); close(); });
       const star = document.createElement("button"); star.type = "button"; star.className = "market-pair-star";
-      const saved = starred(item.symbol); star.classList.toggle("is-starred",saved);
+      const saved = starredPairs.has(item.symbol); star.classList.toggle("is-starred",saved);
       star.textContent = saved ? "★" : "☆"; star.title = saved ? "Remove from starred pairs" : "Star pair";
       star.setAttribute("aria-label",star.title);
-      star.addEventListener("click", e => { e.stopPropagation(); if (starred(item.symbol)) widget.removeFromWatchlist(item.symbol); else widget.addToWatchlist(item.symbol); render(); });
+      star.addEventListener("click", e => { e.stopPropagation(); if (getStarredPairs().has(item.symbol)) widget.removeFromWatchlist(item.symbol); else widget.addToWatchlist(item.symbol); render(); });
       row.append(choose,star); list.append(row);
     });
   };
