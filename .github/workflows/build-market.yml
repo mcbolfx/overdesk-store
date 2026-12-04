@@ -57,6 +57,16 @@ jobs:
           git -C .tradecanvas fetch --depth 1 origin main
           git -C .tradecanvas checkout --detach 0595515663a92d577267fe6d73474130fcbeb067
 
+      - name: Run TradeCanvas regression tests
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.0 --activate
+          cd .tradecanvas
+          pnpm install --no-frozen-lockfile
+          pnpm --filter "@tradecanvas/chart..." build
+          pnpm --filter @tradecanvas/core exec vitest run src/drawings/__tests__/savedDefaults.test.ts
+          pnpm --filter @tradecanvas/chart exec vitest run src/widget/__tests__/ChartWidget.loading.test.ts
+
       - name: Install bundler
         run: |
           npm install --no-save vite@6.4.1
