@@ -19,6 +19,7 @@ on:
       - fix/market-timeframe-restoration-after-bars
       - fix/market-native-timeframe-viewport
       - fix/market-short-preload-history-fallback
+      - fix/market-preload-cache-bust-v4
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
