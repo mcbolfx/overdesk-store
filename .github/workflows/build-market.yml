@@ -15,6 +15,7 @@ on:
       - feature/market-history-management
       - feature/market-roadmap-completion
       - feature/market-roadmap-completion-v2
+      - feature/market-drawing-template-and-timeframe-anchor
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
@@ -44,15 +45,15 @@ jobs:
         with:
           node-version: 22
 
-      - name: Test Deriv connection recovery
-        run: node --experimental-default-type=module --test market/tests/deriv-feed.test.mjs
+      - name: Test Deriv connection recovery and timeframe viewport
+        run: node --experimental-default-type=module --test market/tests/deriv-feed.test.mjs market/tests/timeframe-viewport.test.mjs
 
       - name: Fetch reviewed TradeCanvas commit
         run: |
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
           git -C .tradecanvas fetch --depth 1 origin main
-          git -C .tradecanvas checkout --detach 10390d25a7d10f54a0257f85ae39f28f96f74934
+          git -C .tradecanvas checkout --detach 8a29b15886e8cb02db9190a52c54806f192ec25e
 
       - name: Install bundler
         run: |
