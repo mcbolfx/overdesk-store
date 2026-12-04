@@ -11,10 +11,15 @@ const HISTORY_CACHE_LIMIT = 30;
 const HISTORY_CACHE_SERIES_LIMIT = 30;
 const HISTORY_BATCH_SIZE = 5000;
 const MAX_RETAINED_CANDLES = 400000;
+const PRELOADED_HISTORY_LIMIT = 1500;
+const PRELOADED_HISTORY_SERIES_LIMIT = 8;
+const PRELOADED_HISTORY_TTL_MS = 2 * 60 * 1000;
 // Shared by feed instances so reconnecting the socket does not discard recent candles
 // or reset the active series' historical retention accounting.
 const SHARED_HISTORY_CACHE = new Map();
 const SHARED_HISTORY_STATE = new Map();
+// A separate, short-lived cache holds the deeper windows fetched for starred timeframes.
+const SHARED_PRELOADED_HISTORY = new Map();
 
 function normalizeSymbol(raw) {
   const symbol = raw.underlying_symbol || raw.symbol;
@@ -479,6 +484,7 @@ const digitsFor = value => {
 export class DerivFeed {
   static historyCache = SHARED_HISTORY_CACHE;
   static historyState = SHARED_HISTORY_STATE;
+  static preloadCache = SHARED_PRELOADED_HISTORY;
 
   constructor(socket, symbols) {
     this.name = "Deriv public market data";
@@ -493,6 +499,7 @@ export class DerivFeed {
     // without limit. Map insertion order provides a small LRU.
     this.historyCache = DerivFeed.historyCache;
     this.historyState = DerivFeed.historyState;
+    this.preloadCache = DerivFeed.preloadCache;
     this.liveStops = new Set();
     this.sessionsBySymbol = new Map();
   }
@@ -606,7 +613,43 @@ export class DerivFeed {
 
     const latest = cached[cached.length - 1];
     if (latest) this.latestBars.set(key, { ...latest });
+    if (this.preloadCache.has(key)) this.rememberPreloadedBars(key, bars);
     return cached;
+  }
+
+  getPreloadedBars(key) {
+    const entry = this.preloadCache.get(key);
+    if (!entry) return [];
+    if (Date.now() - entry.updatedAt > PRELOADED_HISTORY_TTL_MS) {
+      this.preloadCache.delete(key);
+      return [];
+    }
+    this.preloadCache.delete(key);
+    this.preloadCache.set(key, entry);
+    return entry.bars;
+  }
+
+  rememberPreloadedBars(key, bars) {
+    if (!Array.isArray(bars) || !bars.length) return this.getPreloadedBars(key);
+    const merged = new Map((this.preloadCache.get(key)?.bars || []).map(bar => [bar.time, { ...bar }]));
+    for (const bar of bars) merged.set(bar.time, { ...bar });
+    const stored = [...merged.values()]
+      .sort((a, b) => a.time - b.time)
+      .slice(-PRELOADED_HISTORY_LIMIT);
+    this.preloadCache.delete(key);
+    this.preloadCache.set(key, { bars: stored, updatedAt: Date.now() });
+    while (this.preloadCache.size > PRELOADED_HISTORY_SERIES_LIMIT) {
+      this.preloadCache.delete(this.preloadCache.keys().next().value);
+    }
+    return stored;
+  }
+
+  async preloadBars(request) {
+    const key = request.symbol + "|" + request.timeframe;
+    const countBack = Math.min(PRELOADED_HISTORY_LIMIT, Math.max(1, Number(request.countBack) || PRELOADED_HISTORY_LIMIT));
+    const cached = this.getPreloadedBars(key);
+    if (cached.length >= countBack) return cached.slice(-countBack);
+    return this.getBars({ ...request, countBack, preload: true });
   }
 
   getHistoryInfo(symbol, timeframe) {
@@ -766,10 +809,8 @@ export class DerivFeed {
       return [];
     }
 
-    await this.socket.connect();
     if (request.signal?.aborted) return [];
 
-    const cached = request.before ? [] : this.getCachedBars(cacheKey);
     const rawRequestedCount = Math.max(1, Number(request.countBack) || 500);
     const remainingCapacity = request.before
       ? Math.max(0, MAX_RETAINED_CANDLES - previousState.loadedCandles)
@@ -781,6 +822,21 @@ export class DerivFeed {
       });
       return [];
     }
+
+    // Starred-timeframe windows are served immediately, even while offline.
+    // Older paging still bypasses both recent and preloaded caches.
+    if (!request.before && !request.preload) {
+      const preloaded = this.getPreloadedBars(cacheKey);
+      if (preloaded.length) {
+        this.rememberBars(cacheKey, preloaded);
+        return preloaded.slice(-requestedCount);
+      }
+    }
+
+    await this.socket.connect();
+    if (request.signal?.aborted) return [];
+
+    const cached = request.before ? [] : this.getCachedBars(cacheKey);
 
     // The 30-candle cache only serves small recent-window refreshes. All
     // initial loads and older-history pages are fetched from Deriv.
@@ -882,6 +938,7 @@ export class DerivFeed {
       return bars;
     }
 
+    if (request.preload) this.rememberPreloadedBars(cacheKey, bars);
     const stored = this.rememberBars(cacheKey, bars);
     const loadedCandles = Math.max(previousState.loadedCandles, bars.length);
     const earliestTime = previousState.earliestTime === null

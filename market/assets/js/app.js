@@ -534,19 +534,12 @@ function placeFavoriteTimeframeBar() {
   }
 }
 function getStarredTimeframes() {
-  const favorites = getFavoriteTimeframes();
-  if (favorites.length) return favorites.slice(0, 9).map(value => getAllTimeframes().find(item => item[0] === value)).filter(Boolean);
-  const group = chartHost.querySelector(".tcw-tf-group") || $("#mobile-timeframes")?.querySelector(".tcw-tf-group");
-  if (!group) return [];
-  const entries = [...group.querySelectorAll("button,[role='button']")];
-  const found = [];
-  for (const el of entries) {
-    const raw = [el.dataset.timeframe, el.dataset.value, el.getAttribute("data-timeframe"), el.getAttribute("aria-label"), el.title, el.textContent].filter(Boolean).join(" ").trim().toLowerCase();
-    const tokens = raw.split(/[\s·,]+/);
-    const match = getAllTimeframes().find(([value, label]) => tokens.includes(value.toLowerCase()) || raw.includes(label.toLowerCase()));
-    if (match && !found.some(item => item[0] === match[0])) found.push(match);
-  }
-  return found.slice(0, 9);
+  // Only explicit favourites are eligible; ordinary visible timeframe buttons
+  // must not silently trigger background network traffic.
+  return getFavoriteTimeframes()
+    .slice(0, 8)
+    .map(value => getAllTimeframes().find(item => item[0] === value))
+    .filter(Boolean);
 }
 
 function scheduleFavoriteHistoryPreload() {
@@ -566,7 +559,7 @@ function scheduleFavoriteHistoryPreload() {
     for (const timeframe of timeframes) {
       if (generation !== favoritePreloadGeneration || feed !== owner || widget?.getSymbol?.() !== symbol) return;
       try {
-        await owner.getBars({ symbol, timeframe, countBack: 30 });
+        await owner.preloadBars({ symbol, timeframe, countBack: 1500 });
       } catch {
         // Preloading is opportunistic; the active chart remains in control of errors.
       }
@@ -1359,7 +1352,7 @@ async function initMarketPlatform() {
       customTimeframes: true,
       historyLimit: 5000,
       historyPageSize: 5000,
-      persistLayouts: { keyPrefix: "overdesk-market:layouts:" },
+      persistLayouts: { keyPrefix: "overdesk-market:layouts:", debounceMs: 1500 },
       persistSettings: { key: "overdesk-market:chart-settings" },
       watchlist: {
         persist: true,

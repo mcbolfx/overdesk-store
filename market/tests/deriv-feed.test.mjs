@@ -58,6 +58,7 @@ beforeEach(() => {
   MockWebSocket.instances = [];
   DerivFeed.historyCache.clear();
   DerivFeed.historyState.clear();
+  DerivFeed.preloadCache.clear();
   globalThis.WebSocket = MockWebSocket;
 });
 
@@ -591,6 +592,77 @@ test("Deriv trading times become weekly symbol sessions for closed-market status
   assert.equal(info.sessions.length, 5);
   assert.deepEqual(info.sessions.map(session => session.days[0]).sort(), [1, 2, 3, 4, 5]);
 
+  feed.destroy();
+  socket.close();
+});
+
+
+test("starred timeframe preloading stores 1,500 candles and serves them without another request", async () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+  const loading = feed.preloadBars({ symbol: "R_100", timeframe: "1m", countBack: 1500 });
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await waitFor(() => ws.sent.some(item => item.ticks_history));
+  const request = ws.sent.find(item => item.ticks_history);
+  assert.equal(request.count, 1500);
+  const candles = Array.from({ length: 1500 }, (_, index) => ({
+    epoch: (index + 1) * 60,
+    open: 100 + index, high: 102 + index, low: 99 + index,
+    close: 101 + index, volume: 1
+  }));
+  ws.message({ req_id: request.req_id, candles });
+  const preloaded = await loading;
+  assert.equal(preloaded.length, 1500);
+  assert.equal(feed.preloadCache.get("R_100|1m").bars.length, 1500);
+
+  const callsBefore = ws.sent.filter(item => item.ticks_history).length;
+  const reused = await feed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 5000 });
+  assert.equal(reused.length, 1500);
+  assert.equal(reused[0].time, 60 * 1000);
+  assert.equal(reused.at(-1).close, 1600);
+  assert.equal(ws.sent.filter(item => item.ticks_history).length, callsBefore);
+
+  feed.destroy();
+  socket.close();
+});
+
+test("preloaded timeframe history remains available after the socket drops", async () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
+  const loading = feed.preloadBars({ symbol: "R_100", timeframe: "5m", countBack: 3 });
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await waitFor(() => ws.sent.some(item => item.ticks_history));
+  const request = ws.sent.find(item => item.ticks_history);
+  ws.message({ req_id: request.req_id, candles: [
+    { epoch: 300, open: 1, high: 2, low: 1, close: 2, volume: 1 },
+    { epoch: 600, open: 2, high: 3, low: 2, close: 3, volume: 1 },
+    { epoch: 900, open: 3, high: 4, low: 3, close: 4, volume: 1 }
+  ]});
+  await loading;
+  ws.remoteClose();
+
+  const reused = await feed.getBars({ symbol: "R_100", timeframe: "5m", countBack: 3 });
+  assert.equal(reused.length, 3);
+  assert.equal(reused.at(-1).close, 4);
+  assert.equal(MockWebSocket.instances.length, 1);
+
+  feed.destroy();
+  socket.close();
+});
+
+test("preloaded timeframe cache is bounded to eight least-recently-used series", () => {
+  const socket = new DerivSocket();
+  const feed = new DerivFeed(socket, []);
+  for (let index = 0; index < 9; index++) {
+    feed.rememberPreloadedBars("SERIES_" + index + "|1m", [{
+      time: index * 60000, open: 1, high: 1, low: 1, close: 1, volume: 0
+    }]);
+  }
+  assert.equal(feed.preloadCache.size, 8);
+  assert.equal(feed.preloadCache.has("SERIES_0|1m"), false);
+  assert.equal(feed.preloadCache.has("SERIES_8|1m"), true);
   feed.destroy();
   socket.close();
 });
