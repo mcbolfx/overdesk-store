@@ -1,4 +1,5 @@
 import { DerivSocket, DerivFeed, WAT } from "./deriv-feed.js";
+import { calculateTimeframeHistoryLimit } from "./timeframe-viewport.js";
 
 // Signal that the module and all static imports loaded successfully.
 window.__OVERDESK_MARKET_APP_STARTED__ = true;
@@ -20,6 +21,7 @@ let favoritePreloadTimer = null;
 let favoritePreloadGeneration = 0;
 let marketScheduleTimer = null;
 let pendingTimeframeViewport = null;
+let timeframeViewportSequence = 0;
 let connecting = false;
 let initialRetryTimer = null;
 let initialRetryAttempt = 0;
@@ -1374,6 +1376,9 @@ async function initMarketPlatform() {
       alertNotifications: { sound: true },
       chartOptions: { timeZone: WAT },
       onSymbolChange: symbol => {
+        // A viewport anchor belongs to its symbol; never carry it to another market.
+        timeframeViewportSequence += 1;
+        pendingTimeframeViewport = null;
         updateMobilePair(symbol);
         watchMobileQuote(symbol);
         scheduleFavoriteHistoryPreload();
@@ -1389,27 +1394,74 @@ async function initMarketPlatform() {
         // the chart can restore the same position and zoom after the snapshot.
         const chart = widget?.getChart?.();
         const visible = chart?.getVisibleTimeRange?.();
-        pendingTimeframeViewport = visible ? { from: visible.from, to: visible.to } : null;
+        const sequence = ++timeframeViewportSequence;
+        const validVisible = visible
+          && Number.isFinite(Number(visible.from))
+          && Number.isFinite(Number(visible.to))
+          && Number(visible.to) > Number(visible.from);
+        pendingTimeframeViewport = validVisible
+          ? {
+              from: Number(visible.from),
+              to: Number(visible.to),
+              timeframe,
+              symbol: widget?.getSymbol?.(),
+              sequence,
+              queued: false
+            }
+          : null;
+
         const seconds = timeframeSecondsForHistory(timeframe);
-        if (visible && seconds > 0 && widget?.options) {
-          const needed = Math.ceil(Math.max(0, visible.to - visible.from) / (seconds * 1000)) + 80;
-          widget.options.historyLimit = Math.min(400000, Math.max(5000, needed));
+        if (validVisible && seconds > 0 && widget?.options) {
+          const bars = chart?.getData?.() || [];
+          const latestTime = Number(bars[bars.length - 1]?.time);
+          widget.options.historyLimit = calculateTimeframeHistoryLimit(
+            visible,
+            Number.isFinite(latestTime) ? latestTime : visible.to,
+            seconds
+          );
         }
         scheduleFavoriteHistoryPreload();
       },
       onReady: (_chart, readyWidget) => {
         if (_chart && !_chart._odTimeframeViewportRestore) {
           _chart._odTimeframeViewportRestore = true;
-          _chart.on("dataUpdate", () => {
-            if (!pendingTimeframeViewport) return;
-            const range = pendingTimeframeViewport;
-            pendingTimeframeViewport = null;
-            window.requestAnimationFrame(() => {
-              if (widget?.getChart?.() === _chart) {
-                _chart.setVisibleRange(range.from, range.to);
-              }
-            });
-          });
+          const scheduleViewportRestore = () => {
+            const snapshot = pendingTimeframeViewport;
+            if (!snapshot || snapshot.queued) return;
+            snapshot.queued = true;
+
+            // connectStream reapplies the saved per-symbol layout after its
+            // first dataUpdate. Two paint turns ensure our user's viewport
+            // wins over that later layout restore.
+            window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+              const current = pendingTimeframeViewport;
+              if (current !== snapshot
+                || current.sequence !== timeframeViewportSequence
+                || widget?.getChart?.() !== _chart
+                || widget?.getSymbol?.() !== current.symbol
+                || widget?.getTimeframe?.() !== current.timeframe) return;
+
+              _chart.setVisibleRange(current.from, current.to);
+              window.requestAnimationFrame(() => {
+                if (pendingTimeframeViewport !== current
+                  || current.sequence !== timeframeViewportSequence
+                  || widget?.getChart?.() !== _chart) return;
+
+                // setVisibleRange resolves to the nearest candle boundary.
+                // If the layout/stream moved the viewport again, correct it once more.
+                const actual = _chart.getVisibleTimeRange?.();
+                const seconds = timeframeSecondsForHistory(current.timeframe);
+                const tolerance = Math.max(1000, seconds * 1500);
+                const moved = !actual
+                  || Math.abs(actual.from - current.from) > tolerance
+                  || Math.abs(actual.to - current.to) > tolerance;
+                if (moved) _chart.setVisibleRange(current.from, current.to);
+                pendingTimeframeViewport = null;
+              });
+            }));
+          };
+
+          _chart.on("dataUpdate", scheduleViewportRestore);
         }
         setupMobileGoLive(_chart);
         setupMobileChartHeader();
