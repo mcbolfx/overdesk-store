@@ -17,6 +17,7 @@ on:
       - feature/market-roadmap-completion-v2
       - feature/market-drawing-template-and-timeframe-anchor
       - fix/market-timeframe-restoration-after-bars
+      - fix/market-native-timeframe-viewport
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
@@ -54,7 +55,7 @@ jobs:
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
           git -C .tradecanvas fetch --depth 1 origin main
-          git -C .tradecanvas checkout --detach e1d237325532c45ad0bfcf12bae5f70e7e5496f7
+          git -C .tradecanvas checkout --detach 0595515663a92d577267fe6d73474130fcbeb067
 
       - name: Install bundler
         run: |
