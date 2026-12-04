@@ -25,3 +25,8 @@ The feed requests historical data in pages. Deriv's available history and reques
 The GitHub Actions workflow clones the `mcbolfx/tradecanvas` fork, bundles it into `market/assets/build/`, and commits the browser bundle to this feature branch. Do not merge to `main` until the build, chart rendering, live feed, watchlist and mobile interactions have been tested.
 
 The existing `marketdesk/` directory is intentionally untouched.
+
+
+## Drawing defaults and timeframe navigation
+- Accepted edits in a drawing's settings become the reusable visual style and tool-option defaults for new drawings of that same tool. Defaults are stored per drawing type and are separate from the drawing's own text content.
+- On timeframe changes, the chart keeps the visible time window and requests enough target-timeframe history to include the visible historical candles through the latest candle, within the 400,000-candle ceiling. Viewport restoration runs after the chart has reloaded its series and reapplied its saved symbol layout.
