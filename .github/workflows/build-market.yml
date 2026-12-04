@@ -17,6 +17,7 @@ on:
       - feature/market-roadmap-completion-v2
       - feature/market-drawing-template-and-timeframe-anchor
       - fix/market-timeframe-restoration-after-bars
+      - fix/market-native-timeframe-viewport
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
@@ -54,7 +55,17 @@ jobs:
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
           git -C .tradecanvas fetch --depth 1 origin main
-          git -C .tradecanvas checkout --detach e1d237325532c45ad0bfcf12bae5f70e7e5496f7
+          git -C .tradecanvas checkout --detach 099d36375548c8599781f442743be2621ebefd19
+
+      - name: Run TradeCanvas regression tests
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.0 --activate
+          cd .tradecanvas
+          pnpm install --no-frozen-lockfile
+          pnpm --filter "@tradecanvas/chart..." build
+          pnpm --filter @tradecanvas/core exec vitest run src/drawings/__tests__/savedDefaults.test.ts
+          pnpm --filter @tradecanvas/chart exec vitest run src/widget/__tests__/ChartWidget.loading.test.ts
 
       - name: Install bundler
         run: |
