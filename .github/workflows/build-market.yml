@@ -26,7 +26,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: overdesk-market-build-${{ github.ref_name }}-v2
+  group: overdesk-market-build-${{ github.ref_name }}-v3
   cancel-in-progress: true
 
 jobs:
