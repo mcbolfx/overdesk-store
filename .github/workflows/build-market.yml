@@ -45,15 +45,15 @@ jobs:
         with:
           node-version: 22
 
-      - name: Test Deriv connection recovery
-        run: node --experimental-default-type=module --test market/tests/deriv-feed.test.mjs
+      - name: Test Deriv connection recovery and timeframe viewport
+        run: node --experimental-default-type=module --test market/tests/deriv-feed.test.mjs market/tests/timeframe-viewport.test.mjs
 
       - name: Fetch reviewed TradeCanvas commit
         run: |
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
           git -C .tradecanvas fetch --depth 1 origin main
-          git -C .tradecanvas checkout --detach 10390d25a7d10f54a0257f85ae39f28f96f74934
+          git -C .tradecanvas checkout --detach 95e6deddefb286c484ccd42a5da034f1b48eb600
 
       - name: Install bundler
         run: |
