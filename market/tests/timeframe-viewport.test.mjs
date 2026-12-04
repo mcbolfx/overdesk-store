@@ -45,3 +45,26 @@ test("invalid visible ranges fall back to the default minimum", () => {
   assert.equal(calculateTimeframeHistoryLimit(null, Date.now(), 60), 5000);
   assert.equal(calculateTimeframeHistoryLimit({ from: 1, to: 2 }, 2, 0), 5000);
 });
+
+
+test("viewport restoration waits until loaded candles cover the saved historical window", async () => {
+  const { hasVisibleTimeRangeCoverage } = await import("../assets/js/timeframe-viewport.js");
+  const latest = Date.UTC(2026, 11, 4);
+  const range = { from: latest - 30 * 86400000, to: latest - 30 * 86400000 + 2 * 3600000 };
+  const interval = 60 * 1000;
+
+  assert.equal(hasVisibleTimeRangeCoverage(range, [
+    { time: range.from - 1000 },
+    { time: range.to + 1000 }
+  ], 60), true);
+
+  assert.equal(hasVisibleTimeRangeCoverage(range, [
+    { time: range.from + 3 * interval },
+    { time: range.to + 1000 }
+  ], 60), false);
+
+  assert.equal(hasVisibleTimeRangeCoverage(range, [
+    { time: range.from - 1000 },
+    { time: range.to - 3 * interval }
+  ], 60), false);
+});
