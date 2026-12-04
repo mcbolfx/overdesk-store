@@ -37,7 +37,7 @@ test("history limit handles reversed ranges and monthly intervals", () => {
     from: latest,
     to: latest - 180 * 86400000
   };
-  const limit = calculateTimeframeHistoryLimit(range, latest, 30 * 86400);
+  const limit = calculateTimeframeHistoryLimit(range, latest, 30 * 86400, { minimum: 1 });
   assert.equal(limit, 86);
 });
 
