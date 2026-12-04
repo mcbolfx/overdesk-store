@@ -15,6 +15,7 @@ on:
       - feature/market-history-management
       - feature/market-roadmap-completion
       - feature/market-roadmap-completion-v2
+      - feature/market-drawing-template-and-timeframe-anchor
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
