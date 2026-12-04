@@ -14,6 +14,7 @@ on:
       - feature/remove-market-brand-header
       - feature/market-history-management
       - feature/market-roadmap-completion
+      - feature/market-roadmap-completion-v2
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
