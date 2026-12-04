@@ -823,17 +823,29 @@ export class DerivFeed {
       return [];
     }
 
-    // Starred-timeframe windows are served immediately, even while offline.
-    // Older paging still bypasses both recent and preloaded caches.
+    // A preloaded window is a complete answer only when it covers the
+    // requested count. A shorter preload must not masquerade as full history:
+    // historical viewport restoration may need several thousand older bars.
+    // Keep a partial preload as an offline fallback if the socket cannot reconnect.
+    let preloadedFallback = [];
     if (!request.before && !request.preload) {
       const preloaded = this.getPreloadedBars(cacheKey);
-      if (preloaded.length) {
+      if (preloaded.length >= requestedCount) {
         this.rememberBars(cacheKey, preloaded);
         return preloaded.slice(-requestedCount);
       }
+      preloadedFallback = preloaded;
     }
 
-    await this.socket.connect();
+    try {
+      await this.socket.connect();
+    } catch (error) {
+      if (preloadedFallback.length) {
+        this.rememberBars(cacheKey, preloadedFallback);
+        return preloadedFallback.slice(-requestedCount);
+      }
+      throw error;
+    }
     if (request.signal?.aborted) return [];
 
     const cached = request.before ? [] : this.getCachedBars(cacheKey);

@@ -18,6 +18,7 @@ on:
       - feature/market-drawing-template-and-timeframe-anchor
       - fix/market-timeframe-restoration-after-bars
       - fix/market-native-timeframe-viewport
+      - fix/market-short-preload-history-fallback
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"

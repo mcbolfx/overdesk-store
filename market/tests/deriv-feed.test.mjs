@@ -597,31 +597,42 @@ test("Deriv trading times become weekly symbol sessions for closed-market status
 });
 
 
-test("starred timeframe preloading stores 1,500 candles and serves them without another request", async () => {
+test("a short starred-timeframe preload does not replace a larger history request", async () => {
   const socket = new DerivSocket();
   const feed = new DerivFeed(socket, [{ symbol: "R_100", display_name: "Volatility 100" }]);
   const loading = feed.preloadBars({ symbol: "R_100", timeframe: "1m", countBack: 1500 });
   const ws = MockWebSocket.instances[0];
   ws.open();
   await waitFor(() => ws.sent.some(item => item.ticks_history));
-  const request = ws.sent.find(item => item.ticks_history);
-  assert.equal(request.count, 1500);
-  const candles = Array.from({ length: 1500 }, (_, index) => ({
+  const preloadRequest = ws.sent.find(item => item.ticks_history);
+  assert.equal(preloadRequest.count, 1500);
+  const preloadCandles = Array.from({ length: 1500 }, (_, index) => ({
     epoch: (index + 1) * 60,
     open: 100 + index, high: 102 + index, low: 99 + index,
     close: 101 + index, volume: 1
   }));
-  ws.message({ req_id: request.req_id, candles });
+  ws.message({ req_id: preloadRequest.req_id, candles: preloadCandles });
   const preloaded = await loading;
   assert.equal(preloaded.length, 1500);
   assert.equal(feed.preloadCache.get("R_100|1m").bars.length, 1500);
 
   const callsBefore = ws.sent.filter(item => item.ticks_history).length;
-  const reused = await feed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 5000 });
-  assert.equal(reused.length, 1500);
-  assert.equal(reused[0].time, 60 * 1000);
-  assert.equal(reused.at(-1).close, 1600);
-  assert.equal(ws.sent.filter(item => item.ticks_history).length, callsBefore);
+  const fullLoad = feed.getBars({ symbol: "R_100", timeframe: "1m", countBack: 5000 });
+  await waitFor(() => ws.sent.filter(item => item.ticks_history).length === callsBefore + 1);
+  const historyRequest = ws.sent.filter(item => item.ticks_history).at(-1);
+  assert.equal(historyRequest.count, 5000);
+
+  const fullCandles = Array.from({ length: 5000 }, (_, index) => ({
+    epoch: (2000 + index) * 60,
+    open: 200 + index, high: 202 + index, low: 199 + index,
+    close: 201 + index, volume: 1
+  }));
+  ws.message({ req_id: historyRequest.req_id, candles: fullCandles });
+  const bars = await fullLoad;
+  assert.equal(bars.length, 5000);
+  assert.equal(bars[0].time, 2000 * 60 * 1000);
+  assert.equal(bars.at(-1).close, 5200);
+  assert.equal(ws.sent.filter(item => item.ticks_history).length, callsBefore + 1);
 
   feed.destroy();
   socket.close();
