@@ -30,3 +30,8 @@ The existing `marketdesk/` directory is intentionally untouched.
 ## Drawing defaults and timeframe navigation
 - Accepted edits in a drawing's settings become the reusable visual style and tool-option defaults for new drawings of that same tool. Defaults are stored per drawing type and are separate from the drawing's own text content.
 - On timeframe changes, the chart keeps the visible time window and requests enough target-timeframe history to include the visible historical candles through the latest candle, within the 400,000-candle ceiling. Viewport restoration runs after the chart has reloaded its series and reapplied its saved symbol layout.
+
+
+## Drawing style persistence and timeframe restoration (follow-up)
+- Drawing styles edited in the drawing-style popover and compact selection toolbar are saved as persistent defaults for the corresponding drawing type, not only edits made in the full settings dialog.
+- Viewport restoration now waits for a real replacement-candle data event, ignores connection-only events, and verifies the loaded series covers the saved historical timestamps before applying the range.

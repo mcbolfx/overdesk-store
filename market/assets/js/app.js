@@ -1,5 +1,5 @@
 import { DerivSocket, DerivFeed, WAT } from "./deriv-feed.js";
-import { calculateTimeframeHistoryLimit } from "./timeframe-viewport.js";
+import { calculateTimeframeHistoryLimit, hasVisibleTimeRangeCoverage } from "./timeframe-viewport.js";
 
 // Signal that the module and all static imports loaded successfully.
 window.__OVERDESK_MARKET_APP_STARTED__ = true;
@@ -1425,7 +1425,10 @@ async function initMarketPlatform() {
       onReady: (_chart, readyWidget) => {
         if (_chart && !_chart._odTimeframeViewportRestore) {
           _chart._odTimeframeViewportRestore = true;
-          const scheduleViewportRestore = () => {
+          const scheduleViewportRestore = event => {
+            // Connection-status events arrive before the replacement series.
+            // Only a real bars snapshot can be used as a viewport restore point.
+            if (event?.payload?.kind !== "bars" || Number(event.payload.length) <= 0) return;
             const snapshot = pendingTimeframeViewport;
             if (!snapshot || snapshot.queued) return;
             snapshot.queued = true;
@@ -1440,6 +1443,16 @@ async function initMarketPlatform() {
                 || widget?.getChart?.() !== _chart
                 || widget?.getSymbol?.() !== current.symbol
                 || widget?.getTimeframe?.() !== current.timeframe) return;
+
+              const seconds = timeframeSecondsForHistory(current.timeframe);
+              const bars = _chart.getData?.() || [];
+              if (!hasVisibleTimeRangeCoverage(current, bars, seconds)) {
+                // Do not clamp to the left edge when the replacement series
+                // still lacks the historical candles. A later bars snapshot
+                // may complete the requested range and trigger restoration.
+                current.queued = false;
+                return;
+              }
 
               _chart.setVisibleRange(current.from, current.to);
               window.requestAnimationFrame(() => {

@@ -16,6 +16,7 @@ on:
       - feature/market-roadmap-completion
       - feature/market-roadmap-completion-v2
       - feature/market-drawing-template-and-timeframe-anchor
+      - fix/market-timeframe-restoration-after-bars
     paths:
       - "market/**"
       - ".github/workflows/build-market.yml"
@@ -25,7 +26,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: overdesk-market-build-${{ github.ref_name }}-v2
+  group: overdesk-market-build-${{ github.ref_name }}-v3
   cancel-in-progress: true
 
 jobs:
@@ -53,7 +54,7 @@ jobs:
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
           git -C .tradecanvas fetch --depth 1 origin main
-          git -C .tradecanvas checkout --detach 8a29b15886e8cb02db9190a52c54806f192ec25e
+          git -C .tradecanvas checkout --detach e1d237325532c45ad0bfcf12bae5f70e7e5496f7
 
       - name: Install bundler
         run: |
