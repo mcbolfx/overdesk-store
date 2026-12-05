@@ -100,7 +100,8 @@
   }
   function formatAmountPlain(amount) {
     if (amount === 0) return '0';
-    return Math.round(amount).toLocaleString('en-US');
+    var r = Math.round(amount * 10) / 10;
+    return r.toLocaleString('en-US', { minimumFractionDigits: (r % 1 === 0 ? 0 : 1), maximumFractionDigits: 1 });
   }
   function formatAmountFull(amount) {
     return Math.round(amount).toLocaleString('en-US');
