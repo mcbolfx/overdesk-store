@@ -811,7 +811,15 @@ export class DerivFeed {
 
     if (request.signal?.aborted) return [];
 
-    const rawRequestedCount = Math.max(1, Number(request.countBack) || 500);
+    // A fresh chart load should start with at least 5,000 target candles.
+    // Keep explicit older-history page sizes intact, and retain the smaller
+    // bounded preload window used for starred timeframes.
+    const requestedCountFromChart = Math.max(1, Number(request.countBack) || 500);
+    const rawRequestedCount = request.before
+      ? requestedCountFromChart
+      : request.preload
+        ? requestedCountFromChart
+        : Math.max(5000, requestedCountFromChart);
     const remainingCapacity = request.before
       ? Math.max(0, MAX_RETAINED_CANDLES - previousState.loadedCandles)
       : MAX_RETAINED_CANDLES;
