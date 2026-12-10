@@ -450,7 +450,7 @@ function ensureFavoriteTimeframeBar() {
   favoriteTimeframeBar.setAttribute("aria-label", "Favourite chart timeframes");
   return favoriteTimeframeBar;
 }
-function renderFavoriteTimeframeBar() {
+function renderFavoriteTimeframeBar(activeTimeframe = widget?.getTimeframe?.()) {
   const bar = ensureFavoriteTimeframeBar();
   const favorites = getFavoriteTimeframes();
   const existing = [...bar.querySelectorAll(".od-favorite-timeframe")].map(button => button.dataset.timeframe);
@@ -472,7 +472,7 @@ function renderFavoriteTimeframeBar() {
         if (!widget) return;
         try {
           await widget.setTimeframe(value);
-          bar.querySelectorAll(".od-favorite-timeframe").forEach(item => item.classList.toggle("is-current", item === button));
+          renderFavoriteTimeframeBar(value);
         } catch (error) {
           console.error("Unable to set favourite timeframe", error);
         }
@@ -480,9 +480,11 @@ function renderFavoriteTimeframeBar() {
       bar.append(button);
     });
   }
-  const current = widget?.getTimeframe?.();
+  const current = String(activeTimeframe || "").toLowerCase();
   bar.querySelectorAll(".od-favorite-timeframe").forEach(button => {
-    button.classList.toggle("is-current", button.dataset.timeframe === current);
+    const isCurrent = button.dataset.timeframe.toLowerCase() === current;
+    button.classList.toggle("is-current", isCurrent);
+    button.setAttribute("aria-pressed", String(isCurrent));
   });
   bar.hidden = favorites.length === 0;
   return bar;
@@ -512,8 +514,8 @@ function normalizeMobileNativeTimeframeLabels(group) {
   });
 }
 
-function placeFavoriteTimeframeBar() {
-  const bar = renderFavoriteTimeframeBar();
+function placeFavoriteTimeframeBar(activeTimeframe = widget?.getTimeframe?.()) {
+  const bar = renderFavoriteTimeframeBar(activeTimeframe);
   // Mobile has its own dedicated starred-timeframe strip. On desktop, keep the
   // native current-timeframe button and dropdown untouched and place favourites
   // immediately after that native selector in the same toolbar.
@@ -1382,7 +1384,7 @@ async function initMarketPlatform() {
       onTimeframeChange: timeframe => {
         updateMobilePair(undefined, timeframe);
         if (window.matchMedia("(max-width: 700px)").matches) syncMobileTimeframeSelection();
-        else placeFavoriteTimeframeBar();
+        else placeFavoriteTimeframeBar(timeframe);
 
         // TradeCanvas replaces the series on a timeframe switch. Capture the
         // visible time window first and request enough bars to cover it, so
