@@ -452,30 +452,37 @@ function ensureFavoriteTimeframeBar() {
 }
 function renderFavoriteTimeframeBar() {
   const bar = ensureFavoriteTimeframeBar();
-  bar.replaceChildren();
   const favorites = getFavoriteTimeframes();
-  favorites.forEach(value => {
-    const option = getAllTimeframes().find(item => item[0] === value);
-    if (!option) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "od-favorite-timeframe";
-    button.textContent = formatTimeframe(value);
-    button.title = option[1];
-    button.setAttribute("aria-label", "Set chart timeframe to " + option[1]);
-    if (widget?.getTimeframe?.() === value) button.classList.add("is-current");
-    button.addEventListener("click", async event => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!widget) return;
-      try {
-        await widget.setTimeframe(value);
-        bar.querySelectorAll(".od-favorite-timeframe").forEach(item => item.classList.toggle("is-current", item === button));
-      } catch (error) {
-        console.error("Unable to set favourite timeframe", error);
-      }
+  const existing = [...bar.querySelectorAll(".od-favorite-timeframe")].map(button => button.dataset.timeframe);
+  if (existing.length !== favorites.length || existing.some((value, index) => value !== favorites[index])) {
+    bar.replaceChildren();
+    favorites.forEach(value => {
+      const option = getAllTimeframes().find(item => item[0] === value);
+      if (!option) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "od-favorite-timeframe";
+      button.dataset.timeframe = value;
+      button.textContent = formatTimeframe(value);
+      button.title = option[1];
+      button.setAttribute("aria-label", "Set chart timeframe to " + option[1]);
+      button.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!widget) return;
+        try {
+          await widget.setTimeframe(value);
+          bar.querySelectorAll(".od-favorite-timeframe").forEach(item => item.classList.toggle("is-current", item === button));
+        } catch (error) {
+          console.error("Unable to set favourite timeframe", error);
+        }
+      });
+      bar.append(button);
     });
-    bar.append(button);
+  }
+  const current = widget?.getTimeframe?.();
+  bar.querySelectorAll(".od-favorite-timeframe").forEach(button => {
+    button.classList.toggle("is-current", button.dataset.timeframe === current);
   });
   bar.hidden = favorites.length === 0;
   return bar;
@@ -507,32 +514,20 @@ function normalizeMobileNativeTimeframeLabels(group) {
 
 function placeFavoriteTimeframeBar() {
   const bar = renderFavoriteTimeframeBar();
-  const group = chartHost.querySelector(".tcw-tf-group") || document.querySelector("#mobile-timeframes .tcw-tf-group");
-  if (!group) return;
-
-  // Reuse the chart's original timeframe row as the only visible toolbar.
-  // Preserve its native buttons so they can be restored when all favourites are removed.
-  if (getFavoriteTimeframes().length) {
-    if (!group._odNativeTimeframeNodes) group._odNativeTimeframeNodes = [...group.childNodes];
-    const expected = getFavoriteTimeframes().map(formatTimeframe);
-    const actual = [...group.querySelectorAll(".od-favorite-timeframe")].map(button => button.textContent.trim());
-    const alreadyShowingFavorites = group.classList.contains("od-has-favorites")
-      && actual.length === expected.length
-      && actual.every((value, index) => value === expected[index]);
-    if (!alreadyShowingFavorites) group.replaceChildren(...[...bar.childNodes]);
-    else {
-      const current = widget?.getTimeframe?.();
-      group.querySelectorAll(".od-favorite-timeframe").forEach(button => {
-        button.classList.toggle("is-current", button.textContent.trim() === formatTimeframe(current));
-      });
-    }
-    group.hidden = false;
-    group.classList.add("od-has-favorites");
-  } else if (group._odNativeTimeframeNodes) {
-    group.replaceChildren(...group._odNativeTimeframeNodes);
-    delete group._odNativeTimeframeNodes;
-    group.classList.remove("od-has-favorites");
-    group.hidden = false;
+  // Mobile has its own dedicated starred-timeframe strip. On desktop, keep the
+  // native current-timeframe button and dropdown untouched and place favourites
+  // immediately after that native selector in the same toolbar.
+  if (window.matchMedia("(max-width: 700px)").matches) {
+    bar.remove();
+    return;
+  }
+  const toolbar = chartHost.querySelector(".tcw-toolbar");
+  const group = toolbar?.querySelector(".tcw-tf-group");
+  if (!toolbar || !group) return;
+  const menu = toolbar.querySelector('[data-part="toolbar.timeframeMenu"]');
+  const anchor = menu || group;
+  if (bar.parentElement !== toolbar || bar.previousElementSibling !== anchor) {
+    anchor.insertAdjacentElement("afterend", bar);
   }
 }
 function getStarredTimeframes() {
