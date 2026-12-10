@@ -1,0 +1,40 @@
+/* Responsive desktop timeframe rail: keep starred shortcuts available at compact widths. */
+@media (min-width:701px){
+  #chart-container .tcw-root .tcw-toolbar{
+    min-width:0!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    flex-wrap:nowrap!important;
+    scrollbar-width:none!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar::-webkit-scrollbar{display:none!important}
+  #chart-container .tcw-root .tcw-toolbar .tcw-tf-group{
+    display:inline-flex!important;
+    visibility:visible!important;
+    opacity:1!important;
+    flex:0 1 auto!important;
+    width:max-content!important;
+    min-width:0!important;
+    max-width:min(44vw,620px)!important;
+    flex-wrap:nowrap!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    scrollbar-width:none!important;
+    white-space:nowrap!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar .tcw-tf-group::-webkit-scrollbar{display:none!important}
+  #chart-container .tcw-root .tcw-toolbar .tcw-tf-group.od-has-favorites{
+    flex:0 1 auto!important;
+    min-width:0!important;
+  }
+  #chart-container .tcw-root .tcw-toolbar .tcw-tf-group.od-has-favorites>.od-favorite-timeframe{
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    justify-content:center!important;
+    min-width:38px!important;
+    height:30px!important;
+    padding:0 10px!important;
+    white-space:nowrap!important;
+  }
+}
