@@ -82,7 +82,14 @@ const platformFeed = {
     return found.slice(0, options.limit || 50);
   },
   async getBars(request) {
-    return feed ? feed.getBars(request) : [];
+    if (!feed) return [];
+    // The live chart should initially have a useful 5,000-candle window even
+    // when its viewport asks the data feed for only a few hundred bars.
+    // Keep explicit older-page and preload sizes unchanged.
+    const chartRequest = request.before || request.preload
+      ? request
+      : { ...request, countBack: Math.max(5000, Number(request.countBack) || 500) };
+    return feed.getBars(chartRequest);
   },
   subscribeBars(request, subscriber) {
     if (feed) return feed.subscribeBars(request, subscriber);
