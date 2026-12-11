@@ -57,7 +57,7 @@ jobs:
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
           git -C .tradecanvas fetch --depth 1 origin main
-          git -C .tradecanvas checkout --detach db06b083468d9df77f83430ed1281d8d02ddfa71
+          git -C .tradecanvas checkout --detach 06a989ca8e3b192cdbbed6b9359ec56bb59d51c4
 
       - name: Run TradeCanvas regression tests
         run: |
@@ -67,7 +67,7 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm --filter "@tradecanvas/chart..." build
           pnpm --filter @tradecanvas/core exec vitest run src/drawings/__tests__/savedDefaults.test.ts src/viewport/__tests__/Viewport.snapshot.test.ts
-          pnpm --filter @tradecanvas/chart exec vitest run src/widget/__tests__/ChartWidget.loading.test.ts src/widget/__tests__/ChartWidget.rangeTimeframe.test.ts
+          pnpm --filter @tradecanvas/chart exec vitest run src/__tests__/Chart.history.test.ts src/widget/__tests__/ChartWidget.loading.test.ts src/widget/__tests__/ChartWidget.rangeTimeframe.test.ts
 
       - name: Install bundler
         run: |
