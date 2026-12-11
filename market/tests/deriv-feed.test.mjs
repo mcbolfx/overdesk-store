@@ -67,6 +67,26 @@ afterEach(() => {
   globalThis.WebSocket = originalWebSocket;
 });
 
+test("active symbol catalogue contains only instruments Deriv actually returns", async () => {
+  const socket = new DerivSocket();
+  const loading = socket.activeSymbols();
+  const ws = MockWebSocket.instances[0];
+  ws.open();
+  await waitFor(() => ws.sent.some(item => item.active_symbols));
+  const request = ws.sent.find(item => item.active_symbols);
+  ws.message({
+    req_id: request.req_id,
+    active_symbols: [
+      { symbol: "R_100", display_name: "Volatility 100 Index" },
+      { underlying_symbol: "1HZ100V", underlying_symbol_name: "Volatility 100 (1s) Index" }
+    ]
+  });
+  const symbols = await loading;
+  assert.deepEqual(symbols.map(item => item.symbol), ["R_100", "1HZ100V"]);
+  assert.equal(symbols.some(item => item.symbol === "1HZ5V"), false);
+  socket.close();
+});
+
 test("concurrent connect calls share one WebSocket handshake", async () => {
   const socket = new DerivSocket();
   const first = socket.connect();
