@@ -845,14 +845,11 @@ export class DerivFeed {
 
     if (request.signal?.aborted) return [];
 
-    // On a fresh chart load, the chart library may ask for only a few
-    // hundred bars. Enforce the 5,000 target-candle baseline for that first
-    // request; older-history pages and bounded favourite preloads keep their
-    // own explicit request sizes.
+    // Keep the data feed request-size agnostic. The page-level chart adapter
+    // applies its 5,000-candle initial target, while tests, older-history pages,
+    // and bounded favourite preloads can request an exact smaller window.
     const chartRequestedCount = Math.max(1, Number(request.countBack) || 500);
-    const rawRequestedCount = request.before || request.preload
-      ? chartRequestedCount
-      : Math.max(5000, chartRequestedCount);
+    const rawRequestedCount = chartRequestedCount;
     const remainingCapacity = request.before
       ? Math.max(0, MAX_RETAINED_CANDLES - previousState.loadedCandles)
       : MAX_RETAINED_CANDLES;
