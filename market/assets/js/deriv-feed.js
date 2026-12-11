@@ -14,6 +14,33 @@ const MAX_RETAINED_CANDLES = 400000;
 const PRELOADED_HISTORY_LIMIT = 1500;
 const PRELOADED_HISTORY_SERIES_LIMIT = 8;
 const PRELOADED_HISTORY_TTL_MS = 2 * 60 * 1000;
+
+// Deriv's established Volatility family. Keep these visible even when the
+// public active-symbol catalogue omits legacy/demo instruments from its list.
+const VOLATILITY_MARKETS = [
+  ...[5, 10, 15, 25, 30, 50, 75, 90, 100].map(level => ({
+    symbol: `R_${level}`,
+    display_name: `Volatility ${level} Index`,
+    market: "synthetic_index",
+    market_display_name: "Derived",
+    submarket: "random_index",
+    submarket_display_name: "Continuous Indices",
+    subgroup: "synthetics",
+    subgroup_display_name: "Synthetics",
+    symbol_type: "stockindex"
+  })),
+  ...[5, 10, 15, 25, 30, 50, 75, 90, 100, 150, 250].map(level => ({
+    symbol: `1HZ${level}V`,
+    display_name: `Volatility ${level} (1s) Index`,
+    market: "synthetic_index",
+    market_display_name: "Derived",
+    submarket: "random_index",
+    submarket_display_name: "Continuous Indices",
+    subgroup: "synthetics",
+    subgroup_display_name: "Synthetics",
+    symbol_type: "stockindex"
+  }))
+];
 // Shared by feed instances so reconnecting the socket does not discard recent candles
 // or reset the active series' historical retention accounting.
 const SHARED_HISTORY_CACHE = new Map();
@@ -354,7 +381,12 @@ export class DerivSocket {
 
   async activeSymbols() {
     const response = await this.request({ active_symbols: "brief" });
-    return (response.active_symbols || []).map(normalizeSymbol).filter(Boolean);
+    const symbols = (response.active_symbols || []).map(normalizeSymbol).filter(Boolean);
+    const bySymbol = new Map(symbols.map(item => [item.symbol, item]));
+    for (const fallback of VOLATILITY_MARKETS) {
+      if (!bySymbol.has(fallback.symbol)) bySymbol.set(fallback.symbol, normalizeSymbol(fallback));
+    }
+    return [...bySymbol.values()];
   }
 
   async history(symbol, granularity, count, before, signal, start) {
@@ -584,7 +616,9 @@ export class DerivFeed {
     const found = q
       ? this.symbols.filter(item => fields.some(key => String(item[key] || "").toLowerCase().includes(q)))
       : this.symbols;
-    return found.slice(0, options.limit || 50).map(item => this.symbolInfo(item.symbol));
+    // Do not silently hide later-listed synthetic markets behind the old
+    // 50-result default. The chart's market picker can handle the full match set.
+    return found.map(item => this.symbolInfo(item.symbol));
   }
 
   getCachedBars(key) {
