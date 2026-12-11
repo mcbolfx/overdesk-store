@@ -811,9 +811,14 @@ export class DerivFeed {
 
     if (request.signal?.aborted) return [];
 
-    // Honour an explicit chart request exactly. If the chart omits countBack
-    // on a fresh history load, request the 5,000-candle baseline instead of 500.
-    const rawRequestedCount = Math.max(1, Number(request.countBack) || (request.before || request.preload ? 500 : 5000));
+    // On a fresh chart load, the chart library may ask for only a few
+    // hundred bars. Enforce the 5,000 target-candle baseline for that first
+    // request; older-history pages and bounded favourite preloads keep their
+    // own explicit request sizes.
+    const chartRequestedCount = Math.max(1, Number(request.countBack) || 500);
+    const rawRequestedCount = request.before || request.preload
+      ? chartRequestedCount
+      : Math.max(5000, chartRequestedCount);
     const remainingCapacity = request.before
       ? Math.max(0, MAX_RETAINED_CANDLES - previousState.loadedCandles)
       : MAX_RETAINED_CANDLES;
