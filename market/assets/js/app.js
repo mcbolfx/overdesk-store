@@ -276,7 +276,7 @@ function openCustomTimeframeDialog() {
   requestAnimationFrame(() => input.focus());
 }
 
-const TIMEFRAME_FAVORITES_KEY = "overdesk-market-timeframe-favorites-v1";
+const TIMEFRAME_FAVORITES_KEY = "tcw:tf-favorites";
 const CUSTOM_TIMEFRAMES_KEY = "overdesk-market-custom-timeframes-v1";
 function readTimeframeList(key, fallback = []) {
   try {
@@ -295,8 +295,14 @@ function getAllTimeframes() {
   return all;
 }
 function getFavoriteTimeframes() {
-  const valid = new Set(getAllTimeframes().map(item => item[0]));
-  return readTimeframeList(TIMEFRAME_FAVORITES_KEY)
+  // TradeCanvas owns the actual pin set used by the native desktop toolbar.
+  // Read that same store so the desktop row, timeframe menu and radial dial
+  // always show the same starred intervals.
+  const pinned = widget?.timeframeFavorites?.list?.()
+    ?? readTimeframeList(TIMEFRAME_FAVORITES_KEY);
+  const offered = Array.isArray(widget?.timeframes) ? widget.timeframes : getAllTimeframes().map(item => item[0]);
+  const valid = new Set(offered);
+  return pinned
     .filter((value, index, list) => valid.has(value) && list.indexOf(value) === index)
     .sort(compareTimeframes);
 }
@@ -321,8 +327,17 @@ function saveFavoriteTimeframes(values) {
   try { localStorage.setItem(TIMEFRAME_FAVORITES_KEY, JSON.stringify([...new Set(values)].slice(0, 16))); } catch {}
 }
 function toggleFavoriteTimeframe(value) {
-  const favorites = getFavoriteTimeframes();
-  saveFavoriteTimeframes(favorites.includes(value) ? favorites.filter(item => item !== value) : [...favorites, value]);
+  // Delegate to the chart's own interval controller. It persists tcw:tf-favorites
+  // and immediately refreshes the native desktop shortcut row.
+  const controller = widget?.intervals;
+  if (typeof controller?.handleToggleTimeframeFavorite === "function") {
+    controller.handleToggleTimeframeFavorite(value);
+  } else {
+    const favorites = readTimeframeList(TIMEFRAME_FAVORITES_KEY);
+    saveFavoriteTimeframes(favorites.includes(value)
+      ? favorites.filter(item => item !== value)
+      : [...favorites, value]);
+  }
   scheduleFavoriteHistoryPreload();
 }
 function rememberCustomTimeframe(value) {
@@ -374,7 +389,6 @@ function openTimeframeMenu(anchor) {
       event.stopPropagation();
       toggleFavoriteTimeframe(value);
       renderMenuContents();
-      placeFavoriteTimeframeBar();
       renderMobileTimeframeButtons(document.querySelector("#mobile-timeframes"));
     });
     tile.append(item, star);
@@ -463,74 +477,13 @@ function normalizeMobileNativeTimeframeLabels(group) {
   });
 }
 
-let favoriteTimeframeBar = null;
-function ensureFavoriteTimeframeBar() {
-  if (favoriteTimeframeBar?.isConnected) return favoriteTimeframeBar;
-  favoriteTimeframeBar = document.createElement("div");
-  favoriteTimeframeBar.className = "od-favorite-timeframes-bar";
-  favoriteTimeframeBar.setAttribute("role", "group");
-  favoriteTimeframeBar.setAttribute("aria-label", "Favourite chart timeframes");
-  return favoriteTimeframeBar;
-}
-function renderFavoriteTimeframeBar(activeTimeframe = widget?.getTimeframe?.()) {
-  const bar = ensureFavoriteTimeframeBar();
-  const favorites = getFavoriteTimeframes();
-  const existing = [...bar.querySelectorAll(".od-favorite-timeframe")].map(button => button.dataset.timeframe);
-  if (existing.length !== favorites.length || existing.some((value, index) => value !== favorites[index])) {
-    bar.replaceChildren();
-    favorites.forEach(value => {
-      const option = getAllTimeframes().find(item => item[0] === value);
-      if (!option) return;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "od-favorite-timeframe";
-      button.dataset.timeframe = value;
-      button.textContent = formatTimeframe(value);
-      button.title = option[1];
-      button.setAttribute("aria-label", "Set chart timeframe to " + option[1]);
-      button.addEventListener("click", async event => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!widget) return;
-        try {
-          await widget.setTimeframe(value);
-          renderFavoriteTimeframeBar(value);
-        } catch (error) {
-          console.error("Unable to set favourite timeframe", error);
-        }
-      });
-      bar.append(button);
-    });
-  }
-  const current = String(activeTimeframe || "").toLowerCase();
-  bar.querySelectorAll(".od-favorite-timeframe").forEach(button => {
-    const isCurrent = button.dataset.timeframe.toLowerCase() === current;
-    button.classList.toggle("is-current", isCurrent);
-    button.setAttribute("aria-pressed", String(isCurrent));
-  });
-  bar.hidden = favorites.length === 0;
-  return bar;
-}
-function placeFavoriteTimeframeBar(activeTimeframe = widget?.getTimeframe?.()) {
-  const bar = renderFavoriteTimeframeBar(activeTimeframe);
-  if (window.matchMedia("(max-width: 700px)").matches) {
-    bar.remove();
-    return;
-  }
-  const toolbar = chartHost.querySelector(".tcw-toolbar");
-  const menu = toolbar?.querySelector('[data-part="toolbar.timeframeMenu"]');
-  if (!toolbar || !menu) return;
-  if (bar.parentElement !== toolbar || bar.previousElementSibling !== menu) {
-    menu.insertAdjacentElement("afterend", bar);
-  }
-}
 function getStarredTimeframes() {
-  // Only explicit favourites are eligible; ordinary visible timeframe buttons
-  // must not silently trigger background network traffic.
-  return getFavoriteTimeframes()
-    .slice(0, 8)
-    .map(value => getAllTimeframes().find(item => item[0] === value))
-    .filter(Boolean);
+  // The radial dial contains only the intervals pinned in TradeCanvas.
+  const menu = widget?.intervals?.timeframeMenu?.() || [];
+  return getFavoriteTimeframes().slice(0, 12).map(value => {
+    const entry = menu.find(item => item.value === value);
+    return [value, entry?.label || formatTimeframe(value)];
+  });
 }
 
 function scheduleFavoriteHistoryPreload() {
@@ -1372,7 +1325,6 @@ async function initMarketPlatform() {
       onTimeframeChange: timeframe => {
         updateMobilePair(undefined, timeframe);
         if (window.matchMedia("(max-width: 700px)").matches) syncMobileTimeframeSelection();
-        else placeFavoriteTimeframeBar(timeframe);
 
         // TradeCanvas owns timeframe viewport preservation. Its time anchor
         // keeps the same timestamp under the same screen coordinate and
@@ -1391,11 +1343,9 @@ async function initMarketPlatform() {
         // Reattach the single desktop timeframe rail if TradeCanvas rebuilds its toolbar.
         if (!chartHost._odTimeframeObserver) {
           chartHost._odTimeframeObserver = new MutationObserver(() => {
-            placeFavoriteTimeframeBar();
           });
           chartHost._odTimeframeObserver.observe(chartHost, { childList: true, subtree: true });
         }
-        placeFavoriteTimeframeBar();
       }
     });
     installDockThemeButton();
@@ -1584,41 +1534,13 @@ function isChartPlotTarget(target) {
     && !element.closest(".tcw-toolbar,.tcw-sidebar,.tcw-dock,.tcw-favorites-bar,.tcw-statusbar,button,[role='button']");
 }
 
-// Mobile keeps its existing double-tap gesture. Desktop uses a deliberate
-// double right-click, like MT5, to avoid opening the dial during normal chart use.
+// A double left-click on the plot opens the radial timeframe picker on
+// desktop and mobile. Right-click keeps its normal browser/chart behaviour.
 chartHost.addEventListener("dblclick", event => {
-  if (!window.matchMedia("(max-width: 700px)").matches) return;
   if (!isChartPlotTarget(event.target)) return;
   event.preventDefault();
   event.stopPropagation();
   openDial(event.clientX, event.clientY);
-}, true);
-
-let lastChartRightClick = null;
-chartHost.addEventListener("contextmenu", event => {
-  if (window.matchMedia("(max-width: 700px)").matches) return;
-  if (isChartPlotTarget(event.target)) event.preventDefault();
-}, true);
-
-chartHost.addEventListener("pointerdown", event => {
-  if (window.matchMedia("(max-width: 700px)").matches
-    || event.button !== 2
-    || !isChartPlotTarget(event.target)) return;
-
-  const now = performance.now();
-  const previous = lastChartRightClick;
-  const closeEnough = previous
-    && now - previous.time <= 450
-    && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= 24;
-
-  if (closeEnough) {
-    lastChartRightClick = null;
-    event.preventDefault();
-    openDial(event.clientX, event.clientY);
-    return;
-  }
-
-  lastChartRightClick = { time: now, x: event.clientX, y: event.clientY };
 }, true);
 chartHost.addEventListener("click", event => {
   if (!dial.hidden && !event.target.closest(".timeframe-dial")) closeDial();
