@@ -69,9 +69,11 @@ afterEach(() => {
 
 test("active symbol catalogue contains only instruments Deriv actually returns", async () => {
   const socket = new DerivSocket();
-  const loading = socket.activeSymbols();
+  const connected = socket.connect();
   const ws = MockWebSocket.instances[0];
   ws.open();
+  await connected;
+  const loading = socket.activeSymbols();
   await waitFor(() => ws.sent.some(item => item.active_symbols));
   const request = ws.sent.find(item => item.active_symbols);
   ws.message({
