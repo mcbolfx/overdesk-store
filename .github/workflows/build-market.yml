@@ -57,7 +57,7 @@ jobs:
           git init .tradecanvas
           git -C .tradecanvas remote add origin https://github.com/mcbolfx/tradecanvas.git
           git -C .tradecanvas fetch --depth 1 origin main
-          git -C .tradecanvas checkout --detach 12c9d9c760bd578d1220efad3f80b42f2337ed5d
+          git -C .tradecanvas checkout --detach db06b083468d9df77f83430ed1281d8d02ddfa71
 
       - name: Run TradeCanvas regression tests
         run: |
