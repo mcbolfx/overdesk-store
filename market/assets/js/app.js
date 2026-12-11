@@ -1575,18 +1575,50 @@ chartHost.addEventListener("click", event => {
   event.stopImmediatePropagation();
   openPairList();
 }, true);
-chartHost.addEventListener("dblclick", event => {
-  const target = event.target instanceof Element ? event.target : null;
-  // Only the actual chart canvas is a valid trigger. Axes, legends, headers,
-  // toolbars, floating drawing tools and other controls must never open it.
-  const plotCanvas = target?.closest(".tcw-root canvas");
-  const onChartPlot = !!plotCanvas
+function isChartPlotTarget(target) {
+  const element = target instanceof Element ? target : null;
+  if (!element) return false;
+  const plotCanvas = element.closest(".tcw-root canvas");
+  return !!plotCanvas
     && chartHost.contains(plotCanvas)
-    && !target.closest(".tcw-toolbar,.tcw-sidebar,.tcw-dock,.tcw-favorites-bar,.tcw-statusbar,button,[role='button']");
-  if (!onChartPlot) return;
+    && !element.closest(".tcw-toolbar,.tcw-sidebar,.tcw-dock,.tcw-favorites-bar,.tcw-statusbar,button,[role='button']");
+}
+
+// Mobile keeps its existing double-tap gesture. Desktop uses a deliberate
+// double right-click, like MT5, to avoid opening the dial during normal chart use.
+chartHost.addEventListener("dblclick", event => {
+  if (!window.matchMedia("(max-width: 700px)").matches) return;
+  if (!isChartPlotTarget(event.target)) return;
   event.preventDefault();
   event.stopPropagation();
   openDial(event.clientX, event.clientY);
+}, true);
+
+let lastChartRightClick = null;
+chartHost.addEventListener("contextmenu", event => {
+  if (window.matchMedia("(max-width: 700px)").matches) return;
+  if (isChartPlotTarget(event.target)) event.preventDefault();
+}, true);
+
+chartHost.addEventListener("pointerdown", event => {
+  if (window.matchMedia("(max-width: 700px)").matches
+    || event.button !== 2
+    || !isChartPlotTarget(event.target)) return;
+
+  const now = performance.now();
+  const previous = lastChartRightClick;
+  const closeEnough = previous
+    && now - previous.time <= 450
+    && Math.hypot(event.clientX - previous.x, event.clientY - previous.y) <= 24;
+
+  if (closeEnough) {
+    lastChartRightClick = null;
+    event.preventDefault();
+    openDial(event.clientX, event.clientY);
+    return;
+  }
+
+  lastChartRightClick = { time: now, x: event.clientX, y: event.clientY };
 }, true);
 chartHost.addEventListener("click", event => {
   if (!dial.hidden && !event.target.closest(".timeframe-dial")) closeDial();
