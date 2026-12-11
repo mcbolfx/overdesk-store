@@ -1,5 +1,8 @@
 import { DerivSocket, DerivFeed, WAT } from "./deriv-feed.js";
 
+// Initial historical window target; older history continues loading in 5,000-bar pages.
+const INITIAL_HISTORY_TARGET = 20000;
+
 // Signal that the module and all static imports loaded successfully.
 window.__OVERDESK_MARKET_APP_STARTED__ = true;
 window.dispatchEvent(new Event("overdesk-market-app-started"));
@@ -78,7 +81,7 @@ const platformFeed = {
     // Keep explicit older-page and preload sizes unchanged.
     const chartRequest = request.before || request.preload
       ? request
-      : { ...request, countBack: Math.max(5000, Number(request.countBack) || 500) };
+      : { ...request, countBack: Math.max(INITIAL_HISTORY_TARGET, Number(request.countBack) || 500) };
     return feed.getBars(chartRequest);
   },
   subscribeBars(request, subscriber) {
@@ -1293,7 +1296,7 @@ async function initMarketPlatform() {
       symbols: STARTER_MARKETS,
       timeframes: TIMEFRAMES.map(item => item[0]),
       customTimeframes: true,
-      historyLimit: 5000,
+      historyLimit: INITIAL_HISTORY_TARGET,
       historyPageSize: 5000,
       persistLayouts: { keyPrefix: "overdesk-market:layouts:", debounceMs: 1500 },
       persistSettings: { key: "overdesk-market:chart-settings" },
