@@ -374,7 +374,6 @@ function openTimeframeMenu(anchor) {
       event.stopPropagation();
       toggleFavoriteTimeframe(value);
       renderMenuContents();
-      placeFavoriteTimeframeBar();
       renderMobileTimeframeButtons(document.querySelector("#mobile-timeframes"));
     });
     tile.append(item, star);
@@ -438,54 +437,6 @@ function openTimeframeMenu(anchor) {
 }
 
 
-let favoriteTimeframeBar = null;
-function ensureFavoriteTimeframeBar() {
-  if (favoriteTimeframeBar?.isConnected) return favoriteTimeframeBar;
-  favoriteTimeframeBar = document.createElement("div");
-  favoriteTimeframeBar.className = "od-favorite-timeframes-bar";
-  favoriteTimeframeBar.setAttribute("role", "group");
-  favoriteTimeframeBar.setAttribute("aria-label", "Favourite chart timeframes");
-  return favoriteTimeframeBar;
-}
-function renderFavoriteTimeframeBar(activeTimeframe = widget?.getTimeframe?.()) {
-  const bar = ensureFavoriteTimeframeBar();
-  const favorites = getFavoriteTimeframes();
-  const existing = [...bar.querySelectorAll(".od-favorite-timeframe")].map(button => button.dataset.timeframe);
-  if (existing.length !== favorites.length || existing.some((value, index) => value !== favorites[index])) {
-    bar.replaceChildren();
-    favorites.forEach(value => {
-      const option = getAllTimeframes().find(item => item[0] === value);
-      if (!option) return;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "od-favorite-timeframe";
-      button.dataset.timeframe = value;
-      button.textContent = formatTimeframe(value);
-      button.title = option[1];
-      button.setAttribute("aria-label", "Set chart timeframe to " + option[1]);
-      button.addEventListener("click", async event => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (!widget) return;
-        try {
-          await widget.setTimeframe(value);
-          renderFavoriteTimeframeBar(value);
-        } catch (error) {
-          console.error("Unable to set favourite timeframe", error);
-        }
-      });
-      bar.append(button);
-    });
-  }
-  const current = String(activeTimeframe || "").toLowerCase();
-  bar.querySelectorAll(".od-favorite-timeframe").forEach(button => {
-    const isCurrent = button.dataset.timeframe.toLowerCase() === current;
-    button.classList.toggle("is-current", isCurrent);
-    button.setAttribute("aria-pressed", String(isCurrent));
-  });
-  bar.hidden = favorites.length === 0;
-  return bar;
-}
 function normalizeMobileNativeTimeframeLabels(group) {
   if (!group || !window.matchMedia("(max-width: 700px)").matches || group.classList.contains("od-has-favorites")) return;
   const options = getAllTimeframes();
@@ -511,7 +462,6 @@ function normalizeMobileNativeTimeframeLabels(group) {
   });
 }
 
-function placeFavoriteTimeframeBar(activeTimeframe = widget?.getTimeframe?.()) {
   const bar = renderFavoriteTimeframeBar(activeTimeframe);
   // Mobile has its own dedicated starred-timeframe strip. On desktop, keep the
   // native current-timeframe button and dropdown untouched and place favourites
@@ -886,7 +836,6 @@ function setupMobileNavigation() {
     } else {
       timeframeSlot.querySelector(".od-mobile-timeframe-buttons")?.remove();
       if (timeframeGroup) timeframeGroup.hidden = false;
-      placeFavoriteTimeframeBar();
       normalizeMobileNativeTimeframeLabels(timeframeGroup);
     }
     // The timeframe row is moved outside chartHost on phones, so observe the
@@ -1378,7 +1327,6 @@ async function initMarketPlatform() {
       onTimeframeChange: timeframe => {
         updateMobilePair(undefined, timeframe);
         if (window.matchMedia("(max-width: 700px)").matches) syncMobileTimeframeSelection();
-        else placeFavoriteTimeframeBar(timeframe);
 
         // TradeCanvas owns timeframe viewport preservation. Its time anchor
         // keeps the same timestamp under the same screen coordinate and
@@ -1394,14 +1342,7 @@ async function initMarketPlatform() {
         // Keep the custom starred drawing-tools toolbar available on every chart load.
         initOverdeskDock();
         installDockThemeButton();
-        // Keep the native timeframe labels owned by TradeCanvas. Only replace the row when favourites are explicitly enabled.
-        if (!chartHost._odTimeframeObserver) {
-          chartHost._odTimeframeObserver = new MutationObserver(() => {
-            placeFavoriteTimeframeBar();
-          });
-          chartHost._odTimeframeObserver.observe(chartHost, { childList: true, subtree: true, characterData: true });
-        }
-        placeFavoriteTimeframeBar();
+        // Desktop shows a single Overdesk favourite-timeframe rail.
       }
     });
     installDockThemeButton();
