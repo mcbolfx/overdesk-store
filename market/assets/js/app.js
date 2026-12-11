@@ -1,5 +1,4 @@
 import { DerivSocket, DerivFeed, WAT } from "./deriv-feed.js";
-import { calculateTimeframeHistoryLimit, hasVisibleTimeRangeCoverage } from "./timeframe-viewport.js";
 
 // Signal that the module and all static imports loaded successfully.
 window.__OVERDESK_MARKET_APP_STARTED__ = true;
@@ -20,8 +19,6 @@ let defaultLayoutInitialized = false;
 let favoritePreloadTimer = null;
 let favoritePreloadGeneration = 0;
 let marketScheduleTimer = null;
-let pendingTimeframeViewport = null;
-let timeframeViewportSequence = 0;
 let connecting = false;
 let initialRetryTimer = null;
 let initialRetryAttempt = 0;
@@ -45,13 +42,6 @@ const TIMEFRAMES = [
   ["1h","1 hour"],["2h","2 hours"],["4h","4 hours"],["6h","6 hours"],
   ["8h","8 hours"],["1d","1 day"],["1w","1 week"],["2w","2 weeks"],["1M","1 month"]
 ];
-
-function timeframeSecondsForHistory(value) {
-  const match = String(value || "").match(/^(\d+)(s|m|h|d|w|M)$/);
-  if (!match) return 0;
-  const unit = { s:1, m:60, h:3600, d:86400, w:604800, M:2592000 }[match[2]];
-  return Number(match[1]) * unit;
-}
 
 const STARTER_MARKETS = [
   { symbol: "1HZ100V", description: "Volatility 100 (1s) Index", exchange: "Deriv", type: "index" },
@@ -1380,9 +1370,6 @@ async function initMarketPlatform() {
       alertNotifications: { sound: true },
       chartOptions: { timeZone: WAT },
       onSymbolChange: symbol => {
-        // A viewport anchor belongs to its symbol; never carry it to another market.
-        timeframeViewportSequence += 1;
-        pendingTimeframeViewport = null;
         updateMobilePair(symbol);
         watchMobileQuote(symbol);
         scheduleFavoriteHistoryPreload();
@@ -1393,93 +1380,12 @@ async function initMarketPlatform() {
         if (window.matchMedia("(max-width: 700px)").matches) syncMobileTimeframeSelection();
         else placeFavoriteTimeframeBar(timeframe);
 
-        // TradeCanvas replaces the series on a timeframe switch. Capture the
-        // visible time window first and request enough bars to cover it, so
-        // the chart can restore the same position and zoom after the snapshot.
-        const chart = widget?.getChart?.();
-        const visible = chart?.getVisibleTimeRange?.();
-        const sequence = ++timeframeViewportSequence;
-        const validVisible = visible
-          && Number.isFinite(Number(visible.from))
-          && Number.isFinite(Number(visible.to))
-          && Number(visible.to) > Number(visible.from);
-        pendingTimeframeViewport = validVisible
-          ? {
-              from: Number(visible.from),
-              to: Number(visible.to),
-              timeframe,
-              symbol: widget?.getSymbol?.(),
-              sequence,
-              queued: false
-            }
-          : null;
-
-        const seconds = timeframeSecondsForHistory(timeframe);
-        if (validVisible && seconds > 0 && widget?.options) {
-          const bars = chart?.getData?.() || [];
-          const latestTime = Number(bars[bars.length - 1]?.time);
-          widget.options.historyLimit = calculateTimeframeHistoryLimit(
-            visible,
-            Number.isFinite(latestTime) ? latestTime : visible.to,
-            seconds
-          );
-        }
+        // TradeCanvas owns timeframe viewport preservation. Its time anchor
+        // keeps the same timestamp under the same screen coordinate and
+        // retains the existing candle-slot width (zoom) after new bars load.
         scheduleFavoriteHistoryPreload();
       },
       onReady: (_chart, readyWidget) => {
-        if (_chart && !_chart._odTimeframeViewportRestore) {
-          _chart._odTimeframeViewportRestore = true;
-          const scheduleViewportRestore = event => {
-            // Connection-status events arrive before the replacement series.
-            // Only a real bars snapshot can be used as a viewport restore point.
-            if (event?.payload?.kind !== "bars" || Number(event.payload.length) <= 0) return;
-            const snapshot = pendingTimeframeViewport;
-            if (!snapshot || snapshot.queued) return;
-            snapshot.queued = true;
-
-            // connectStream reapplies the saved per-symbol layout after its
-            // first dataUpdate. Two paint turns ensure our user's viewport
-            // wins over that later layout restore.
-            window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-              const current = pendingTimeframeViewport;
-              if (current !== snapshot
-                || current.sequence !== timeframeViewportSequence
-                || widget?.getChart?.() !== _chart
-                || widget?.getSymbol?.() !== current.symbol
-                || widget?.getTimeframe?.() !== current.timeframe) return;
-
-              const seconds = timeframeSecondsForHistory(current.timeframe);
-              const bars = _chart.getData?.() || [];
-              if (!hasVisibleTimeRangeCoverage(current, bars, seconds)) {
-                // Do not clamp to the left edge when the replacement series
-                // still lacks the historical candles. A later bars snapshot
-                // may complete the requested range and trigger restoration.
-                current.queued = false;
-                return;
-              }
-
-              _chart.setVisibleRange(current.from, current.to);
-              window.requestAnimationFrame(() => {
-                if (pendingTimeframeViewport !== current
-                  || current.sequence !== timeframeViewportSequence
-                  || widget?.getChart?.() !== _chart) return;
-
-                // setVisibleRange resolves to the nearest candle boundary.
-                // If the layout/stream moved the viewport again, correct it once more.
-                const actual = _chart.getVisibleTimeRange?.();
-                const seconds = timeframeSecondsForHistory(current.timeframe);
-                const tolerance = Math.max(1000, seconds * 1500);
-                const moved = !actual
-                  || Math.abs(actual.from - current.from) > tolerance
-                  || Math.abs(actual.to - current.to) > tolerance;
-                if (moved) _chart.setVisibleRange(current.from, current.to);
-                pendingTimeframeViewport = null;
-              });
-            }));
-          };
-
-          _chart.on("dataUpdate", scheduleViewportRestore);
-        }
         setupMobileGoLive(_chart);
         setupMobileChartHeader();
         setupMobileNavigation();
